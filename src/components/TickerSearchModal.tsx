@@ -27,7 +27,19 @@ function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-export function TickerSearchModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+/**
+ * Company search. By default a result is added to the watchlist; with
+ * `onOpen`, tapping a result opens the company instead (header search).
+ */
+export function TickerSearchModal({
+  visible,
+  onClose,
+  onOpen,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onOpen?: (company: CompanySummary) => void;
+}) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
@@ -72,6 +84,11 @@ export function TickerSearchModal({ visible, onClose }: { visible: boolean; onCl
     setMessage(null);
     try {
       const result = await trackTicker(candidate);
+      if (onOpen) {
+        queryClient.invalidateQueries({ queryKey: ["search"] });
+        onOpen({ id: result.companyId, ticker: result.ticker, company_name: result.ticker, cik: "" });
+        return;
+      }
       await add.mutateAsync(result.companyId);
       queryClient.invalidateQueries({ queryKey: ["search"] });
       queryClient.invalidateQueries({ queryKey: ["feed"] });
@@ -90,7 +107,7 @@ export function TickerSearchModal({ visible, onClose }: { visible: boolean; onCl
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.header}>
-          <AppText variant="title">Add a stock</AppText>
+          <AppText variant="title">{onOpen ? "Search" : "Add a stock"}</AppText>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
             <Ionicons name="close" size={26} color={colors.textMuted} />
           </Pressable>
@@ -129,10 +146,10 @@ export function TickerSearchModal({ visible, onClose }: { visible: boolean; onCl
             return (
               <Pressable
                 style={styles.row}
-                disabled={watched || add.isPending}
-                onPress={() => addCompany(item)}
+                disabled={onOpen ? false : watched || add.isPending}
+                onPress={() => (onOpen ? onOpen(item) : addCompany(item))}
                 accessibilityRole="button"
-                accessibilityLabel={`${watched ? "Already watching" : "Add"} ${item.ticker}, ${item.company_name}`}
+                accessibilityLabel={`${onOpen ? "Open" : watched ? "Already watching" : "Add"} ${item.ticker}, ${item.company_name}`}
               >
                 <TickerAvatar ticker={item.ticker} />
                 <View style={styles.rowText}>
@@ -141,11 +158,15 @@ export function TickerSearchModal({ visible, onClose }: { visible: boolean; onCl
                     {item.company_name}
                   </AppText>
                 </View>
-                <Ionicons
-                  name={watched ? "checkmark-circle" : "add-circle"}
-                  size={28}
-                  color={watched ? colors.textMuted : colors.primary}
-                />
+                {onOpen ? (
+                  <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+                ) : (
+                  <Ionicons
+                    name={watched ? "checkmark-circle" : "add-circle"}
+                    size={28}
+                    color={watched ? colors.textMuted : colors.primary}
+                  />
+                )}
               </Pressable>
             );
           }}

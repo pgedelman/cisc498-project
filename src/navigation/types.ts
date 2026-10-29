@@ -6,15 +6,18 @@ export type AuthStackParamList = {
 };
 
 export type MainTabParamList = {
-  Feed: undefined;
-  Signals: undefined;
+  Home: undefined;
+  Insiders: undefined;
+  Filings: undefined;
+  Earnings: undefined;
   Watchlist: undefined;
-  Settings: undefined;
 };
 
 export type AppStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   CompanyDetail: { companyId: string; ticker?: string };
+  FilingReport: { reportId: string; ticker?: string };
+  Settings: undefined;
 };
 
 export type RootParamList = AuthStackParamList & AppStackParamList;

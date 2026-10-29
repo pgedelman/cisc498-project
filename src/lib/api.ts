@@ -6,7 +6,9 @@
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Database, Tables } from "../types/database";
+import { HOUR_LABEL } from "./earnings";
 import { ApiError, toApiError } from "./errors";
+import { formatShortDay } from "./format";
 import { collapseGroupFilings, MIN_SIGNAL_VALUE } from "./signal";
 import { supabase } from "./supabase";
 
@@ -79,6 +81,12 @@ export const queryKeys = {
   search: (term: string) => ["search", term] as const,
   quote: (symbol: string) => ["quote", symbol] as const,
   profile: (userId: string) => ["profile", userId] as const,
+  reportFeed: ["reports", "feed"] as const,
+  companyReport: (companyId: string) => ["company", companyId, "report"] as const,
+  filingReport: (reportId: string) => ["reports", reportId] as const,
+  earningsCalendar: (from: string, to: string) => ["earnings", from, to] as const,
+  companyEarnings: (companyId: string) => ["company", companyId, "earnings"] as const,
+  watchlistExtras: (companyIds: string) => ["watchlist", "extras", companyIds] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */
@@ -337,8 +345,63 @@ export async function clearProfilePushToken(userId: string, token: string): Prom
 
 export async function updateProfile(
   userId: string,
-  patch: Partial<Pick<Profile, "expo_push_token" | "push_platform" | "whale_alerts_enabled">>,
+  patch: Partial<Pick<Profile, "expo_push_token" | "push_platform" | "whale_alerts_enabled" | "report_alerts_enabled">>,
 ): Promise<void> {
   const { error, status } = await supabase.from("profiles").upsert({ id: userId, ...patch }, { onConflict: "id" });
   if (error) throw toApiError(error, status);
+}
+
+export interface WatchlistExtras {
+  /** Latest published Report Score per company. */
+  reports: Record<string, { reportId: string; score: number | null; label: string | null }>;
+  /** Next earnings date per company (YYYY-MM-DD) and its session. */
+  earnings: Record<string, { date: string; hour: string | null }>;
+}
+
+/** Report scores and next earnings dates for the companies on a watchlist (two small reads). */
+export async function fetchWatchlistExtras(companyIds: string[], today: string): Promise<WatchlistExtras> {
+  const extras: WatchlistExtras = { reports: {}, earnings: {} };
+  if (companyIds.length === 0) return extras;
+  const [reports, earnings] = await Promise.all([
+    supabase
+      .from("filing_reports")
+      .select("id, company_id, report_score, score_label, created_at")
+      .in("company_id", companyIds)
+      .order("created_at", { ascending: false })
+      .limit(companyIds.length * 6),
+    supabase
+      .from("earnings_events")
+      .select("company_id, report_date, hour")
+      .in("company_id", companyIds)
+      .gte("report_date", today)
+      .is("eps_actual", null)
+      .order("report_date", { ascending: true }),
+  ]);
+  if (reports.error) throw toApiError(reports.error, reports.status);
+  if (earnings.error) throw toApiError(earnings.error, earnings.status);
+  for (const r of reports.data ?? []) {
+    if (!extras.reports[r.company_id]) {
+      extras.reports[r.company_id] = { reportId: r.id, score: r.report_score, label: r.score_label };
+    }
+  }
+  for (const e of earnings.data ?? []) {
+    if (e.report_date && !extras.earnings[e.company_id]) {
+      extras.earnings[e.company_id] = { date: e.report_date, hour: e.hour };
+    }
+  }
+  return extras;
+}
+
+/** "Report 72 · Earnings Nov 4, after close" for a watchlist row. */
+export function watchlistMeta(companyId: string | undefined, extras: WatchlistExtras | undefined): string | undefined {
+  if (!companyId || !extras) return undefined;
+  const report = extras.reports[companyId];
+  const earnings = extras.earnings[companyId];
+  const parts = [
+    report?.score !== null && report?.score !== undefined ? `Report ${report.score}` : null,
+    earnings
+      ? `Earnings ${formatShortDay(earnings.date)}${earnings.hour && HOUR_LABEL[earnings.hour] ? `, ${HOUR_LABEL[earnings.hour].toLowerCase()}` : ""}`
+      : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" \u00b7 ") : undefined;
 }

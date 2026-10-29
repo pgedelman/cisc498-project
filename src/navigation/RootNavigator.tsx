@@ -14,16 +14,20 @@ const linking = {
   config: {
     screens: {
       CompanyDetail: "company/:companyId",
-      MainTabs: { screens: { Feed: "feed", Signals: "signals", Watchlist: "watchlist", Settings: "settings" } },
+      FilingReport: "filing/:reportId",
+      Settings: "settings",
+      MainTabs: {
+        screens: { Home: "home", Insiders: "insiders", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
+      },
       Login: "login",
       Register: "register",
     },
   },
 };
 
-type WhaleAlertData = { type?: string; companyId?: string; ticker?: string };
+type AlertData = { type?: string; companyId?: string; ticker?: string; reportId?: string };
 
-/** Opens the company screen when a whale-alert notification is tapped. */
+/** Opens the report (filing alerts) or the company (whale alerts) when a notification is tapped. */
 function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
   const handled = useRef(new Set<string>());
 
@@ -35,8 +39,11 @@ function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
       const id = response.notification.request.identifier;
       if (handled.current.has(id)) return;
       handled.current.add(id);
-      const data = response.notification.request.content.data as WhaleAlertData;
-      if (data?.companyId && navigationRef.isReady()) {
+      const data = response.notification.request.content.data as AlertData;
+      if (!navigationRef.isReady()) return;
+      if (data?.type === "filing_report" && data.reportId) {
+        navigationRef.navigate("FilingReport", { reportId: data.reportId, ticker: data.ticker });
+      } else if (data?.companyId) {
         navigationRef.navigate("CompanyDetail", { companyId: data.companyId, ticker: data.ticker });
       }
     };

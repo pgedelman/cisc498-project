@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { CompanyRow } from "../components/CompanyRow";
+import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
 import { Divider, ScreenHeader } from "../components/ui";
@@ -14,7 +15,8 @@ import { formatShortDay } from "../lib/format";
 import { signalSummary } from "../lib/signal";
 import { colors, fonts, gutter, spacing } from "../theme";
 
-export function SignalsScreen() {
+/** Companies ranked by the Insider Signal. `segment` is the Insiders tab's view switcher. */
+export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const navigation = useNavigation();
   const [direction, setDirection] = useState<SignalDirection>("buying");
   const [explain, setExplain] = useState(false);
@@ -48,7 +50,12 @@ export function SignalsScreen() {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Insider Signals" subtitle="Where insiders are putting their own money in — or taking it out." />
+          <ScreenHeader
+            title="Insiders"
+            subtitle="Where insiders are putting their own money in — or taking it out."
+            right={<HeaderActions />}
+          />
+          {segment}
           <View style={styles.tabs}>
             <SegmentedControl
               variant="tabs"

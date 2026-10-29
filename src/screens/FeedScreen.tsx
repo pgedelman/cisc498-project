@@ -1,8 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
+import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
@@ -44,7 +45,8 @@ const liveCopy: Record<RealtimeStatus, { label: string; tone: "live" | "neutral"
   offline: { label: "Paused", tone: "warning" },
 };
 
-export function FeedScreen() {
+/** The live insider feed. `segment` is the Insiders tab's view switcher, shown under the title. */
+export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const navigation = useNavigation();
   const [filter, setFilter] = useState<FeedFilter>("key");
   const feed = useInsiderFeed(filter);
@@ -88,7 +90,16 @@ export function FeedScreen() {
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Insider Feed" right={<StatusPill label={live.label} tone={live.tone} />} />
+          <ScreenHeader
+            title="Insiders"
+            right={
+              <View style={styles.headerRight}>
+                <StatusPill label={live.label} tone={live.tone} />
+                <HeaderActions />
+              </View>
+            }
+          />
+          {segment}
           <BiggestBuys now={now} onOpen={openCompany} />
           <SectionHeader title="Latest filings" style={styles.latest} />
           <View style={styles.filters}>
@@ -147,6 +158,7 @@ function RowDivider() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   latest: { marginTop: spacing.xl },
   filters: { marginTop: spacing.xs },

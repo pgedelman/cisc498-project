@@ -1,13 +1,15 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { usePushTokenRefresh } from "../hooks/useAppLifecycle";
 import { CompanyDetailScreen } from "../screens/CompanyDetailScreen";
+import { FilingReportScreen } from "../screens/FilingReportScreen";
+import { SettingsScreen } from "../screens/SettingsScreen";
 import { colors, fonts } from "../theme";
 import { MainTabs } from "./MainTabs";
 import type { AppStackParamList } from "./types";
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
-/** Signed-in app: bottom tabs with the company detail screen pushed on top. */
+/** Signed-in app: bottom tabs, with company, report and settings screens pushed on top. */
 export function AppStack() {
   usePushTokenRefresh();
   return (
@@ -25,6 +27,16 @@ export function AppStack() {
         name="CompanyDetail"
         component={CompanyDetailScreen}
         options={({ route }) => ({ title: route.params.ticker ?? "", headerBackButtonDisplayMode: "minimal" })}
+      />
+      <Stack.Screen
+        name="FilingReport"
+        component={FilingReportScreen}
+        options={({ route }) => ({ title: route.params.ticker ?? "Report", headerBackButtonDisplayMode: "minimal" })}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: "Settings", headerBackButtonDisplayMode: "minimal" }}
       />
     </Stack.Navigator>
   );

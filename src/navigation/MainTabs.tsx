@@ -2,30 +2,32 @@ import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { ComponentProps } from "react";
 import { StyleSheet } from "react-native";
-import { FeedScreen } from "../screens/FeedScreen";
-import { SettingsScreen } from "../screens/SettingsScreen";
-import { SignalsScreen } from "../screens/SignalsScreen";
+import { EarningsScreen } from "../screens/EarningsScreen";
+import { FilingsScreen } from "../screens/FilingsScreen";
+import { HomeScreen } from "../screens/HomeScreen";
+import { InsidersScreen } from "../screens/InsidersScreen";
 import { WatchlistScreen } from "../screens/WatchlistScreen";
-import { colors } from "../theme";
+import { colors, fonts } from "../theme";
 import type { MainTabParamList } from "./types";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
-  Feed: ["pulse", "pulse-outline"],
-  Signals: ["stats-chart", "stats-chart-outline"],
+  Home: ["home", "home-outline"],
+  Insiders: ["pulse", "pulse-outline"],
+  Filings: ["document-text", "document-text-outline"],
+  Earnings: ["calendar", "calendar-outline"],
   Watchlist: ["star", "star-outline"],
-  Settings: ["person-circle", "person-circle-outline"],
 };
 
-/** Icon-only tab bar on true black; each tab draws its own large title. */
+/** Five tabs on true black: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
 export function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarShowLabel: false,
+        tabBarLabelStyle: styles.label,
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.border,
@@ -34,27 +36,20 @@ export function MainTabs() {
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarIcon: ({ focused, color }) => (
-          <Ionicons name={icons[route.name][focused ? 0 : 1]} size={25} color={color} />
+          <Ionicons name={icons[route.name][focused ? 0 : 1]} size={23} color={color} />
         ),
         sceneStyle: { backgroundColor: colors.background },
       })}
     >
-      <Tab.Screen name="Feed" component={FeedScreen} options={{ title: "Feed", tabBarAccessibilityLabel: "Feed" }} />
-      <Tab.Screen
-        name="Signals"
-        component={SignalsScreen}
-        options={{ title: "Signals", tabBarAccessibilityLabel: "Signals" }}
-      />
-      <Tab.Screen
-        name="Watchlist"
-        component={WatchlistScreen}
-        options={{ title: "Watchlist", tabBarAccessibilityLabel: "Watchlist" }}
-      />
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{ title: "Settings", tabBarAccessibilityLabel: "Settings" }}
-      />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Home" }} />
+      <Tab.Screen name="Insiders" component={InsidersScreen} options={{ title: "Insiders" }} />
+      <Tab.Screen name="Filings" component={FilingsScreen} options={{ title: "Filings" }} />
+      <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: "Earnings" }} />
+      <Tab.Screen name="Watchlist" component={WatchlistScreen} options={{ title: "Watchlist" }} />
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  label: { fontFamily: fonts.medium, fontSize: 10.5 },
+});

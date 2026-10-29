@@ -4,6 +4,7 @@ import { useLayoutEffect, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
+import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { Disclaimer } from "../components/Disclaimer";
 import { LivePriceCard } from "../components/LivePriceCard";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -20,13 +21,15 @@ import {
   useInsiderActivity,
   useSignalBreakdown,
 } from "../hooks/useCompany";
+import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
+import { useCompanyReport } from "../hooks/useReports";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
 import type { TradeScope } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay, secFilingUrl, timeAgo } from "../lib/format";
-import { normalizeSignalLabel, SIGNAL_THRESHOLDS, signalColor, signalSummary } from "../lib/signal";
+import { normalizeSignalLabel, SIGNAL_THRESHOLDS, signalColor, signalSummary, signalTone } from "../lib/signal";
 import { formatWisiBps, normalizeLabel, sentimentColor, wisiToIndex } from "../lib/wisi";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, gutter, spacing } from "../theme";
@@ -45,6 +48,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const breakdown = useSignalBreakdown(companyId);
   const transactions = useCompanyTransactions(companyId, scope);
   const activity = useInsiderActivity(companyId, Number(months));
+  const report = useCompanyReport(companyId);
+  const earnings = useCompanyEarnings(companyId);
   useCompanyRealtime(companyId);
 
   const ticker = company.data?.ticker ?? initialTicker;
@@ -86,7 +91,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const wisiLabel = normalizeLabel(sentiment?.sentiment_label, wisiIndex);
   const gaugeWidth = Math.min(width - gutter * 2, 300);
   const refreshing = company.isRefetching || transactions.isRefetching || activity.isRefetching ||
-    breakdown.isRefetching;
+    breakdown.isRefetching || report.isRefetching || earnings.isRefetching;
 
   return (
     <ScrollView
@@ -100,6 +105,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             breakdown.refetch();
             transactions.refetch();
             activity.refetch();
+            report.refetch();
+            earnings.refetch();
           }}
           tintColor={colors.textMuted}
         />
@@ -147,6 +154,36 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             </AppText>
           ) : null}
         </View>
+      </View>
+
+      <Divider />
+
+      <View style={styles.section}>
+        <SectionHeader title="Filing report" />
+        {report.isPending ? (
+          <LoadingView />
+        ) : report.isLoadingError ? (
+          <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />
+        ) : (
+          <CompanyReportSection
+            report={report.data}
+            insiderTone={signalTone(label)}
+            onOpen={(reportId) => navigation.navigate("FilingReport", { reportId, ticker: detail.ticker })}
+          />
+        )}
+      </View>
+
+      <Divider />
+
+      <View style={styles.section}>
+        <SectionHeader title="Earnings" />
+        {earnings.isPending ? (
+          <LoadingView />
+        ) : earnings.isLoadingError ? (
+          <ErrorState message={errorMessage(earnings.error)} onRetry={() => earnings.refetch()} />
+        ) : (
+          <CompanyEarningsSection rows={earnings.data} />
+        )}
       </View>
 
       <Divider />

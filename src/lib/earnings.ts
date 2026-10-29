@@ -1,0 +1,170 @@
+/**
+ * Earnings calendar and results, cached in the database from Finnhub by the
+ * backend (phones never call Finnhub for these).
+ */
+
+import { toApiError } from "./errors";
+import { formatPercent, formatShortDay } from "./format";
+import { supabase } from "./supabase";
+
+export type EarningsHour = "bmo" | "amc" | "dmh" | null;
+
+export interface EarningsEvent {
+  company_id: string;
+  ticker: string;
+  company_name: string;
+  logo_url: string | null;
+  market_cap: number | null;
+  report_date: string;
+  hour: EarningsHour;
+  fiscal_year: number;
+  fiscal_quarter: number;
+  eps_estimate: number | null;
+  eps_actual: number | null;
+  eps_surprise_pct: number | null;
+  revenue_estimate: number | null;
+  revenue_actual: number | null;
+  insider_buys_30d: number;
+  insider_sells_30d: number;
+  report_id: string | null;
+  report_score: number | null;
+}
+
+export interface CompanyEarnings {
+  fiscal_year: number;
+  fiscal_quarter: number;
+  report_date: string | null;
+  hour: EarningsHour;
+  period_end: string | null;
+  eps_estimate: number | null;
+  eps_actual: number | null;
+  eps_surprise_pct: number | null;
+  revenue_estimate: number | null;
+  revenue_actual: number | null;
+}
+
+const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
+
+/** Local calendar day (YYYY-MM-DD), `offset` days from `now`. */
+export function localDay(offset = 0, now: Date = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export async function fetchEarningsCalendar(from: string, to: string): Promise<EarningsEvent[]> {
+  const { data, error, status } = await supabase.rpc("get_earnings_calendar", { from_date: from, to_date: to });
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((r) => ({
+    ...r,
+    hour: (r.hour ?? null) as EarningsHour,
+    market_cap: num(r.market_cap),
+    eps_estimate: num(r.eps_estimate),
+    eps_actual: num(r.eps_actual),
+    eps_surprise_pct: num(r.eps_surprise_pct),
+    revenue_estimate: num(r.revenue_estimate),
+    revenue_actual: num(r.revenue_actual),
+  }));
+}
+
+export async function fetchCompanyEarnings(companyId: string): Promise<CompanyEarnings[]> {
+  const { data, error, status } = await supabase.rpc("get_company_earnings", { target_company_id: companyId });
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((r) => ({
+    ...r,
+    hour: (r.hour ?? null) as EarningsHour,
+    eps_estimate: num(r.eps_estimate),
+    eps_actual: num(r.eps_actual),
+    eps_surprise_pct: num(r.eps_surprise_pct),
+    revenue_estimate: num(r.revenue_estimate),
+    revenue_actual: num(r.revenue_actual),
+  }));
+}
+
+/** "$1.85", "-$0.44", or a dash when unknown. */
+export const formatEps = (v: number | null) => (v === null ? "\u2014" : `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(2)}`);
+
+/** " +9.41%" after Beat / Miss; empty when unknown or meaningless (a near-zero estimate). */
+export function formatSurprise(pct: number | null): string {
+  return pct === null || Math.abs(pct) > 5 ? "" : ` ${formatPercent(pct * 100)}`;
+}
+
+export const HOUR_LABEL: Record<string, string> = { bmo: "Before open", amc: "After close", dmh: "During market" };
+
+export type Outcome = "beat" | "miss" | "inline" | "pending";
+
+/** Beat / miss on EPS, with a 1% band counted as in line. */
+export function earningsOutcome(e: Pick<CompanyEarnings, "eps_actual" | "eps_estimate">): Outcome {
+  if (e.eps_actual === null) return "pending";
+  if (e.eps_estimate === null) return "inline";
+  const diff = e.eps_actual - e.eps_estimate;
+  const band = Math.max(Math.abs(e.eps_estimate) * 0.01, 0.005);
+  if (diff > band) return "beat";
+  if (diff < -band) return "miss";
+  return "inline";
+}
+
+/** The next report on or after `today` (YYYY-MM-DD), from a company's rows. */
+export function nextEarnings(rows: CompanyEarnings[], today: string): CompanyEarnings | null {
+  return rows
+    .filter((r) => r.report_date !== null && r.report_date >= today && r.eps_actual === null)
+    .sort((a, b) => a.report_date!.localeCompare(b.report_date!))[0] ?? null;
+}
+
+/** Calendar rows grouped by day, in date order (for a SectionList). */
+export function groupByDay<T extends { report_date: string }>(rows: T[], descending = false) {
+  const days = new Map<string, T[]>();
+  for (const r of rows) {
+    if (!days.has(r.report_date)) days.set(r.report_date, []);
+    days.get(r.report_date)!.push(r);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => (descending ? b.localeCompare(a) : a.localeCompare(b)))
+    .map(([day, data]) => ({ day, data }));
+}
+
+/** Upcoming reports worth a look: insiders bought first, then the biggest companies. */
+export function pickUpcoming(events: EarningsEvent[], today: string, n = 4): EarningsEvent[] {
+  return events
+    .filter((e) => e.report_date >= today && e.eps_actual === null)
+    .sort((a, b) =>
+      Number(b.insider_buys_30d > 0) - Number(a.insider_buys_30d > 0) ||
+      a.report_date.localeCompare(b.report_date) ||
+      (b.market_cap ?? 0) - (a.market_cap ?? 0)
+    )
+    .slice(0, n);
+}
+
+/** Just-reported results with the biggest surprise either way, biggest companies first on ties. */
+export function pickReported(events: EarningsEvent[], n = 4): EarningsEvent[] {
+  return events
+    .filter((e) => earningsOutcome(e) !== "pending" && (e.market_cap ?? 0) > 0)
+    .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
+    .slice(0, n * 3)
+    .sort((a, b) => Math.abs(b.eps_surprise_pct ?? 0) - Math.abs(a.eps_surprise_pct ?? 0))
+    .slice(0, n);
+}
+
+export type CalendarView = "upcoming" | "reported";
+
+/** "Today", "Tomorrow", or "Thu, Nov 6". */
+export function dayHeading(day: string, today: string, tomorrow: string, yesterday: string): string {
+  if (day === today) return "Today";
+  if (day === tomorrow) return "Tomorrow";
+  if (day === yesterday) return "Yesterday";
+  const [y, m, d] = day.split("-").map(Number);
+  const weekday = new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short" });
+  return `${weekday}, ${formatShortDay(day)}`;
+}
+
+/** Biggest companies first within each day, so the list stays useful in peak season. */
+export function prepareCalendar(events: EarningsEvent[], view: CalendarView, insidersOnly: boolean) {
+  const rows = events.filter((e) =>
+    (view === "upcoming" ? earningsOutcome(e) === "pending" : earningsOutcome(e) !== "pending") &&
+    (!insidersOnly || e.insider_buys_30d > 0)
+  );
+  return groupByDay(rows, view === "reported").map((s) => ({
+    ...s,
+    data: [...s.data].sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0)),
+  }));
+}

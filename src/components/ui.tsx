@@ -3,8 +3,8 @@
  * section headers, hairline dividers, monogram avatars and value pills.
  */
 
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { type ReactNode, useState } from "react";
+import { Image, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
@@ -55,9 +55,38 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
   return <View style={[styles.divider, { marginLeft: inset }, style]} />;
 }
 
-/** Monogram for a company: a quiet circle with the ticker's first letters. */
-export function TickerAvatar({ ticker, size = 40 }: { ticker: string | null | undefined; size?: number }) {
+/**
+ * A company's logo (when the backend has one) in a circle; otherwise a quiet
+ * monogram with the ticker's first letters. A logo that fails to load falls
+ * back to the monogram.
+ */
+export function TickerAvatar({
+  ticker,
+  size = 40,
+  logoUrl,
+}: {
+  ticker: string | null | undefined;
+  size?: number;
+  logoUrl?: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
   const letters = (ticker ?? "?").replace(/[^A-Za-z0-9]/g, "").slice(0, (ticker ?? "").length <= 2 ? 2 : 1).toUpperCase();
+  if (logoUrl && !failed) {
+    return (
+      <View
+        style={[styles.avatar, styles.logoBox, { width: size, height: size, borderRadius: size / 2 }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Image
+          source={{ uri: logoUrl }}
+          style={{ width: size * 0.72, height: size * 0.72 }}
+          resizeMode="contain"
+          onError={() => setFailed(true)}
+        />
+      </View>
+    );
+  }
   return (
     <View
       style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}
@@ -107,6 +136,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "#2A2A2F",
   },
+  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden" },
   avatarText: { fontFamily: fonts.semibold, color: colors.text, letterSpacing: -0.2 },
   pill: {
     height: 34,

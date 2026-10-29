@@ -5,11 +5,13 @@ import { Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View 
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AppText } from "../components/AppText";
 import { CompanyRow } from "../components/CompanyRow";
+import { HeaderActions } from "../components/HeaderActions";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Divider, ScreenHeader } from "../components/ui";
+import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist } from "../hooks/useWatchlist";
-import type { WatchlistItem } from "../lib/api";
+import { type WatchlistItem, watchlistMeta } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 
@@ -31,10 +33,12 @@ function confirmRemoval(ticker: string, onConfirm: () => void) {
 
 function WatchlistRow({
   item,
+  meta,
   onOpen,
   onRemove,
 }: {
   item: WatchlistItem;
+  meta?: string;
   onOpen: () => void;
   onRemove: () => void;
 }) {
@@ -64,6 +68,7 @@ function WatchlistRow({
         ticker={company?.ticker ?? "—"}
         name={company?.company_name ?? ""}
         sentiment={company?.sentiment}
+        meta={meta}
         onPress={onOpen}
         onLongPress={() => confirmRemoval(company?.ticker ?? "this stock", onRemove)}
         accessibilityHint="Swipe left or long-press to remove"
@@ -104,6 +109,7 @@ export function WatchlistScreen() {
   }
 
   const data = watchlist.data ?? [];
+  const extras = useWatchlistExtras(data.map((w) => w.company?.id).filter((id): id is string => !!id));
 
   return (
     <View style={styles.flex}>
@@ -116,7 +122,10 @@ export function WatchlistScreen() {
         refreshControl={
           <RefreshControl
             refreshing={watchlist.isRefetching}
-            onRefresh={() => watchlist.refetch()}
+            onRefresh={() => {
+              watchlist.refetch();
+              extras.refetch();
+            }}
             tintColor={colors.textMuted}
           />
         }
@@ -126,16 +135,19 @@ export function WatchlistScreen() {
               title="Watchlist"
               subtitle={data.length > 0 ? "Swipe left or long-press a stock to remove it." : undefined}
               right={
-                <Pressable
-                  onPress={() => setSearchOpen(true)}
-                  style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add a stock"
-                  hitSlop={8}
-                  testID="watchlist-add"
-                >
-                  <Ionicons name="add" size={24} color={colors.onPrimary} />
-                </Pressable>
+                <View style={styles.headerRight}>
+                  <Pressable
+                    onPress={() => setSearchOpen(true)}
+                    style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a stock"
+                    hitSlop={8}
+                    testID="watchlist-add"
+                  >
+                    <Ionicons name="add" size={24} color={colors.onPrimary} />
+                  </Pressable>
+                  <HeaderActions />
+                </View>
               }
             />
             {data.length > 0 ? <Divider /> : null}
@@ -144,6 +156,7 @@ export function WatchlistScreen() {
         renderItem={({ item }) => (
           <WatchlistRow
             item={item}
+            meta={watchlistMeta(item.company?.id, extras.data)}
             onOpen={() =>
               item.company &&
               navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker })
@@ -205,6 +218,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   addPressed: { opacity: 0.75 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   deleteAction: {
     width: ACTION_WIDTH,
     backgroundColor: colors.sell,

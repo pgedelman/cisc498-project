@@ -4,7 +4,7 @@ import { Children, type ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
-import { Divider, ScreenHeader } from "../components/ui";
+import { Divider } from "../components/ui";
 import { fetchProfile, type Profile, queryKeys, updateProfile } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { getPushPermission, type PushPermission, syncPushToken } from "../lib/notifications";
@@ -102,11 +102,12 @@ export function SettingsScreen() {
   }, []);
 
   const toggleAlerts = useMutation({
-    mutationFn: (enabled: boolean) => updateProfile(userId, { whale_alerts_enabled: enabled }),
-    onMutate: async (enabled) => {
+    mutationFn: (patch: Partial<Pick<Profile, "whale_alerts_enabled" | "report_alerts_enabled">>) =>
+      updateProfile(userId, patch),
+    onMutate: async (patch) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.profile(userId) });
       const previous = queryClient.getQueryData<Profile | null>(queryKeys.profile(userId));
-      if (previous) queryClient.setQueryData(queryKeys.profile(userId), { ...previous, whale_alerts_enabled: enabled });
+      if (previous) queryClient.setQueryData(queryKeys.profile(userId), { ...previous, ...patch });
       return { previous };
     },
     onError: (_e, _v, context) => queryClient.setQueryData(queryKeys.profile(userId), context?.previous),
@@ -151,11 +152,11 @@ export function SettingsScreen() {
   }
 
   const alertsEnabled = profile.data?.whale_alerts_enabled ?? true;
+  const reportAlertsEnabled = profile.data?.report_alerts_enabled ?? true;
   const deviceRegistered = !!profile.data?.expo_push_token && permission === "granted";
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <ScreenHeader title="Settings" />
 
       <Group title="Account">
         <Row title={user?.email ?? "Signed in"} subtitle="Signed in with email and password" />
@@ -169,13 +170,29 @@ export function SettingsScreen() {
           right={
             <Switch
               value={alertsEnabled}
-              onValueChange={(v) => toggleAlerts.mutate(v)}
+              onValueChange={(v) => toggleAlerts.mutate({ whale_alerts_enabled: v })}
               disabled={!profile.data || toggleAlerts.isPending}
               trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
               thumbColor="#FFFFFF"
               ios_backgroundColor={colors.surfaceRaised}
               {...WEB_SWITCH}
               accessibilityLabel="Whale alerts"
+            />
+          }
+        />
+        <Row
+          title="Filing report alerts"
+          subtitle="When a company on your watchlist files a 10-K or 10-Q and its report is ready."
+          right={
+            <Switch
+              value={reportAlertsEnabled}
+              onValueChange={(v) => toggleAlerts.mutate({ report_alerts_enabled: v })}
+              disabled={!profile.data || toggleAlerts.isPending}
+              trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor={colors.surfaceRaised}
+              {...WEB_SWITCH}
+              accessibilityLabel="Filing report alerts"
             />
           }
         />
@@ -241,7 +258,7 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
-  content: { paddingBottom: spacing.xxl },
+  content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   group: { marginBottom: spacing.xl },
   groupTitle: { paddingHorizontal: gutter + 4, marginBottom: spacing.sm },
   groupBody: { marginHorizontal: gutter, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: "hidden" },

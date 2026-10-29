@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import { clearProfilePushToken, updateProfile } from "./api";
 
 export const WHALE_ALERT_CHANNEL_ID = "whale-alerts";
+export const FILING_REPORT_CHANNEL_ID = "filing-reports";
 
 export type PushRegistration =
   | { status: "granted"; token: string }
@@ -61,6 +62,11 @@ async function ensureAndroidChannel() {
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 150, 250],
     lightColor: "#21CE99",
+  });
+  await Notifications.setNotificationChannelAsync(FILING_REPORT_CHANNEL_ID, {
+    name: "Filing reports",
+    description: "New 10-K / 10-Q reports for companies on your watchlist",
+    importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
 

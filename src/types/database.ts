@@ -23,6 +23,11 @@ export type Database = {
           last_synced_at: string | null;
           market_cap_updated_at: string | null;
           market_cap_checked_at: string | null;
+          filings_checked_at: string | null;
+          logo_url: string | null;
+          industry: string | null;
+          profile_checked_at: string | null;
+          earnings_checked_at: string | null;
         };
         Insert: {
           id?: string;
@@ -34,6 +39,11 @@ export type Database = {
           last_synced_at?: string | null;
           market_cap_updated_at?: string | null;
           market_cap_checked_at?: string | null;
+          filings_checked_at?: string | null;
+          logo_url?: string | null;
+          industry?: string | null;
+          profile_checked_at?: string | null;
+          earnings_checked_at?: string | null;
         };
         Update: {
           id?: string;
@@ -45,6 +55,11 @@ export type Database = {
           last_synced_at?: string | null;
           market_cap_updated_at?: string | null;
           market_cap_checked_at?: string | null;
+          filings_checked_at?: string | null;
+          logo_url?: string | null;
+          industry?: string | null;
+          profile_checked_at?: string | null;
+          earnings_checked_at?: string | null;
         };
         Relationships: [];
       };
@@ -239,6 +254,7 @@ export type Database = {
           expo_push_token: string | null;
           push_platform: string | null;
           whale_alerts_enabled: boolean;
+          report_alerts_enabled: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -248,6 +264,7 @@ export type Database = {
           expo_push_token?: string | null;
           push_platform?: string | null;
           whale_alerts_enabled?: boolean;
+          report_alerts_enabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -257,9 +274,52 @@ export type Database = {
           expo_push_token?: string | null;
           push_platform?: string | null;
           whale_alerts_enabled?: boolean;
+          report_alerts_enabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      filing_reports: {
+        Row: {
+          id: string;
+          filing_id: string;
+          company_id: string;
+          prior_report_id: string | null;
+          status: string;
+          report_score: number | null;
+          score_label: string | null;
+          summary: string | null;
+          outlook: string | null;
+          new_risks: number;
+          changed_risks: number;
+          removed_risks: number;
+          unchanged_risks: number;
+          created_at: string;
+        };
+        // Written only by the analyze-filings Edge Function.
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      earnings_events: {
+        Row: {
+          company_id: string;
+          fiscal_year: number;
+          fiscal_quarter: number;
+          report_date: string | null;
+          hour: string | null;
+          period_end: string | null;
+          eps_estimate: number | null;
+          eps_actual: number | null;
+          revenue_estimate: number | null;
+          revenue_actual: number | null;
+          eps_surprise_pct: number | null;
+          updated_at: string;
+        };
+        // Written only by the backend's earnings job.
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
         Relationships: [];
       };
     };
@@ -267,6 +327,71 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_report_feed: {
+        Args: { max_rows?: number; before?: string };
+        Returns: {
+          report_id: string;
+          company_id: string;
+          ticker: string;
+          company_name: string;
+          form: string;
+          fiscal_year: number | null;
+          fiscal_period: string | null;
+          filed_at: string;
+          report_score: number | null;
+          score_label: string | null;
+          prior_score: number | null;
+          new_risks: number;
+          biggest_change: string | null;
+          revenue_yoy: number | null;
+        }[];
+      };
+      get_company_report: {
+        Args: { target_company_id: string };
+        Returns: Json;
+      };
+      get_filing_report: {
+        Args: { target_report_id: string };
+        Returns: Json;
+      };
+      get_earnings_calendar: {
+        Args: { from_date?: string; to_date?: string };
+        Returns: {
+          company_id: string;
+          ticker: string;
+          company_name: string;
+          logo_url: string | null;
+          market_cap: number | null;
+          report_date: string;
+          hour: string | null;
+          fiscal_year: number;
+          fiscal_quarter: number;
+          eps_estimate: number | null;
+          eps_actual: number | null;
+          eps_surprise_pct: number | null;
+          revenue_estimate: number | null;
+          revenue_actual: number | null;
+          insider_buys_30d: number;
+          insider_sells_30d: number;
+          report_id: string | null;
+          report_score: number | null;
+        }[];
+      };
+      get_company_earnings: {
+        Args: { target_company_id: string };
+        Returns: {
+          fiscal_year: number;
+          fiscal_quarter: number;
+          report_date: string | null;
+          hour: string | null;
+          period_end: string | null;
+          eps_estimate: number | null;
+          eps_actual: number | null;
+          eps_surprise_pct: number | null;
+          revenue_estimate: number | null;
+          revenue_actual: number | null;
+        }[];
+      };
       get_insider_activity: {
         Args: { target_company_id: string; months?: number };
         Returns: {
