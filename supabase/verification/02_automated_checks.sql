@@ -882,4 +882,70 @@ begin
 end;
 $$;
 
+-- Earnings cache ------------------------------------------------------------------------
+do $$
+declare
+  c_e  uuid;
+  n    integer;
+  row  record;
+begin
+  insert into public.companies (ticker, cik, company_name, market_cap) values ('ZZEPS', '9999999805', 'Earnings Co.', 5e9)
+  returning id into c_e;
+  insert into public.insider_transactions
+    (company_id, accession_number, filing_date, transaction_date, reporting_owner_name, insider_cik,
+     owner_title, transaction_code, shares, price_per_share, post_transaction_shares,
+     is_10b5_1, is_sell_to_cover, parser_version)
+  values
+    (c_e, '9999999805-26-000001', now(), current_date - 10, 'Alice', '0000000301', 'Chief Executive Officer', 'P', 10000, 100, 30000, false, false, 2),
+    (c_e, '9999999805-26-000002', now(), current_date - 60, 'Alice', '0000000301', 'Chief Executive Officer', 'P', 10000, 100, 40000, false, false, 2);
+
+  -- Calendar row (upcoming), then history rows for the same and an older quarter.
+  n := public.upsert_earnings_events(jsonb_build_array(
+    jsonb_build_object('company_id', c_e, 'fiscal_year', 2026, 'fiscal_quarter', 3, 'report_date', current_date + 2,
+      'hour', 'amc', 'eps_estimate', 0.50, 'revenue_estimate', 1e9),
+    jsonb_build_object('company_id', c_e, 'fiscal_year', 2026, 'fiscal_quarter', 9, 'report_date', current_date)));
+  assert n = 1, format('%s rows stored, expected 1 (quarter 9 is invalid)', n);
+  n := public.upsert_earnings_events(jsonb_build_array(
+    jsonb_build_object('company_id', c_e, 'fiscal_year', 2026, 'fiscal_quarter', 3, 'eps_actual', 0.60,
+      'period_end', '2026-09-30', 'hour', 'whenever'),
+    jsonb_build_object('company_id', c_e, 'fiscal_year', 2026, 'fiscal_quarter', 2, 'eps_estimate', 0.40, 'eps_actual', 0.30)));
+  assert n = 2, 'history rows';
+  select * into row from public.earnings_events where company_id = c_e and fiscal_quarter = 3;
+  -- A history row does not erase the calendar's date, hour or estimate.
+  assert row.report_date = current_date + 2 and row.hour = 'amc' and row.eps_estimate = 0.50, 'calendar values lost';
+  assert row.eps_actual = 0.60 and row.period_end = '2026-09-30', 'history values not stored';
+  assert row.eps_surprise_pct = 0.2, format('surprise %s, expected 0.2', row.eps_surprise_pct);
+  assert (select eps_surprise_pct from public.earnings_events where company_id = c_e and fiscal_quarter = 2) = -0.25,
+    'negative surprise';
+
+  -- What the app reads.
+  set local role anon;
+  select * into row from public.get_earnings_calendar(current_date, current_date + 7) where ticker = 'ZZEPS';
+  assert row.fiscal_quarter = 3 and row.hour = 'amc', 'calendar row';
+  assert row.insider_buys_30d = 1 and row.insider_sells_30d = 0,
+    format('insider buys %s / sells %s before earnings, expected 1 / 0', row.insider_buys_30d, row.insider_sells_30d);
+  select count(*) into n from public.get_company_earnings(c_e);
+  assert n = 2, format('company earnings rows %s', n);
+  begin
+    perform public.upsert_earnings_events('[]'::jsonb);
+    raise exception 'anon wrote earnings';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+
+  -- Refresh order: companies never checked, biggest first.
+  assert exists (select 1 from public.earnings_refresh_candidates('profile', 200) where ticker = 'ZZEPS'), 'profile candidate';
+  update public.companies set profile_checked_at = now(), earnings_checked_at = now() where id = c_e;
+  assert not exists (select 1 from public.earnings_refresh_candidates('profile', 200) where ticker = 'ZZEPS'), 'profile done';
+  assert not exists (select 1 from public.earnings_refresh_candidates('history', 200) where ticker = 'ZZEPS'), 'history done';
+  begin
+    update public.companies set logo_url = 'http://insecure.example/logo.png' where id = c_e;
+    raise exception 'an http logo was accepted';
+  exception when check_violation then null;
+  end;
+
+  raise notice 'OK  earnings cache';
+end;
+$$;
+
 rollback;

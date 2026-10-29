@@ -6,8 +6,8 @@ import { HttpError } from "../_shared/http.ts";
 export type CallerRole = "service" | "user";
 
 export interface AnalyzeRequest {
-  /** "auto": the scope (scheduler); "tickers": the given companies. */
-  mode: "auto" | "tickers";
+  /** "auto": the scope (scheduler); "tickers": the given companies; "earnings": the Finnhub earnings job. */
+  mode: "auto" | "tickers" | "earnings";
   tickers: string[];
   maxCompanies: number;
   staleHours: number;
@@ -45,11 +45,11 @@ export function parseAnalyzeRequest(body: unknown, role: CallerRole): AnalyzeReq
   const b = body as Record<string, unknown>;
   const limits = LIMITS[role];
 
-  if (b.mode !== undefined && b.mode !== "auto" && b.mode !== "tickers") {
-    throw new HttpError(400, '"mode" must be "auto" or "tickers"');
+  if (b.mode !== undefined && b.mode !== "auto" && b.mode !== "tickers" && b.mode !== "earnings") {
+    throw new HttpError(400, '"mode" must be "auto", "tickers" or "earnings"');
   }
   const mode = (b.mode ?? (b.tickers !== undefined ? "tickers" : "auto")) as AnalyzeRequest["mode"];
-  if (mode === "auto" && role !== "service") throw new HttpError(403, "auto mode is reserved for the scheduler");
+  if (mode !== "tickers" && role !== "service") throw new HttpError(403, `${mode} mode is reserved for the scheduler`);
   if (b.reanalyze !== undefined && typeof b.reanalyze !== "boolean") {
     throw new HttpError(400, '"reanalyze" must be true or false');
   }

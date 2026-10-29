@@ -6,6 +6,8 @@
  *                                           scope (watchlists + recent insider buys), then
  *                                           analyse the newest queued filing
  *   {"tickers": ["INTC"]}                   the given companies' filings
+ *   {"mode": "earnings"}                    scheduler: cache Finnhub's earnings calendar, past
+ *                                           results and company logos (no model calls)
  *   optional: "lookbackDays" (filings filed within, default 120), "maxFilings" (1-3),
  *             "maxCompanies", "staleHours", "reanalyze" (service only), "notify"
  *
@@ -17,6 +19,7 @@
  *
  * Environment:
  *   ANTHROPIC_API_KEY          required (function secret)
+ *   FINNHUB_API_KEY            required for the earnings mode
  *   SEC_USER_AGENT             required, e.g. "InsiderPulse Senior Design you@example.com"
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEYS   injected by Supabase
  *   INGEST_SECRET              shared secret for pg_cron
@@ -28,6 +31,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { ClaudeSectionModel } from "../_shared/analyze.ts";
 import { authorizeCaller, env, loadServiceConfig } from "../_shared/auth.ts";
+import { FinnhubClient, runEarnings } from "../_shared/earnings.ts";
+import { SupabaseEarningsRepository } from "../_shared/earningsRepository.ts";
 import { EdgarClient } from "../_shared/edgar.ts";
 import { corsHeaders, HttpError, json } from "../_shared/http.ts";
 import { sendExpoPushNotifications } from "../_shared/push.ts";
@@ -81,12 +86,6 @@ Deno.serve(async (req) => {
     const caller = await authorizeCaller(req, config, admin);
     if (!caller) return json({ success: false, error: "Unauthorized" }, 401);
 
-    const anthropicKey = env("ANTHROPIC_API_KEY");
-    const secUserAgent = env("SEC_USER_AGENT");
-    if (!anthropicKey || !secUserAgent) {
-      throw new HttpError(500, "Missing ANTHROPIC_API_KEY or SEC_USER_AGENT");
-    }
-
     let body: unknown;
     try {
       body = await req.json();
@@ -94,6 +93,35 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "Request body must be valid JSON");
     }
     const request = parseAnalyzeRequest(body, caller.role);
+
+    if (request.mode === "earnings") {
+      const finnhubKey = env("FINNHUB_API_KEY");
+      if (!finnhubKey) throw new HttpError(500, "Missing FINNHUB_API_KEY");
+      const report = await runEarnings({
+        finnhub: new FinnhubClient(finnhubKey),
+        repo: new SupabaseEarningsRepository(admin),
+      }, {
+        daysBack: 7,
+        daysAhead: 21,
+        // About 40 Finnhub calls a run, 1.5 s apart: room is left for the app's quotes.
+        profileLimit: 20,
+        historyLimit: 20,
+        deadline: startedAt + SERVICE_TIME_BUDGET_MS,
+      });
+      const durationMs = Date.now() - startedAt;
+      console.log(
+        `[analyze-filings] mode=earnings calendar=${report.calendarMatched}/${report.calendarEntries} ` +
+          `upserted=${report.upserted} histories=${report.histories} profiles=${report.profiles} ` +
+          `finnhubCalls=${report.finnhubCalls} durationMs=${durationMs}`,
+      );
+      return json({ success: true, mode: request.mode, durationMs, ...report });
+    }
+
+    const anthropicKey = env("ANTHROPIC_API_KEY");
+    const secUserAgent = env("SEC_USER_AGENT");
+    if (!anthropicKey || !secUserAgent) {
+      throw new HttpError(500, "Missing ANTHROPIC_API_KEY or SEC_USER_AGENT");
+    }
     const repo = new SupabaseReportRepository(admin);
     const companies = request.mode === "tickers" ? await repo.companiesByTicker(request.tickers) : undefined;
     if (companies && companies.length === 0) {
