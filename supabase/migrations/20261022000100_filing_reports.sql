@@ -303,12 +303,15 @@ begin
     'value', case when ni.value is not null then sign(ni.value) end);
   total := total + coalesce(pts, 10);
 
-  -- Risk changes (counts from the change detector).
-  pts := greatest(0, least(25, 25 - 5 * r.new_risks - 2 * r.changed_risks + 2 * r.removed_risks));
+  -- Risk changes (counts from the change detector). Without an earlier filing to
+  -- compare with (no similarity) the counts mean nothing: half points.
+  pts := case when r.risk_factors_unchanged or r.risk_similarity is not null
+              then greatest(0, least(25, 25 - 5 * r.new_risks - 2 * r.changed_risks + 2 * r.removed_risks)) end;
   components := components || jsonb_build_object(
-    'key', 'risk_changes', 'label', 'New and changed risks', 'max', 25, 'points', pts, 'available', true,
+    'key', 'risk_changes', 'label', 'New and changed risks', 'max', 25,
+    'points', coalesce(pts, 12.5), 'available', pts is not null,
     'value', jsonb_build_object('new', r.new_risks, 'changed', r.changed_risks, 'removed', r.removed_risks));
-  total := total + pts;
+  total := total + coalesce(pts, 12.5);
 
   -- Language stability (how much of Risk Factors was rewritten).
   pts := case

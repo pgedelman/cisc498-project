@@ -628,13 +628,13 @@ begin
   select id into f_now    from public.filings where accession_number = '0009999999-26-000002';
   select id into f_review from public.filings where accession_number = '0009999999-26-000003';
 
-  -- First report: no prior, no metrics -> every component at half points except risk changes (25).
+  -- First report: no prior, no metrics -> every component at half points.
   insert into public.filing_reports (filing_id, company_id) values (f_prior, company) returning id into r_prior;
   s := public.compute_report_score(r_prior);
-  assert s = 63, format('first report scored %s, expected 63 (12.5 + 10 + 10 + 25 + 5)', s);
-  assert (select score_label from public.filing_reports where id = r_prior) = 'Mixed', 'first report label';
+  assert s = 50, format('first report scored %s, expected 50 (12.5 + 10 + 10 + 12.5 + 5)', s);
+  assert (select score_label from public.filing_reports where id = r_prior) = 'Weak', 'first report label';
   assert (select count(*) from jsonb_array_elements((select score_components from public.filing_reports where id = r_prior))
-           where (value ->> 'available')::boolean = false) = 4, 'missing data should be marked unavailable';
+           where (value ->> 'available')::boolean = false) = 5, 'missing data should be marked unavailable';
 
   -- Second report: revenue +20%, cash flow +5%, profit growing, 1 new / 2 reworded / 1 removed risk, 25% rewritten.
   insert into public.filing_reports (filing_id, company_id, prior_report_id, new_risks, changed_risks, removed_risks,
@@ -695,7 +695,7 @@ begin
   assert n = 2, format('anon sees %s reports, expected 2 (the one under review is hidden)', n);
   j := public.get_company_report(company);
   assert (j ->> 'id')::uuid = r_now, 'latest visible report should be the 10-K, not the one under review';
-  assert (j -> 'prior' ->> 'report_score')::int = 63, 'prior report score missing';
+  assert (j -> 'prior' ->> 'report_score')::int = 50, 'prior report score missing';
   assert jsonb_array_length(j -> 'items') = 4, format('expected 4 visible items, got %s', jsonb_array_length(j -> 'items'));
   assert not exists (select 1 from jsonb_array_elements(j -> 'items') e where e.value ->> 'title' = 'Unverified claim'),
     'an unverified item was shown';
@@ -712,7 +712,7 @@ begin
   assert feed.biggest_change = 'Tariffs raise costs',
     format('feed headline should be the high-severity new risk, got %s', feed.biggest_change);
   assert feed.revenue_yoy = 0.2, format('feed revenue_yoy %s', feed.revenue_yoy);
-  assert feed.prior_score = 63, 'feed prior score';
+  assert feed.prior_score = 50, 'feed prior score';
   select count(*) into n from public.get_report_feed(5, '2027-01-01T00:00:00Z') where company_id = company;
   assert n = 1, 'feed paging by filing time';
 
@@ -748,6 +748,137 @@ begin
   assert (select prior_report_id from public.filing_reports where id = r_review) is null, 'prior link not cleared';
 
   raise notice 'OK  filing reports';
+end;
+$$;
+
+-- analyze-filings support: scope, atomic save, retries, report alerts ----------------
+do $$
+declare
+  u_watch   uuid := gen_random_uuid();
+  c_watch   uuid;
+  c_buy     uuid;
+  c_out     uuid;
+  f_2024    uuid;
+  f_2025    uuid;
+  f_q1      uuid;
+  saved     jsonb;
+  r_2024    uuid;
+  r_2025    uuid;
+  n         integer;
+  st        text;
+  report    jsonb := jsonb_build_object(
+    'status', 'published', 'summary', 'Revenue grew.', 'outlook', 'improving',
+    'risk_factors_unchanged', false, 'risk_similarity', 0.99, 'risk_changed_share', 0.1, 'mdna_similarity', 0.95,
+    'new_risks', 1, 'changed_risks', 2, 'removed_risks', 0, 'unchanged_risks', 9,
+    'model', 'claude-haiku-5-5', 'prompt_version', 'test', 'input_tokens', 1000, 'output_tokens', 200, 'cost_usd', 0.0002);
+  items     jsonb := jsonb_build_array(
+    jsonb_build_object('kind', 'risk', 'change', 'new', 'severity', 'high', 'category', 'regulation',
+      'title', 'Tariffs', 'why_it_matters', 'Costs.', 'quote', 'Tariffs may raise our costs.', 'section', 'risk_factors',
+      'quote_start', 10, 'quote_end', 38, 'page', 12, 'verified', true, 'sort_order', 0),
+    jsonb_build_object('kind', 'risk', 'change', 'removed', 'severity', 'low', 'category', 'other',
+      'title', 'Pandemic', 'why_it_matters', 'Dropped.', 'quote', null, 'section', 'risk_factors',
+      'quote_start', null, 'quote_end', null, 'page', null, 'verified', false, 'sort_order', 1));
+  metrics   jsonb := jsonb_build_array(
+    jsonb_build_object('metric', 'revenue', 'value', 1200, 'unit', 'USD', 'period_start', '2025-01-01',
+      'period_end', '2025-12-31', 'prior_value', 1000, 'prior_period_end', '2024-12-31',
+      'yoy_value', 1000, 'yoy_period_end', '2024-12-31', 'concept', 'us-gaap:Revenues'));
+begin
+  insert into auth.users (id, email) values (u_watch, 'watcher@example.com');
+  insert into public.profiles (id, expo_push_token) values (u_watch, 'ExponentPushToken[report-test]')
+  on conflict (id) do update set expo_push_token = excluded.expo_push_token;
+  insert into public.companies (ticker, cik, company_name) values ('ZZANA', '9999999802', 'Watched Co.') returning id into c_watch;
+  insert into public.companies (ticker, cik, company_name) values ('ZZBUY', '9999999803', 'Bought Co.') returning id into c_buy;
+  insert into public.companies (ticker, cik, company_name) values ('ZZOUT', '9999999804', 'Ignored Co.') returning id into c_out;
+  insert into public.watchlists (user_id, company_id) values (u_watch, c_watch);
+  insert into public.insider_transactions
+    (company_id, accession_number, filing_date, transaction_date, reporting_owner_name, insider_cik,
+     owner_title, transaction_code, shares, price_per_share, post_transaction_shares,
+     is_10b5_1, is_sell_to_cover, parser_version)
+  values
+    (c_buy, '9999999803-26-000001', now(), current_date - 5, 'Alice', '0000000201', 'Chief Executive Officer', 'P', 10000, 100, 30000, false, false, 2),
+    (c_out, '9999999804-26-000001', now(), current_date - 5, 'Bob',   '0000000202', 'Chief Executive Officer', 'S', 10000, 100, 30000, false, false, 2);
+
+  -- Scope: watchlisted first, then companies with a recent open-market buy; sellers are out.
+  select count(*) into n from public.analysis_scope_companies(500) s where s.ticker in ('ZZANA', 'ZZBUY', 'ZZOUT');
+  assert n = 2, format('scope has %s of the test companies, expected 2', n);
+  assert (select s.ticker from public.analysis_scope_companies(500) s where s.ticker like 'ZZ%' limit 1) = 'ZZANA',
+    'watchlisted companies should come first';
+  update public.companies set filings_checked_at = now() where id = c_watch;
+  assert not exists (select 1 from public.analysis_scope_companies(500, 12) s where s.ticker = 'ZZANA'),
+    'a company checked just now should wait';
+  assert exists (select 1 from public.analysis_scope_companies(500, 0) s where s.ticker = 'ZZANA'), 'staleHours 0';
+
+  insert into public.filings (company_id, accession_number, form, period_end, filed_at, primary_doc_url)
+  values
+    (c_watch, '0009999998-25-000001', '10-K', '2024-12-31', '2025-02-01T21:00:00Z', 'https://www.sec.gov/Archives/edgar/data/9999999802/1/a.htm'),
+    (c_watch, '0009999998-26-000002', '10-K', '2025-12-31', '2026-02-01T21:00:00Z', 'https://www.sec.gov/Archives/edgar/data/9999999802/2/b.htm'),
+    (c_watch, '0009999998-26-000003', '10-Q', '2026-03-31', '2026-05-01T21:00:00Z', 'https://www.sec.gov/Archives/edgar/data/9999999802/3/c.htm');
+  select id into f_2024 from public.filings where accession_number = '0009999998-25-000001';
+  select id into f_2025 from public.filings where accession_number = '0009999998-26-000002';
+  select id into f_q1   from public.filings where accession_number = '0009999998-26-000003';
+
+  -- Newest first (as the queue runs): no earlier report yet.
+  saved := public.save_filing_report(f_2025, jsonb_build_object('fiscal_year', 2025, 'fiscal_period', 'FY'), report, items, metrics);
+  r_2025 := (saved ->> 'report_id')::uuid;
+  assert saved ->> 'prior_report_id' is null, 'no prior report exists yet';
+  assert (saved ->> 'report_score') is not null, 'score not computed';
+  assert (select report_score from public.filing_reports where id = r_2025) = (saved ->> 'report_score')::smallint, 'score stored';
+  assert (select count(*) from public.report_items where report_id = r_2025) = 2, 'items not saved';
+  assert (select count(*) from public.report_metrics where filing_id = f_2025) = 1, 'metrics not saved';
+  assert (select status = 'analyzed' and fiscal_year = 2025 and fiscal_period = 'FY' from public.filings where id = f_2025),
+    'filing not marked analyzed';
+  -- Revenue +20% scores full points.
+  assert (select (c ->> 'points')::numeric from public.filing_reports r, jsonb_array_elements(r.score_components) c
+           where r.id = r_2025 and c ->> 'key' = 'revenue_growth') = 25, 'revenue component';
+
+  -- The older 10-K arrives later and becomes the newer one's prior.
+  saved := public.save_filing_report(f_2024, '{}'::jsonb, report, '[]'::jsonb, '[]'::jsonb);
+  r_2024 := (saved ->> 'report_id')::uuid;
+  assert (select prior_report_id from public.filing_reports where id = r_2025) = r_2024, 'newer report not re-linked';
+  -- The 10-Q is not compared with a 10-K.
+  saved := public.save_filing_report(f_q1, '{}'::jsonb, report, '[]'::jsonb, '[]'::jsonb);
+  assert saved ->> 'prior_report_id' is null, '10-Q linked to a 10-K';
+
+  -- Re-analysis replaces the report.
+  saved := public.save_filing_report(f_2025, '{}'::jsonb, report || '{"status":"needs_review"}', items, metrics);
+  select count(*) into n from public.filing_reports where filing_id = f_2025;
+  assert n = 1, format('%s reports for one filing', n);
+  assert (saved ->> 'prior_report_id')::uuid = r_2024, 'prior link on re-analysis';
+  assert (select status from public.filing_reports where filing_id = f_2025) = 'needs_review', 'status not replaced';
+  assert (select fiscal_year from public.filings where id = f_2025) = 2025, 'fiscal year lost on re-analysis';
+
+  -- A bad item rolls back the whole save.
+  begin
+    perform public.save_filing_report(f_q1, '{}'::jsonb, report,
+      jsonb_build_array(jsonb_build_object('kind', 'risk', 'change', 'new', 'severity', 'extreme', 'title', 'x', 'section', 'mdna')),
+      '[]'::jsonb);
+    raise exception 'an invalid item was saved';
+  exception when check_violation then null;
+  end;
+  assert exists (select 1 from public.filing_reports where filing_id = f_q1), 'a failed save removed the old report';
+
+  -- Retries: the third failure gives up.
+  update public.filings set status = 'discovered' where id = f_q1;
+  assert public.record_filing_failure(f_q1, 'timeout') = 'discovered', 'first failure';
+  assert public.record_filing_failure(f_q1, 'timeout') = 'discovered', 'second failure';
+  assert public.record_filing_failure(f_q1, repeat('x', 2000)) = 'failed', 'third failure';
+  assert (select attempts = 3 and char_length(error) = 1000 from public.filings where id = f_q1), 'attempts / error';
+
+  -- Report alerts go to the company's watchers who allow them.
+  select count(*) into n from public.report_alert_recipients(c_watch);
+  assert n = 1, format('%s recipients, expected 1', n);
+  update public.profiles set report_alerts_enabled = false where id = u_watch;
+  select count(*) into n from public.report_alert_recipients(c_watch);
+  assert n = 0, 'alerts sent to a user who turned them off';
+
+  -- Only the service role runs the pipeline's functions.
+  assert not has_function_privilege('authenticated', 'public.save_filing_report(uuid, jsonb, jsonb, jsonb, jsonb)', 'execute'),
+    'authenticated can save reports';
+  assert not has_function_privilege('anon', 'public.analysis_scope_companies(integer, integer)', 'execute'), 'anon can list scope';
+  assert not has_function_privilege('authenticated', 'public.report_alert_recipients(uuid)', 'execute'),
+    'authenticated can read push tokens';
+
+  raise notice 'OK  analyze-filings support';
 end;
 $$;
 

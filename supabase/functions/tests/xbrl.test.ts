@@ -2,13 +2,9 @@ import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import { change, type CompanyFacts, extractFinancials, type FactRow, type MetricKey } from "../_shared/xbrl.ts";
 import { htmlToText } from "../_shared/sectioner.ts";
 import { loadFiling } from "./filingFixtures.ts";
+import { loadCompanyFacts } from "./xbrlFixtures.ts";
 
-const XBRL = new URL("./fixtures/xbrl/", import.meta.url);
-
-async function companyFacts(ticker: string): Promise<CompanyFacts> {
-  const bytes = await Deno.readFile(new URL(`companyfacts_${ticker}.json.gz`, XBRL));
-  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-}
+const companyFacts = loadCompanyFacts;
 
 const M = 1_000_000;
 type Row = Partial<Record<MetricKey, [number, number | null, number | null]>>;

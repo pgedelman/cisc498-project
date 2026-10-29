@@ -13,7 +13,7 @@
     "test": "jest",
     "check:secrets": "node scripts/check-client-secrets.mjs",
     "verify": "npm run typecheck && npm test && npm run check:secrets",
-    "test:functions": "deno test --config supabase/functions/fetch-sec-filings/deno.json --allow-read supabase/functions/tests/",
+    "test:functions": "deno test --config supabase/functions/analyze-filings/deno.json --allow-read supabase/functions/tests/",
     "test:db": "bash scripts/verify-db.sh",
     "postinstall": "setup-skia-web public",
     "export:web": "expo export --platform web"

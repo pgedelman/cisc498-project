@@ -1,0 +1,137 @@
+{
+ "recorded": "2026-10-29",
+ "model": "claude-haiku-5-5",
+ "filing": "Apple 10-Q Q3 FY2026, no prior filing",
+ "responses": [
+  {
+   "section": "risk_factors",
+   "retry": false,
+   "output": {
+    "section": "risk_factors",
+    "data": {
+     "items": [
+      {
+       "kind": "risk",
+       "title": "Supply of components and computing resources may fall short or cost more",
+       "why_it_matters": "Shortages or pricier inputs could limit how many products Apple can make and squeeze margins. The company flags this as a core dependency for future results.",
+       "quote": "Future operating results depend upon the Company\u2019s ability to obtain components and computing resources in sufficient quantities and on commercially reasonable terms.",
+       "severity": "high",
+       "category": "supply_chain"
+      },
+      {
+       "kind": "risk",
+       "title": "Heavy regulatory and legal scrutiny of the technology industry, including Apple",
+       "why_it_matters": "Investigations, lawsuits and penalties could cost money and force changes to how Apple operates its business. The company says this scrutiny is increasing.",
+       "quote": "The technology industry, including, in some instances, the Company, is subject to intense media, political and regulatory scrutiny, which exposes the Company to increasing regulation, government investigations, legal actions and penalties.",
+       "severity": "high",
+       "category": "regulation"
+      },
+      {
+       "kind": "risk",
+       "title": "Data privacy laws across many jurisdictions create compliance burden",
+       "why_it_matters": "Rules on collecting, using and transferring personal data vary by country and could raise costs or limit products. Breaches of these rules could bring fines.",
+       "quote": "The Company\u2019s business is subject to a variety of U.S. and international laws, rules, policies and other obligations regarding the collection, use, protection and transfer of personal data.",
+       "severity": "medium",
+       "category": "regulation"
+      },
+      {
+       "kind": "risk",
+       "title": "Reliance on third-party software developers for future performance",
+       "why_it_matters": "Apple's products depend partly on outside developers building apps and services. If that support weakens, product appeal could suffer.",
+       "quote": "The Company\u2019s future performance depends in part on support from third-party software developers.",
+       "severity": "medium",
+       "category": "operations"
+      }
+     ]
+    }
+   },
+   "raw": "{\"items\":[{\"kind\":\"risk\",\"title\":\"Supply of components and computing resources may fall short or cost more\",\"why_it_matters\":\"Shortages or pricier inputs could limit how many products Apple can make and squeeze margins. The company flags this as a core dependency for future results.\",\"quote\":\"Future operating results depend upon the Company\u2019s ability to obtain components and computing resources in sufficient quantities and on commercially reasonable terms.\",\"severity\":\"high\",\"category\":\"supply_chain\"},{\"kind\":\"risk\",\"title\":\"Heavy regulatory and legal scrutiny of the technology industry, including Apple\",\"why_it_matters\":\"Investigations, lawsuits and penalties could cost money and force changes to how Apple operates its business. The company says this scrutiny is increasing.\",\"quote\":\"The technology industry, including, in some instances, the Company, is subject to intense media, political and regulatory scrutiny, which exposes the Company to increasing regulation, government investigations, legal actions and penalties.\",\"severity\":\"high\",\"category\":\"regulation\"},{\"kind\":\"risk\",\"title\":\"Data privacy laws across many jurisdictions create compliance burden\",\"why_it_matters\":\"Rules on collecting, using and transferring personal data vary by country and could raise costs or limit products. Breaches of these rules could bring fines.\",\"quote\":\"The Company\u2019s business is subject to a variety of U.S. and international laws, rules, policies and other obligations regarding the collection, use, protection and transfer of personal data.\",\"severity\":\"medium\",\"category\":\"regulation\"},{\"kind\":\"risk\",\"title\":\"Reliance on third-party software developers for future performance\",\"why_it_matters\":\"Apple's products depend partly on outside developers building apps and services. If that support weakens, product appeal could suffer.\",\"quote\":\"The Company\u2019s future performance depends in part on support from third-party software developers.\",\"severity\":\"medium\",\"category\":\"operations\"}]}",
+   "call": {
+    "model": "claude-haiku-5-5",
+    "inputTokens": 1929,
+    "outputTokens": 616,
+    "costUsd": 0.000501,
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "section": "mdna",
+   "retry": false,
+   "output": {
+    "section": "mdna",
+    "data": {
+     "summary": "Apple's fiscal third quarter showed strong growth, with revenue up 16.4% to $109.42B and net income up 27.1%, driven by iPhone, Services and Mac. Management warned that component cost increases and supply constraints are expected to intensify, and that gross margins will face volatility and downward pressure.",
+     "outlook": "deteriorating",
+     "items": [
+      {
+       "kind": "risk",
+       "title": "Component supply shortages and rising costs expected to intensify",
+       "why_it_matters": "Higher prices for chips, storage and memory could squeeze profit margins and revenue. Management says price increases may not offset the hit and could reduce demand.",
+       "quote": "The Company expects these trends to intensify, which may materially negatively impact the Company\u2019s revenue, costs, gross margin, results of operations and financial condition. Actions, such as price increases, that have been and may in the future be taken by the Company may not effectively mitigate these negative impacts, and may also reduce demand for the Company\u2019s products and materially adversely affect the Company\u2019s revenue, costs, gross margin, results of operations and financial condition.",
+       "severity": "high",
+       "category": "supply_chain"
+      },
+      {
+       "kind": "risk",
+       "title": "Management expects gross margins to face volatility and downward pressure",
+       "why_it_matters": "Lower margins mean less profit from each dollar of sales, even when revenue grows. This outlook comes from management itself.",
+       "quote": "As a result, the Company believes, in general, gross margins will be subject to volatility and downward pressure.",
+       "severity": "high",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "Ongoing tariff uncertainty could hurt margins and demand",
+       "why_it_matters": "New and possible future tariffs on imports could raise costs and reduce consumer spending. The company says the ultimate impact remains uncertain.",
+       "quote": "Tariffs and other measures that are applied to the Company\u2019s products or their components can have a material adverse impact on the Company\u2019s business, results of operations and financial condition, including impacting the Company\u2019s supply chain, the availability of rare earths and other raw materials and components, pricing and gross margin.",
+       "severity": "medium",
+       "category": "regulation"
+      },
+      {
+       "kind": "positive",
+       "title": "Tariff refunds after Supreme Court ruling boosted product margins",
+       "why_it_matters": "Apple applied for refunds of tariffs struck down by the Supreme Court and booked them as lower product costs. This helped Products gross margin rise this period.",
+       "quote": "The Company has applied for a refund of tariffs paid, following the processes established by U.S. Customs and Border Protection, and has recognized any refunds received as a reduction of products cost of sales.",
+       "severity": null,
+       "category": "regulation"
+      },
+      {
+       "kind": "positive",
+       "title": "Growth led by iPhone Pro models, Services and Mac",
+       "why_it_matters": "Sales rose across most regions and categories, with iPhone Pro models, laptops and advertising and cloud services leading. Broad growth supports the strong revenue increase.",
+       "quote": "iPhone net sales increased during the third quarter and first nine months of 2026 compared to the same periods in 2025 primarily due to higher net sales of Pro models.",
+       "severity": null,
+       "category": "demand"
+      },
+      {
+       "kind": "positive",
+       "title": "Large debt paydown and continued share buybacks",
+       "why_it_matters": "Total debt fell about 17% over the year, and the company repurchased $25.8 billion of stock this quarter. Fewer shares outstanding means each share owns a larger slice of profit.",
+       "quote": "During the third quarter of 2026, the Company repurchased $25.8 billion of its common stock and paid dividends and dividend equivalents of $4.0 billion.",
+       "severity": null,
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "Rising AI and infrastructure spending is pushing up R&D costs",
+       "why_it_matters": "Investments in artificial intelligence are raising research costs. Those costs may keep weighing on profit if they continue to grow.",
+       "quote": "Research and development (\u201cR&D\u201d) expense increased during the third quarter and first nine months of 2026 compared to the same periods in 2025 primarily due to higher infrastructure-related costs, including investments in artificial intelligence, and headcount-related expenses.",
+       "severity": "low",
+       "category": "operations"
+      }
+     ]
+    }
+   },
+   "raw": "{\"summary\":\"Apple's fiscal third quarter showed strong growth, with revenue up 16.4% to $109.42B and net income up 27.1%, driven by iPhone, Services and Mac. Management warned that component cost increases and supply constraints are expected to intensify, and that gross margins will face volatility and downward pressure.\",\"outlook\":\"deteriorating\",\"items\":[{\"kind\":\"risk\",\"title\":\"Component supply shortages and rising costs expected to intensify\",\"why_it_matters\":\"Higher prices for chips, storage and memory could squeeze profit margins and revenue. Management says price increases may not offset the hit and could reduce demand.\",\"quote\":\"The Company expects these trends to intensify, which may materially negatively impact the Company\u2019s revenue, costs, gross margin, results of operations and financial condition. Actions, such as price increases, that have been and may in the future be taken by the Company may not effectively mitigate these negative impacts, and may also reduce demand for the Company\u2019s products and materially adversely affect the Company\u2019s revenue, costs, gross margin, results of operations and financial condition.\",\"severity\":\"high\",\"category\":\"supply_chain\"},{\"kind\":\"risk\",\"title\":\"Management expects gross margins to face volatility and downward pressure\",\"why_it_matters\":\"Lower margins mean less profit from each dollar of sales, even when revenue grows. This outlook comes from management itself.\",\"quote\":\"As a result, the Company believes, in general, gross margins will be subject to volatility and downward pressure.\",\"severity\":\"high\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"Ongoing tariff uncertainty could hurt margins and demand\",\"why_it_matters\":\"New and possible future tariffs on imports could raise costs and reduce consumer spending. The company says the ultimate impact remains uncertain.\",\"quote\":\"Tariffs and other measures that are applied to the Company\u2019s products or their components can have a material adverse impact on the Company\u2019s business, results of operations and financial condition, including impacting the Company\u2019s supply chain, the availability of rare earths and other raw materials and components, pricing and gross margin.\",\"severity\":\"medium\",\"category\":\"regulation\"},{\"kind\":\"positive\",\"title\":\"Tariff refunds after Supreme Court ruling boosted product margins\",\"why_it_matters\":\"Apple applied for refunds of tariffs struck down by the Supreme Court and booked them as lower product costs. This helped Products gross margin rise this period.\",\"quote\":\"The Company has applied for a refund of tariffs paid, following the processes established by U.S. Customs and Border Protection, and has recognized any refunds received as a reduction of products cost of sales.\",\"severity\":null,\"category\":\"regulation\"},{\"kind\":\"positive\",\"title\":\"Growth led by iPhone Pro models, Services and Mac\",\"why_it_matters\":\"Sales rose across most regions and categories, with iPhone Pro models, laptops and advertising and cloud services leading. Broad growth supports the strong revenue increase.\",\"quote\":\"iPhone net sales increased during the third quarter and first nine months of 2026 compared to the same periods in 2025 primarily due to higher net sales of Pro models.\",\"severity\":null,\"category\":\"demand\"},{\"kind\":\"positive\",\"title\":\"Large debt paydown and continued share buybacks\",\"why_it_matters\":\"Total debt fell about 17% over the year, and the company repurchased $25.8 billion of stock this quarter. Fewer shares outstanding means each share owns a larger slice of profit.\",\"quote\":\"During the third quarter of 2026, the Company repurchased $25.8 billion of its common stock and paid dividends and dividend equivalents of $4.0 billion.\",\"severity\":null,\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"Rising AI and infrastructure spending is pushing up R&D costs\",\"why_it_matters\":\"Investments in artificial intelligence are raising research costs. Those costs may keep weighing on profit if they continue to grow.\",\"quote\":\"Research and development (\u201cR&D\u201d) expense increased during the third quarter and first nine months of 2026 compared to the same periods in 2025 primarily due to higher infrastructure-related costs, including investments in artificial intelligence, and headcount-related expenses.\",\"severity\":\"low\",\"category\":\"operations\"}]}",
+   "call": {
+    "model": "claude-haiku-5-5",
+    "inputTokens": 8238,
+    "outputTokens": 1398,
+    "costUsd": 0.001523,
+    "ok": true,
+    "error": null
+   }
+  }
+ ]
+}
