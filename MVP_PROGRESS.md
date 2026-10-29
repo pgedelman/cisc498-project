@@ -97,15 +97,16 @@ Linked Jira tickets are tracked in the [KAN project board](https://shauryakumar1
 | Advanced charts | Later | **Done early** — Victory Native + Skia |
 | Hedge fund / 13F tracking | Later | Not started |
 | Social / community feed | Later | Not started |
-| AI summaries | Later | Not started |
+| AI summaries | Later | `[x]` 10-K / 10-Q filing reports (Sprint 2, section 13) |
 | Gamification | Later | Not started |
 
 ## 10. Navigation vs. the MVP outline
 
 The MVP outline proposes four tabs: **Feed · Search · Watchlist · Profile**.
-The current app ships: **Feed · Signals · Watchlist · Settings** — Signals is an
-extra leaderboard view and Search is only a modal inside Watchlist. Closing this
-gap is tracked as a Jira ticket.
+Since Sprint 2 the app ships five: **Home · Insiders · Filings · Earnings ·
+Watchlist**. Insiders holds the live feed and the leaderboard; Search is a button
+in every tab header (opens any company); Profile is Settings behind the account
+button in every header.
 
 ---
 
@@ -154,3 +155,29 @@ and we know what to tackle next.
 - History starts 90 days back (plus one year for tickers imported via the user "Track" button).
 - The Finnhub key ships inside the app because the WebSocket requires it in the URL.
 - Whale alerts go to every opted-in user — per-watchlist alerts are the first follow-up ticket.
+
+---
+
+## 13. Sprint 2 — 10-K / 10-Q reports, earnings, five tabs
+
+Branch `claude/serene-wozniak-u9ca3f`. Live on the Supabase project except where noted.
+
+| Status | Item | Where |
+| --- | --- | --- |
+| `[x]` | Section finder: Risk Factors and MD&A in 10-K / 10-Q HTML (tested on Apple, Intel, Microsoft, NVIDIA, J&J, JPMorgan, a Part III 10-K/A) | `_shared/sectioner.ts` |
+| `[x]` | Change detector: new / reworded / dropped paragraphs and risks vs. the prior filing, section similarity (Lazy Prices) | `_shared/changeDetector.ts` |
+| `[x]` | XBRL numbers: revenue, operating income, net income, cash flow, EPS, cash, debt, shares, with prior and year-ago values | `_shared/xbrl.ts` |
+| `[x]` | Model step: Claude Haiku 5.5, structured output, only new / reworded text sent | `_shared/analyze.ts`, `_shared/reportSchema.ts` |
+| `[x]` | Quote checker: every quote found word for word or hidden | `_shared/verify.ts` |
+| `[x]` | `analyze-filings` Edge Function, daily cost cap, cost ledger, report alerts | `functions/analyze-filings/` |
+| `[x]` | Report Score in SQL from code-computed numbers only | `migrations/20261022000100_filing_reports.sql` |
+| `[x]` | Earnings calendar, results and logos cached from Finnhub | `_shared/earnings.ts`, `migrations/20261029000200_earnings.sql` |
+| `[x]` | App: Home, Insiders, Filings, Earnings, Watchlist tabs; Filing report screen; report + earnings on the Company screen; report alert switch | `src/screens/` |
+| `[x]` | Quality check of 10 live reports: 99% of quotes verified, new risks in the top items for 10 / 10 | `docs/eval/2026-10-29-filing-reports.md` |
+| `[ ]` | Turn on the two schedules (`insiderpulse-analyze-filings`, `insiderpulse-fetch-earnings`); they are paused | SQL Editor, see README |
+| `[ ]` | Backfill: two years of filings for companies in scope (about $10–20 of API credit) | `analyze-filings` with `"lookbackDays"` |
+| `[ ]` | Fit the Report Score weights against later stock returns (separately for 10-K and 10-Q) | — |
+
+Tests: 115 Jest, 128 Deno (real filings and recorded model replies), SQL checks for
+reports, scope, atomic save, alerts and earnings.
+

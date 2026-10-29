@@ -13,4 +13,5 @@ File names are `<ticker>_<form>_<accession number>.htm.gz`.
 | `msft_10k_0001193125-26-323660` | Microsoft | 10-K | FY ended 2026-06-30 | upper-case headings, run-in bold titles, running page headers |
 | `nvda_10q_0001045810-26-000075` | NVIDIA | 10-Q | quarter ended 2026-07-26 | 10-Q that adds new risk factors |
 | `jnj_10q_0000200406-26-000197` | Johnson & Johnson | 10-Q | quarter ended 2026-09-27 | no Item 1A at all (no changes since the 10-K) |
+| `jpm_10q_0001628280-26-054343` | JPMorgan Chase | 10-Q | quarter ended 2026-06-30 | MD&A with no item heading in the body, statements after MD&A |
 | `bgc_10ka_0001213900-26-048621` | BGC Group | 10-K/A | FY 2025 | Part III amendment: no Risk Factors or MD&A |

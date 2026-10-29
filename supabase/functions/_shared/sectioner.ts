@@ -304,6 +304,11 @@ interface SectionRule {
   starts: RegExp[];
   /** Heading lines that close it (the next item). */
   ends: RegExp[];
+  /**
+   * Last resort, for filings whose body has no heading for the section: an
+   * opening sentence. The section starts at (and includes) that line.
+   */
+  leads?: RegExp[];
 }
 
 // Headings appear as "Item 1A. Risk Factors", "ITEM 1A — RISK FACTORS", "Part II, Item 1A. Risk Factors",
@@ -324,6 +329,10 @@ const MDNA_TITLE = String.raw`${MDNA_WORDS}(?:\s+of\s+financial\s+condition\s+an
 const MARKET_RISK_TITLE = String.raw`quantitative\s+and\s+qualitative\s+disclosures?\s+about\s+market\s+risks?`;
 const TEN_K_PART_I_TITLES = String.raw`unresolved\s+staff\s+comments|cybersecurity|properties|legal\s+proceedings|mine\s+safety\s+disclosures|other\s+key\s+information`;
 const RISK_TITLE = String.raw`${RISK_WORDS}(?:\s+and\s+other\s+key\s+information)?`;
+/** Filers that put the statements after MD&A (JPMorgan) open them with the income statement. */
+const UNAUDITED_STATEMENT_TITLE = String.raw`consolidated\s+statements?\s+of\s+(?:income|operations|earnings)\s+\(unaudited\)`;
+/** Big banks open MD&A with this sentence under a plain "Introduction" heading (JPMorgan's 10-Q). */
+const MDNA_LEAD = rx(String.raw`the\s+following\s+is\s+${MDNA_WORDS}\b`);
 /** Microsoft closes Item 7 with a signed statement; it is boilerplate, not discussion. */
 const MGMT_STATEMENT_TITLE = String.raw`statement\s+of\s+management[\u2019'\u2018\`s ]*s?\s*responsibility\s+for\s+financial\s+statements`;
 const STATEMENTS_TITLE = String.raw`financial\s+statements(?:\s+and\s+supplementary\s+data)?|consolidated\s+financial\s+statements(?:\s+and\s+supplementary\s+details)?`;
@@ -339,6 +348,7 @@ const RULES: Record<FilingForm, Record<SectionKey, SectionRule>> = {
     },
     mdna: {
       starts: [rx(PART("ii") + ITEM("7") + MDNA_WORDS), line(MDNA_TITLE)],
+      leads: [MDNA_LEAD],
       ends: [
         rx(PART("ii") + ITEM("(?:7a|8|9|9a)")),
         line(`${MARKET_RISK_TITLE}|${STATEMENTS_TITLE}|${RISK_TITLE}|${MGMT_STATEMENT_TITLE}`),
@@ -357,10 +367,11 @@ const RULES: Record<FilingForm, Record<SectionKey, SectionRule>> = {
     },
     mdna: {
       starts: [rx(PART("i") + ITEM("2") + MDNA_WORDS), line(MDNA_TITLE)],
+      leads: [MDNA_LEAD],
       ends: [
         rx(PART("i+") + ITEM("(?:3|4)")),
         rx(PART("ii") + ITEM("1")),
-        line(`${MARKET_RISK_TITLE}|controls\\s+and\\s+procedures|${RISK_TITLE}|${STATEMENTS_TITLE}`),
+        line(`${MARKET_RISK_TITLE}|controls\\s+and\\s+procedures|${RISK_TITLE}|${STATEMENTS_TITLE}|${UNAUDITED_STATEMENT_TITLE}`),
       ],
     },
   },
@@ -431,6 +442,17 @@ export function findSection(text: string, form: FilingForm, key: SectionKey): Se
       if (length > bestLength) best = { from: i + 1, to, heading: lines[i].text };
     }
     if (best && lines[best.to - 1].end - lines[best.from].start >= MIN_SECTION_LENGTH) break;
+  }
+  const found = best && best.to > best.from && lines[best.to - 1].end - lines[best.from].start >= MIN_SECTION_LENGTH;
+  if (!found && rule.leads) {
+    for (let i = 0; i < lines.length; i++) {
+      if (!rule.leads.some((p) => p.test(lines[i].text))) continue;
+      let j = i + 1;
+      while (j < lines.length && !isHeading(lines[j].text, rule.ends)) j++;
+      const length = lines[j - 1].end - lines[i].start;
+      const bestLength = best && best.to > best.from ? lines[best.to - 1].end - lines[best.from].start : 0;
+      if (length > bestLength) best = { from: i, to: j, heading: lines[i].text.slice(0, MAX_HEADING_LENGTH) };
+    }
   }
   if (!best || best.to <= best.from) return null;
   const start = lines[best.from].start;

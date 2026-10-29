@@ -233,6 +233,9 @@ begin
         and exists (select 1 from vault.decrypted_secrets where name = 'insiderpulse_ingest_secret');
     $job$
   );
+  -- Created paused: the job spends API credit (or quota), so it is switched on by hand:
+  --   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-earnings'), active := true);
+  perform cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-earnings'), active := false);
 exception
   when others then
     raise warning 'InsiderPulse job scheduling skipped: %', sqlerrm;

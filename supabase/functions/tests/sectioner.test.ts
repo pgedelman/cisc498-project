@@ -236,6 +236,16 @@ Deno.test("Johnson & Johnson 10-Q: no Item 1A at all means unchanged; MD&A still
   assertEquals(f.sections.mdna!.heading, "Item 2 \u2014 Management\u2019s discussion and analysis of financial condition and results of operations");
 });
 
+Deno.test("JPMorgan 10-Q: MD&A without an item heading, ending at the unaudited statements", async () => {
+  const f = await fixture("jpm_10q_0001628280-26-054343", "10-Q");
+  const mdna = f.sections.mdna!;
+  assert(mdna.text.startsWith("The following is Management\u2019s discussion and analysis"), mdna.text.slice(0, 80));
+  assert(mdna.text.length > 200_000 && mdna.text.length < 300_000, `MD&A length ${mdna.text.length}`);
+  assert(!mdna.text.includes("Consolidated statements of income (unaudited)\n"));
+  assertEquals(f.sections.riskFactorsUnchanged, true);
+  assert(f.mdna.length > 500);
+});
+
 Deno.test("BGC 10-K/A (Part III only): no sections", async () => {
   const f = await fixture("bgc_10ka_0001213900-26-048621", "10-K");
   assertEquals(f.sections.risk_factors, null);

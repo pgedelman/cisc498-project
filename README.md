@@ -8,6 +8,14 @@ option cash-outs, stock awards). It shows them as a plain-English live feed, sco
 stock with an **Insider Signal** that explains itself, charts buying vs. selling, streams
 live prices and pushes an alert when a CEO or CFO buys $1M+ of their own stock.
 
+It also reads each company's **10-K and 10-Q**: what changed in its risk factors and MD&A
+since the previous filing, with every claim backed by a quote checked word for word
+against the filing, and a **Report Score** computed only from the reported numbers and
+counted risk changes. An **earnings calendar** shows who reports next and whether insiders
+bought in the 30 days before.
+
+The app has five tabs: **Home · Insiders · Filings · Earnings · Watchlist**.
+
 > Information provided is strictly for educational and analytical purposes and does not
 > constitute investment advice.
 
@@ -17,8 +25,9 @@ live prices and pushes an alert when a CEO or CFO buys $1M+ of their own stock.
 | Charts | Victory Native (Skia) + a Skia sentiment gauge |
 | Offline cache | TanStack Query persisted to AsyncStorage (serve-from-cache-first) |
 | Backend | Supabase — PostgreSQL, Auth, Realtime, Row Level Security |
-| Serverless | Supabase Edge Function `fetch-sec-filings` (Deno), scheduled with pg_cron |
-| Data | SEC EDGAR (`data.sec.gov`, no key), Finnhub REST + WebSocket |
+| Serverless | Supabase Edge Functions `fetch-sec-filings` and `analyze-filings` (Deno), scheduled with pg_cron |
+| Data | SEC EDGAR (`data.sec.gov`, no key), SEC XBRL company facts, Finnhub REST + WebSocket |
+| Filing analysis | Claude Haiku 5.5 (structured output) on new / reworded paragraphs only |
 
 ---
 
@@ -40,9 +49,39 @@ live prices and pushes an alert when a CEO or CFO buys $1M+ of their own stock.
       └─ Supabase Realtime (insider_transactions, sentiment_scores)
                      │
                      ▼
- Expo app ── Feed (key trades, biggest buys) · Signals (buying / selling leaderboards)
-             Company detail (signal gauge, "Why this score", buy/sell chart, live price) · Watchlist · Settings
+ pg_cron (every 5 min) ──POST {"mode":"auto"}──▶ Edge Function: analyze-filings (Deno)
+                                                  │ 1. discover new 10-K / 10-Q of companies on a watchlist or with
+                                                  │    an insider buy in 90 days (one SEC request per company)
+                                                  │ 2. analyse the newest queued filing: section it, diff it against the
+                                                  │    prior filing of the same form, read XBRL numbers, send only new /
+                                                  │    reworded paragraphs to Claude, check every quote, save + score
+                                                  │    (save_filing_report → compute_report_score), push watchers
+ pg_cron (hourly) ──POST {"mode":"earnings"}──▶ same function: Finnhub earnings calendar, past results, logos
+                     │
+                     ▼
+ Expo app ── Home (insider buys, new reports, who reports this week)
+             Insiders (live trades, leaderboard) · Filings (reports) · Earnings (calendar, results) · Watchlist
+             Company detail (Insider Signal, Report Score, earnings, "Why this score", chart, live price)
+             Filing report (score breakdown, risks / positives with quotes, numbers) · Settings
 ```
+
+### The Report Score (0–100)
+
+Computed in the database (`compute_report_score`) from numbers code produced — never from
+the model's wording:
+
+| Part | Points | From |
+| --- | --- | --- |
+| Revenue growth (year over year) | 25 | XBRL: −10% or worse = 0, flat = 12.5, +15% or better = 25 |
+| Operating cash flow (year over year) | 20 | XBRL, same scale; negative cash flow = 0 |
+| Profitability | 20 | XBRL net income: profit and growing 20, profit 13, loss narrowing 7, loss widening 0 |
+| New and changed risks | 25 | change detector: 25 − 5 per new − 2 per reworded + 2 per dropped risk |
+| Risk language stability | 10 | share of Risk Factors rewritten (Lazy Prices, Cohen et al. 2020) |
+
+A part without data scores half and is marked "no data". Labels: Strong ≥ 70, Mixed ≥ 55,
+Weak ≥ 40, Concerning below. Scores compare reports of the same form (10-K with 10-K,
+10-Q with 10-Q); the weights are a starting point to be fitted against later returns.
+Quality check of the first ten live reports: `docs/eval/2026-10-29-filing-reports.md`.
 
 ### What counts as a signal
 
@@ -123,18 +162,22 @@ src/
   config/env.ts                       EXPO_PUBLIC_* config; refuses secret/service_role keys
   lib/                                supabase client, secure storage adapter, API, Finnhub, push, cache
   store/authStore.ts                  Zustand auth state (session restore on boot)
-  navigation/                         AuthStack (Login, Register) / AppStack (tabs + CompanyDetail)
-  screens/                            Feed, Signals, Watchlist, CompanyDetail, Settings, auth screens
+  navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Report, Settings)
+  screens/                            Home, Insiders (Feed + Signals), Filings, Earnings, Watchlist,
+                                      CompanyDetail, FilingReport, Settings, auth screens
   components/                         TradeCard, SentimentGauge, BuySellChart, TickerSearchModal, …
   __tests__/                          Jest unit + component tests
 supabase/
   migrations/                         Phase 1 schema/RLS · Phase 2 ingestion · Phase 3 WISI · Phase 5 realtime/charts ·
                                       Phase 6 profiles · seed · cron · v2 market-wide + Insider Signal · v2.1 option sales
-  functions/fetch-sec-filings/        Edge Function entry point + request validation
-  functions/_shared/                  EDGAR client, Form 4 parser, market-wide + per-ticker pipelines, push, Finnhub
-  functions/tests/                    Deno tests with real Form 4 fixtures
+  functions/fetch-sec-filings/        Form 4 Edge Function entry point + request validation
+  functions/analyze-filings/          10-K / 10-Q reports and the earnings job
+  functions/_shared/                  EDGAR client, Form 4 parser, pipelines, push, Finnhub; sectioner,
+                                      change detector, XBRL reader, model step, quote checker, earnings
+  functions/tests/                    Deno tests with real Form 4, 10-K / 10-Q, XBRL fixtures and recorded model replies
   verification/                       Trigger audit (SQL Editor) + automated SQL checks
 scripts/                              verify-db.sh, check-client-secrets.mjs
+docs/                                 screenshots, evaluations of the filing reports
 ```
 
 ---
@@ -155,9 +198,11 @@ Function secrets (`SUPABASE_URL` and the Supabase API keys are injected automati
 cp supabase/functions/.env.example supabase/functions/.env   # then edit it
 #   SEC_USER_AGENT="InsiderPulse Senior Design Project you@example.com"   (required by the SEC)
 #   INGEST_SECRET=<openssl rand -hex 32>                                   (used by pg_cron)
-#   FINNHUB_API_KEY=<your key>                                            (market caps)
+#   FINNHUB_API_KEY=<your key>                                            (market caps, earnings)
+#   ANTHROPIC_API_KEY=<your key>                                          (filing reports)
 npx supabase secrets set --env-file supabase/functions/.env
 npx supabase functions deploy fetch-sec-filings
+npx supabase functions deploy analyze-filings
 ```
 
 Enable the schedule by storing the two values the cron job reads (SQL Editor):
@@ -188,6 +233,21 @@ curl -X POST https://pnxzcywtjucanmwmmvsr.supabase.co/functions/v1/fetch-sec-fil
 
 Market-wide modes hold a database lease, so overlapping runs never double the SEC load;
 a second caller gets `{"skipped": "Another ingestion run is in progress"}`.
+
+`analyze-filings` uses the same Vault secrets. Its two jobs (`insiderpulse-analyze-filings`
+every 5 minutes, `insiderpulse-fetch-earnings` hourly) are created paused; turn them on with
+`select cron.alter_job((select jobid from cron.job where jobname = '<job name>'), active := true);`
+
+| Payload (`analyze-filings`) | What it does |
+| --- | --- |
+| `{"mode":"auto"}` | check 10 companies in scope for new filings, analyse the newest queued one (scheduler) |
+| `{"tickers":["INTC"],"lookbackDays":400}` | queue and analyse one company's filings (max 3 filings per call, `"maxFilings"`) |
+| `{"tickers":["INTC"],"reanalyze":true}` | analyse again (e.g. after a prompt change) |
+| `{"mode":"earnings"}` | earnings calendar (7 days back, 21 ahead), 20 past-results and 20 logo look-ups |
+
+Model calls are capped at 300 calls or $3 a day (UTC; `ANALYSIS_DAILY_MAX_CALLS` /
+`ANALYSIS_DAILY_MAX_USD`) and every call's cost is logged in `analysis_calls`. A filing costs
+about $0.003.
 
 > **Auth tip:** hosted projects require email confirmation by default. For quick testing, turn it off
 > under *Authentication → Sign In / Providers → Email*, or confirm via the emailed link.
@@ -252,9 +312,9 @@ Notes:
 ## Testing
 
 ```bash
-npm run verify           # TypeScript + Jest (105 tests) + client secret scan
-npm run test:functions   # Deno tests for the Edge Function (61 tests, real SEC fixtures)
-npm run test:db          # migrations + WISI / Insider Signal / price checks / trigger / RLS on a local PostgreSQL
+npm run verify           # TypeScript + Jest (115 tests) + client secret scan
+npm run test:functions   # Deno tests for both Edge Functions (128 tests, real SEC fixtures, recorded model replies)
+npm run test:db          # migrations + WISI / Insider Signal / reports / earnings / RLS checks on a local PostgreSQL
 ```
 
 CI (`.github/workflows/ci.yml`) runs all three on every pull request.
@@ -339,3 +399,10 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * The Finnhub key ships inside the app because the WebSocket requires it in the URL (as in the
   spec). Keep it on the free tier; rotate it if abused.
 * Whale alerts go to every user with alerts enabled; per-watchlist alerts are a natural next step.
+* Filing reports cover companies on a watchlist or with an insider buy in the last 90 days, from
+  the day the schedule is on (older filings: run `analyze-filings` with `"lookbackDays"`).
+* Report summaries and explanations are written by a model; only items whose quote is found in
+  the filing are shown, but the wording of the explanation itself is not verified.
+* The section finder handles the common 10-K / 10-Q layouts (tested on Apple, Intel, Microsoft,
+  NVIDIA, J&J, JPMorgan); an unusual layout ends as "no sections" and is skipped.
+* Earnings data comes from Finnhub's free tier; dates can move and some small companies are missing.
