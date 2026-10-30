@@ -798,7 +798,10 @@ begin
     (c_buy, '9999999803-26-000001', now(), current_date - 5, 'Alice', '0000000201', 'Chief Executive Officer', 'P', 10000, 100, 30000, false, false, 2),
     (c_out, '9999999804-26-000001', now(), current_date - 5, 'Bob',   '0000000202', 'Chief Executive Officer', 'S', 10000, 100, 30000, false, false, 2);
 
-  -- Scope: watchlisted first, then companies with a recent open-market buy; sellers are out.
+  -- Scope: index members (watchlisted first); companies outside the indexes are out.
+  perform public.set_index_members(jsonb_build_array(
+    jsonb_build_object('cik', '9999999802', 'indexes', jsonb_build_array('SP600')),
+    jsonb_build_object('cik', '9999999803', 'indexes', jsonb_build_array('SP400'))));
   select count(*) into n from public.analysis_scope_companies(500) s where s.ticker in ('ZZANA', 'ZZBUY', 'ZZOUT');
   assert n = 2, format('scope has %s of the test companies, expected 2', n);
   assert (select s.ticker from public.analysis_scope_companies(500) s where s.ticker like 'ZZ%' limit 1) = 'ZZANA',
@@ -889,7 +892,8 @@ declare
   n    integer;
   row  record;
 begin
-  insert into public.companies (ticker, cik, company_name, market_cap) values ('ZZEPS', '9999999805', 'Earnings Co.', 5e9)
+  insert into public.companies (ticker, cik, company_name, market_cap, indexes)
+  values ('ZZEPS', '9999999805', 'Earnings Co.', 5e9, array['SP400'])
   returning id into c_e;
   insert into public.insider_transactions
     (company_id, accession_number, filing_date, transaction_date, reporting_owner_name, insider_cik,
@@ -945,6 +949,69 @@ begin
   end;
 
   raise notice 'OK  earnings cache';
+end;
+$$;
+
+-- Universe, prices, dollar leaderboard -----------------------------------------------
+do $$
+declare
+  c_in   uuid;
+  c_out  uuid;
+  n      integer;
+  row    record;
+begin
+  insert into public.companies (ticker, cik, company_name) values ('ZZIN', '9999999806', 'Index Co.') returning id into c_in;
+  insert into public.companies (ticker, cik, company_name) values ('ZZOUT2', '9999999807', 'Outside Co.') returning id into c_out;
+  n := public.set_index_members(jsonb_build_array(
+    jsonb_build_object('cik', '9999999806', 'indexes', jsonb_build_array('SP600', 'SP500'))));
+  assert (select indexes from public.companies where id = c_in) = array['SP500', 'SP600'], 'index flags';
+  assert (select in_universe from public.companies where id = c_in), 'in_universe';
+  assert not (select in_universe from public.companies where id = c_out), 'outsider in universe';
+  begin
+    update public.companies set indexes = array['FTSE'] where id = c_out;
+    raise exception 'unknown index accepted';
+  exception when check_violation then null;
+  end;
+
+  -- Prices: only universe companies are stored; "." tickers map to "-".
+  update public.companies set ticker = 'ZZIN-B' where id = c_in;
+  n := public.upsert_daily_prices('2026-10-28', '[{"ticker":"ZZIN.B","close":10.5,"volume":1000},{"ticker":"ZZOUT2","close":5}]');
+  assert n = 1, format('%s price rows stored, expected 1', n);
+  perform public.upsert_daily_prices('2026-10-29', '[{"ticker":"ZZIN-B","close":11}]');
+  perform public.upsert_daily_prices('2026-10-29', '[{"ticker":"ZZIN-B","close":11.25}]');
+  assert (select close from public.daily_prices where company_id = c_in and day = '2026-10-29') = 11.25, 'price update';
+  assert (select count(*) from public.fetched_price_days('2026-10-01')) >= 2, 'fetched days';
+  perform public.upsert_daily_prices('2026-11-26', '[]');
+  assert '2026-11-26'::date in (select public.fetched_price_days('2026-11-01')), 'a holiday is remembered';
+
+  insert into public.insider_transactions
+    (company_id, accession_number, filing_date, transaction_date, reporting_owner_name, insider_cik,
+     owner_title, transaction_code, shares, price_per_share, post_transaction_shares,
+     is_10b5_1, is_sell_to_cover, parser_version)
+  values
+    (c_in,  '9999999806-26-000001', now(), current_date - 3, 'Alice', '0000000401', 'Chief Executive Officer', 'P', 100000, 100, 300000, false, false, 2),
+    (c_out, '9999999807-26-000001', now(), current_date - 3, 'Bob',   '0000000402', 'Chief Executive Officer', 'P', 900000, 100, 3000000, false, false, 2);
+
+  set local role anon;
+  select count(*) into n from public.get_price_history(c_in, 3650);
+  assert n = 2, format('history rows %s', n);
+  select * into row from public.get_sparklines(array[c_in]);
+  assert row.closes = array[10.5, 11.25]::numeric[], format('sparkline %s', row.closes);
+  select * into row from public.get_insider_leaders(1, 90, 100) where ticker = 'ZZIN-B';
+  assert row.buy_value = 10000000 and row.buyers = 1, format('leader %s / %s', row.buy_value, row.buyers);
+  assert not exists (select 1 from public.get_insider_leaders(1, 90, 100) where ticker = 'ZZOUT2'), 'outsider on the leaderboard';
+  begin
+    perform public.upsert_daily_prices('2026-10-30', '[]');
+    raise exception 'anon wrote prices';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+
+  perform public.upsert_daily_prices('2026-10-30', '[{"ticker":"SPY","close":600},{"ticker":"QQQ","close":520}]');
+  assert (select count(*) from public.market_prices where day = '2026-10-30') = 2, 'market prices';
+  assert (select array_length(closes, 1) from public.get_market_history(3650) where symbol = 'SPY') >= 1, 'market history';
+
+  raise notice 'OK  universe, prices, leaders';
 end;
 $$;
 

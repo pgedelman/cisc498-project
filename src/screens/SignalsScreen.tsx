@@ -1,47 +1,52 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
-import { CompanyRow } from "../components/CompanyRow";
 import { HeaderActions } from "../components/HeaderActions";
+import { InfoButton } from "../components/InfoButton";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
-import { Divider, ScreenHeader } from "../components/ui";
+import { EmptyState, ErrorState } from "../components/StateViews";
+import { StockRow } from "../components/StockRow";
+import { Divider, ScreenHeader, SkeletonRows, ValuePill } from "../components/ui";
+import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { formatShortDay } from "../lib/format";
-import { signalSummary } from "../lib/signal";
-import { colors, fonts, gutter, spacing } from "../theme";
+import { formatCompactCurrency, formatShortDay } from "../lib/format";
+import { colors, gutter, spacing } from "../theme";
 
-/** Companies ranked by the Insider Signal. `segment` is the Insiders tab's view switcher. */
+/** Index companies ranked by how many dollars insiders put in (or took out) in 90 days. */
 export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const navigation = useNavigation();
   const [direction, setDirection] = useState<SignalDirection>("buying");
-  const [explain, setExplain] = useState(false);
   const board = useQuery({ queryKey: queryKeys.leaderboard(direction), queryFn: () => fetchLeaderboard(direction) });
+  const rows = board.data ?? [];
+  const sparks = useSparklines(rows.map((r) => r.company_id));
+  const buying = direction === "buying";
 
-  const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => (
-    <CompanyRow
-      rank={index + 1}
-      ticker={item.company?.ticker ?? "—"}
-      name={item.company?.company_name ?? ""}
-      sentiment={item}
-      detail={signalSummary(item)}
-      meta={item.signal_last_trade_date ? `latest ${formatShortDay(item.signal_last_trade_date)}` : undefined}
-      onPress={() =>
-        item.company && navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker })
-      }
-      testID={`signal-row-${item.company?.ticker}`}
-    />
-  );
+  const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => {
+    const value = buying ? item.buy_value : item.sell_value;
+    const people = buying ? item.buyers : item.sellers;
+    return (
+      <StockRow
+        ticker={item.ticker}
+        name={item.company_name}
+        logoUrl={item.logo_url}
+        subtitle={`${people} insider${people === 1 ? "" : "s"} ${buying ? "bought" : "sold"} · latest ${formatShortDay(item.last_trade_date)}`}
+        meta={`#${index + 1}`}
+        spark={sparks.data?.[item.company_id]?.closes}
+        right={<ValuePill text={`${buying ? "+" : "−"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />}
+        onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
+        testID={`leader-row-${item.ticker}`}
+      />
+    );
+  };
 
   return (
     <FlatList
       style={styles.list}
-      data={board.data ?? []}
-      keyExtractor={(item) => item.id}
+      data={rows}
+      keyExtractor={(item) => item.company_id}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
@@ -50,59 +55,39 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader
-            title="Insiders"
-            subtitle="Where insiders are putting their own money in — or taking it out."
-            right={<HeaderActions />}
-          />
+          <ScreenHeader title="Insiders" right={<HeaderActions />} />
           {segment}
-          <View style={styles.tabs}>
+          <View style={styles.controls}>
             <SegmentedControl
               variant="tabs"
               options={[
-                { value: "buying", label: "Insiders buying" },
-                { value: "selling", label: "Insiders selling" },
+                { value: "buying", label: "Most bought" },
+                { value: "selling", label: "Most sold" },
               ]}
               value={direction}
               onChange={setDirection}
             />
+            <InfoButton
+              title="Insider leaderboard"
+              lines={[
+                "Companies in the S&P 1500 and Nasdaq-100, ranked by the dollars their own executives and directors spent buying (or received selling) on the open market in the last 90 days.",
+                "Pre-planned 10b5-1 sales, tax sales, option cash-outs, stock awards and trades under $10K are left out.",
+              ]}
+            />
           </View>
-          <Pressable
-            onPress={() => setExplain((v) => !v)}
-            style={styles.explainToggle}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: explain }}
-          >
-            <AppText style={styles.explainLink}>How the Insider Signal works</AppText>
-            <Ionicons name={explain ? "chevron-up" : "chevron-down"} size={14} color={colors.primary} />
-          </Pressable>
-          {explain ? (
-            <View style={styles.explainer}>
-              <AppText variant="caption" color={colors.text}>
-                Every stock starts at 50. When insiders buy their own company's stock on the open market the score goes
-                up; when they choose to sell it goes down. Bigger trades, top executives, several insiders at once and
-                recent trades move it more.
-              </AppText>
-              <AppText variant="caption">
-                Pre-planned 10b5-1 sales, sales to cover taxes, options cashed out the same day and stock awards are
-                ignored — they are pay, not opinions. Open any stock to see exactly why it scored what it did.
-              </AppText>
-            </View>
-          ) : null}
+          <AppText variant="micro" style={styles.window}>
+            Last 90 days
+          </AppText>
           <Divider />
         </View>
       }
       ListEmptyComponent={
         board.isPending ? (
-          <LoadingView />
+          <SkeletonRows />
         ) : board.isError ? (
           <ErrorState message={errorMessage(board.error)} onRetry={() => board.refetch()} />
         ) : (
-          <EmptyState
-            icon="stats-chart-outline"
-            title="No signals yet"
-            message="Scores appear as open-market insider trades are ingested from the SEC."
-          />
+          <EmptyState icon="stats-chart-outline" title="Nothing yet" message="No open-market insider trades in 90 days." />
         )
       }
     />
@@ -110,21 +95,12 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 20 + spacing.md + 40 + spacing.md} />;
+  return <Divider inset={gutter + 42 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  tabs: { paddingHorizontal: gutter },
-  explainToggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: gutter,
-    paddingVertical: spacing.md,
-    alignSelf: "flex-start",
-  },
-  explainLink: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.primary },
-  explainer: { paddingHorizontal: gutter, gap: spacing.sm, paddingBottom: spacing.md },
+  controls: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingRight: gutter },
+  window: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },
 });

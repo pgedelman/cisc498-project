@@ -55,6 +55,15 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
   return <View style={[styles.divider, { marginLeft: inset }, style]} />;
 }
 
+/** Muted brand-like colours for companies without a logo, picked by ticker so they stay stable. */
+const MONOGRAM_COLORS = ["#3A4A7A", "#5B3A7A", "#7A3A55", "#7A5A3A", "#3A6A5A", "#2F5F7A", "#6A6A2F", "#7A3A3A"];
+
+export function monogramColor(ticker: string | null | undefined): string {
+  let h = 0;
+  for (const ch of ticker ?? "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return MONOGRAM_COLORS[h % MONOGRAM_COLORS.length];
+}
+
 /**
  * A company's logo (when the backend has one) in a circle; otherwise a quiet
  * monogram with the ticker's first letters. A logo that fails to load falls
@@ -87,9 +96,10 @@ export function TickerAvatar({
       </View>
     );
   }
+  const tint = monogramColor(ticker);
   return (
     <View
-      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -146,4 +156,49 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pillText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: -0.1 },
+  changeText: { fontFamily: fonts.semibold },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: spacing.md },
+  skeletonText: { flex: 1, gap: 8 },
 });
+
+/** "+1.24%" on a mint or orange-red fill; a dash when unknown. */
+export function ChangePill({ change, minWidth = 72 }: { change: number | null | undefined; minWidth?: number }) {
+  const known = change !== null && change !== undefined && Number.isFinite(change);
+  const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
+  const text = known ? `${change! > 0 ? "+" : change! < 0 ? "\u2212" : ""}${Math.abs(change! * 100).toFixed(2)}%` : "\u2014";
+  return <ValuePill text={text} tone={tone} minWidth={minWidth} />;
+}
+
+/** "+12.4%" in mint / orange-red text. */
+export function ChangeText({ change, style }: { change: number | null | undefined; style?: object }) {
+  if (change === null || change === undefined || !Number.isFinite(change)) return null;
+  const up = change >= 0;
+  return (
+    <AppText variant="caption" color={up ? colors.buy : colors.sell} style={[styles.changeText, style]} tabular>
+      {up ? "\u25b2" : "\u25bc"} {Math.abs(change * 100).toFixed(1)}%
+    </AppText>
+  );
+}
+
+/** Grey placeholder block shown while data loads. */
+export function Skeleton({ width, height, radius: r = 8, style }: { width: number | `${number}%`; height: number; radius?: number; style?: ViewStyle }) {
+  return <View style={[{ width, height, borderRadius: r, backgroundColor: colors.surfaceRaised }, style]} />;
+}
+
+/** Placeholder rows for a list that is loading. */
+export function SkeletonRows({ rows = 6 }: { rows?: number }) {
+  return (
+    <View accessibilityLabel="Loading" accessibilityRole="progressbar">
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={styles.skeletonRow}>
+          <Skeleton width={40} height={40} radius={20} />
+          <View style={styles.skeletonText}>
+            <Skeleton width="45%" height={12} />
+            <Skeleton width="70%" height={10} />
+          </View>
+          <Skeleton width={64} height={28} />
+        </View>
+      ))}
+    </View>
+  );
+}

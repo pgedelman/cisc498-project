@@ -6,8 +6,11 @@ import { HttpError } from "../_shared/http.ts";
 export type CallerRole = "service" | "user";
 
 export interface AnalyzeRequest {
-  /** "auto": the scope (scheduler); "tickers": the given companies; "earnings": the Finnhub earnings job. */
-  mode: "auto" | "tickers" | "earnings";
+  /**
+   * "auto": the scope (scheduler); "tickers": the given companies; "earnings": the Finnhub
+   * earnings job; "profiles": logo look-ups only; "prices": end-of-day prices (Massive).
+   */
+  mode: "auto" | "tickers" | "earnings" | "profiles" | "prices";
   tickers: string[];
   maxCompanies: number;
   staleHours: number;
@@ -15,6 +18,8 @@ export interface AnalyzeRequest {
   maxFilings: number;
   reanalyze: boolean;
   notify: boolean;
+  /** prices mode: how far back to fill (calendar days). */
+  priceDays: number;
 }
 
 const LIMITS: Record<CallerRole, {
@@ -45,8 +50,9 @@ export function parseAnalyzeRequest(body: unknown, role: CallerRole): AnalyzeReq
   const b = body as Record<string, unknown>;
   const limits = LIMITS[role];
 
-  if (b.mode !== undefined && b.mode !== "auto" && b.mode !== "tickers" && b.mode !== "earnings") {
-    throw new HttpError(400, '"mode" must be "auto", "tickers" or "earnings"');
+  const MODES = ["auto", "tickers", "earnings", "profiles", "prices"];
+  if (b.mode !== undefined && (typeof b.mode !== "string" || !MODES.includes(b.mode))) {
+    throw new HttpError(400, `"mode" must be one of: ${MODES.join(", ")}`);
   }
   const mode = (b.mode ?? (b.tickers !== undefined ? "tickers" : "auto")) as AnalyzeRequest["mode"];
   if (mode !== "tickers" && role !== "service") throw new HttpError(403, `${mode} mode is reserved for the scheduler`);
@@ -78,5 +84,6 @@ export function parseAnalyzeRequest(body: unknown, role: CallerRole): AnalyzeReq
     maxFilings: intOption(b.maxFilings, "maxFilings", limits.maxFilings),
     reanalyze: b.reanalyze === true,
     notify: role === "service" && b.notify !== false,
+    priceDays: intOption(b.days, "days", [10, 740]),
   };
 }

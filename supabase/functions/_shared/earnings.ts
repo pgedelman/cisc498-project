@@ -208,15 +208,27 @@ export async function runEarnings(
   await repo.markEarningsChecked(checked);
 
   // 3. Logos, once per company.
-  const noProfile = Date.now() < options.deadline ? await repo.refreshCandidates("profile", options.profileLimit) : [];
-  for (const c of noProfile) {
-    if (Date.now() >= options.deadline) break;
-    const profile = await finnhub.profile(c.ticker);
-    // A failed call is retried on a later run; an empty profile is stored as checked.
-    if (profile === null) continue;
-    await repo.saveProfile(c.id, profile);
-    report.profiles++;
-  }
+  report.profiles = await refreshProfiles(deps, options.profileLimit, options.deadline);
   report.finnhubCalls = finnhub.calls;
   return report;
+}
+
+/** Logo and industry for companies never looked up, biggest first; returns how many were saved. */
+export async function refreshProfiles(
+  deps: { finnhub: FinnhubClient; repo: EarningsRepository },
+  limit: number,
+  deadline: number,
+): Promise<number> {
+  const candidates = Date.now() < deadline ? await deps.repo.refreshCandidates("profile", limit) : [];
+  let saved = 0;
+  for (const c of candidates) {
+    // Leave room for the spacing before the next call.
+    if (Date.now() + 2_000 >= deadline) break;
+    const profile = await deps.finnhub.profile(c.ticker);
+    // A failed call is retried on a later run; an empty profile is stored as checked.
+    if (profile === null) continue;
+    await deps.repo.saveProfile(c.id, profile);
+    saved++;
+  }
+  return saved;
 }

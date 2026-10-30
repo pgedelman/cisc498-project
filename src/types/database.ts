@@ -28,6 +28,8 @@ export type Database = {
           industry: string | null;
           profile_checked_at: string | null;
           earnings_checked_at: string | null;
+          indexes: string[];
+          in_universe: boolean;
         };
         Insert: {
           id?: string;
@@ -44,6 +46,7 @@ export type Database = {
           industry?: string | null;
           profile_checked_at?: string | null;
           earnings_checked_at?: string | null;
+          indexes?: string[];
         };
         Update: {
           id?: string;
@@ -60,6 +63,7 @@ export type Database = {
           industry?: string | null;
           profile_checked_at?: string | null;
           earnings_checked_at?: string | null;
+          indexes?: string[];
         };
         Relationships: [];
       };
@@ -327,6 +331,44 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_price_history: {
+        Args: { target_company_id: string; days?: number };
+        Returns: { day: string; close: number }[];
+      };
+      get_sparklines: {
+        Args: { company_ids: string[]; points?: number };
+        Returns: { company_id: string; days: string[]; closes: number[]; last_day: string }[];
+      };
+      get_market_history: {
+        Args: { days?: number };
+        Returns: { symbol: string; closes: number[]; last_day: string }[];
+      };
+      get_insider_leaders: {
+        Args: { direction?: number; days?: number; max_rows?: number };
+        Returns: {
+          company_id: string;
+          ticker: string;
+          company_name: string;
+          logo_url: string | null;
+          buy_value: number;
+          sell_value: number;
+          buyers: number;
+          sellers: number;
+          trades: number;
+          last_trade_date: string;
+        }[];
+      };
+      get_company_financials: {
+        Args: { target_company_id: string; max_rows?: number };
+        Returns: {
+          form: string;
+          fiscal_year: number | null;
+          fiscal_period: string | null;
+          period_end: string | null;
+          revenue: number | null;
+          net_income: number | null;
+        }[];
+      };
       get_report_feed: {
         Args: { max_rows?: number; before?: string };
         Returns: {
@@ -342,6 +384,8 @@ export type Database = {
           score_label: string | null;
           prior_score: number | null;
           new_risks: number;
+          removed_risks: number;
+          logo_url: string | null;
           biggest_change: string | null;
           revenue_yoy: number | null;
         }[];

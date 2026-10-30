@@ -13,6 +13,7 @@ import {
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
 import { colors, gutter, spacing } from "../theme";
 import { AppText } from "./AppText";
+import { Sparkline } from "./Charts";
 import { TickerAvatar, ValuePill } from "./ui";
 
 export interface TradeCardProps {
@@ -23,6 +24,8 @@ export interface TradeCardProps {
   highlighted?: boolean;
   /** Other group members who filed the same trade (fund, general partner, ...). */
   relatedFilers?: number;
+  /** The stock's recent closes, drawn as a mini chart. */
+  spark?: number[];
   onPress?: () => void;
 }
 
@@ -36,7 +39,7 @@ function pillText(trade: InsiderTransaction, story: TradeStory): string {
 }
 
 /** One insider trade as a clean list row: who, what, when, and the amount as a value pill. */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress }: TradeCardProps) {
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, spark, onPress }: TradeCardProps) {
   const story = describeTrade(trade);
   const owner = prettifyName(trade.reporting_owner_name);
   const role = shortRole(trade.owner_title);
@@ -65,7 +68,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       accessibilityLabel={a11y}
       style={({ pressed }) => [styles.row, highlighted && styles.highlighted, pressed && styles.pressed]}
     >
-      {company ? <TickerAvatar ticker={company.ticker} /> : null}
+      {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={42} /> : null}
       <View style={styles.body}>
         {company ? (
           <AppText variant="bodyStrong" numberOfLines={1}>
@@ -85,6 +88,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           {(company ? [when, ...extras] : [shares, ...extras, `filed ${when}`]).filter(Boolean).join(" · ")}
         </AppText>
       </View>
+      {spark && spark.length >= 2 ? <Sparkline values={spark} width={56} height={28} /> : null}
       <ValuePill text={pillText(trade, story)} tone={story.tone} />
     </Pressable>
   );
@@ -103,5 +107,5 @@ const styles = StyleSheet.create({
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, gap: 2, minWidth: 0 },
 });

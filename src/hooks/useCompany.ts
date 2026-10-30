@@ -16,13 +16,13 @@ import { uniqueTopic } from "../lib/realtime";
 import { supabase } from "../lib/supabase";
 
 export function useCompany(companyId: string) {
-  return useQuery({ queryKey: queryKeys.company(companyId), queryFn: () => fetchCompany(companyId) });
+  return useQuery({ queryKey: queryKeys.company(companyId), queryFn: () => fetchCompany(companyId), enabled: !!companyId });
 }
 
-export function useCompanyTransactions(companyId: string, scope: TradeScope) {
+export function useCompanyTransactions(companyId: string, scope: TradeScope, limit = 20) {
   return useQuery({
-    queryKey: queryKeys.companyTransactions(companyId, scope),
-    queryFn: () => fetchCompanyTransactions(companyId, scope),
+    queryKey: [...queryKeys.companyTransactions(companyId, scope), limit],
+    queryFn: () => fetchCompanyTransactions(companyId, scope, limit),
   });
 }
 

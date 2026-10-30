@@ -1,53 +1,48 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useLayoutEffect, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
+import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { Disclaimer } from "../components/Disclaimer";
-import { LivePriceCard } from "../components/LivePriceCard";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { SentimentBar } from "../components/SentimentBar";
-import { SentimentGauge } from "../components/SentimentGauge";
-import { SignalBreakdown } from "../components/SignalBreakdown";
 import { ErrorState, LoadingView } from "../components/StateViews";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, SectionHeader } from "../components/ui";
-import {
-  useCompany,
-  useCompanyRealtime,
-  useCompanyTransactions,
-  useInsiderActivity,
-  useSignalBreakdown,
-} from "../hooks/useCompany";
+import { Divider, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
+import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
+import { usePriceHistory } from "../hooks/usePrices";
 import { useCompanyReport } from "../hooks/useReports";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
 import type { TradeScope } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { formatCompactCurrency, formatShortDay, secFilingUrl, timeAgo } from "../lib/format";
-import { normalizeSignalLabel, SIGNAL_THRESHOLDS, signalColor, signalSummary, signalTone } from "../lib/signal";
-import { formatWisiBps, normalizeLabel, sentimentColor, wisiToIndex } from "../lib/wisi";
+import { formatCompactCurrency, formatDay, formatPrice, prettifyName, secFilingUrl } from "../lib/format";
+import { type ChartRange, RANGE_DAYS, rangeChange, tradeMarkers } from "../lib/prices";
+import { shortRole } from "../lib/signal";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, gutter, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "CompanyDetail">;
 
+const RANGES: ChartRange[] = ["1W", "1M", "3M", "1Y", "2Y"];
+
 export function CompanyDetailScreen({ route, navigation }: Props) {
   const { companyId, ticker: initialTicker } = route.params;
-  const { width } = useWindowDimensions();
   const now = useNow();
-  const [months, setMonths] = useState<"6" | "12">("12");
+  const [range, setRange] = useState<ChartRange>("3M");
+  const [scrub, setScrub] = useState<number | null>(null);
   const [metric, setMetric] = useState<ChartMetric>("value");
   const [scope, setScope] = useState<TradeScope>("key");
 
   const company = useCompany(companyId);
-  const breakdown = useSignalBreakdown(companyId);
-  const transactions = useCompanyTransactions(companyId, scope);
-  const activity = useInsiderActivity(companyId, Number(months));
+  const history = usePriceHistory(companyId, RANGE_DAYS[range]);
+  const keyTrades = useCompanyTransactions(companyId, "key", 200);
+  const transactions = useCompanyTransactions(companyId, scope, 15);
+  const activity = useInsiderActivity(companyId, 12);
   const report = useCompanyReport(companyId);
   const earnings = useCompanyEarnings(companyId);
   useCompanyRealtime(companyId);
@@ -78,31 +73,35 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
     });
   }, [navigation, ticker, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist]);
 
-  if (company.isPending) return <LoadingView label="Loading company…" />;
-  // A failed background refresh keeps the saved data on screen; only a first load can fail.
+  const points = history.data ?? [];
+  const closes = useMemo(() => points.map((p) => p.close), [points]);
+  const days = useMemo(() => points.map((p) => p.day), [points]);
+  const { markers, byIndex } = useMemo(() => tradeMarkers(days, keyTrades.data ?? []), [days, keyTrades.data]);
+
+  if (company.isPending) return <LoadingView label="Loading company..." />;
   if (company.isLoadingError) return <ErrorState message={errorMessage(company.error)} onRetry={() => company.refetch()} />;
 
   const detail = company.data;
-  const sentiment = detail.sentiment;
-  const insiders = (sentiment?.signal_buyers ?? 0) + (sentiment?.signal_sellers ?? 0);
-  const score = Number(sentiment?.signal_score ?? 50);
-  const label = normalizeSignalLabel(sentiment?.signal_label, score, insiders);
-  const wisiIndex = sentiment?.sentiment_index ?? wisiToIndex(sentiment?.wisi_score ?? 0);
-  const wisiLabel = normalizeLabel(sentiment?.sentiment_label, wisiIndex);
-  const gaugeWidth = Math.min(width - gutter * 2, 300);
-  const refreshing = company.isRefetching || transactions.isRefetching || activity.isRefetching ||
-    breakdown.isRefetching || report.isRefetching || earnings.isRefetching;
+  const scrubbed = scrub !== null && closes[scrub] !== undefined;
+  const shownPrice = scrubbed ? closes[scrub!] : price.price ?? closes[closes.length - 1] ?? null;
+  const change = scrubbed ? rangeChange(closes.slice(0, scrub! + 1)) : price.changePercent !== null ? price.changePercent / 100 : rangeChange(closes);
+  const changeLabel = scrubbed ? formatDay(days[scrub!]) : price.changePercent !== null ? "Today" : `Past ${range}`;
+  const up = (change ?? 0) >= 0;
+  const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
+  const refreshing = company.isRefetching || transactions.isRefetching || history.isRefetching || report.isRefetching;
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
+      scrollEnabled={scrub === null}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => {
             company.refetch();
-            breakdown.refetch();
+            history.refetch();
+            keyTrades.refetch();
             transactions.refetch();
             activity.refetch();
             report.refetch();
@@ -113,97 +112,126 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       }
     >
       <View style={styles.hero}>
-        <AppText variant="title">{detail.company_name}</AppText>
-        <AppText variant="caption">
-          {detail.ticker}
-          {detail.market_cap && detail.market_cap_updated_at
-            ? ` · Market cap ${formatCompactCurrency(detail.market_cap)}`
-            : ""}
-        </AppText>
-        <View style={styles.price}>
-          <LivePriceCard ticker={detail.ticker} price={price} />
-        </View>
-      </View>
-
-      <Divider />
-
-      <View style={styles.section}>
-        <SectionHeader title="Insider Signal" />
-        <View style={styles.gauge}>
-          <SentimentGauge
-            index={score}
-            label={label}
-            color={signalColor(label)}
-            low={SIGNAL_THRESHOLDS.sell}
-            high={SIGNAL_THRESHOLDS.buy}
-            width={gaugeWidth}
-            name="Insider Signal"
-          />
-        </View>
-        <View style={styles.padded}>
-          <AppText variant="subheading" style={styles.center}>
-            {sentiment ? signalSummary(sentiment) : "No insider trades yet"}
-          </AppText>
-          <AppText variant="caption" style={styles.center}>
-            Last 90 days
-            {sentiment?.signal_last_trade_date ? ` · latest trade ${formatShortDay(sentiment.signal_last_trade_date)}` : ""}
-          </AppText>
-          {sentiment ? (
-            <AppText variant="micro" color={colors.textFaint} style={styles.center}>
-              Updated {timeAgo(sentiment.last_updated, now)}
+        <View style={styles.identity}>
+          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={44} />
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong" numberOfLines={1}>{detail.company_name}</AppText>
+            <AppText variant="caption" numberOfLines={1}>
+              {[detail.ticker, detail.industry, detail.market_cap ? formatCompactCurrency(detail.market_cap) : null].filter(Boolean).join(" · ")}
             </AppText>
-          ) : null}
+          </View>
         </View>
-      </View>
-
-      <Divider />
-
-      <View style={styles.section}>
-        <SectionHeader title="Filing report" />
-        {report.isPending ? (
-          <LoadingView />
-        ) : report.isLoadingError ? (
-          <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />
+        {shownPrice !== null ? (
+          <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
         ) : (
-          <CompanyReportSection
-            report={report.data}
-            insiderTone={signalTone(label)}
-            onOpen={(reportId) => navigation.navigate("FilingReport", { reportId, ticker: detail.ticker })}
-          />
+          <Skeleton width={160} height={44} style={styles.price} />
         )}
+        <AppText variant="bodyStrong" tabular color={change === null ? colors.textMuted : up ? colors.buy : colors.sell}>
+          {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%  ` : ""}
+          <AppText variant="caption">{changeLabel}</AppText>
+        </AppText>
+        {scrubTrades.length ? (
+          <View style={styles.scrubTrades}>
+            {scrubTrades.slice(0, 2).map((t) => (
+              <AppText key={t.id} variant="caption" color={t.signal_direction > 0 ? colors.buy : colors.sell} numberOfLines={1}>
+                {prettifyName(t.reporting_owner_name)}{shortRole(t.owner_title) ? ` (${shortRole(t.owner_title)})` : ""}{" "}
+                {t.signal_direction > 0 ? "bought" : "sold"} {formatCompactCurrency(t.total_value)}
+              </AppText>
+            ))}
+          </View>
+        ) : null}
       </View>
 
-      <Divider />
+      {closes.length >= 2 ? (
+        <PriceChart values={closes} markers={markers} onScrub={setScrub} />
+      ) : history.isPending ? (
+        <View style={styles.chartPlaceholder}><Skeleton width="100%" height={220} radius={0} /></View>
+      ) : (
+        <View style={styles.chartPlaceholder}>
+          <Ionicons name="analytics-outline" size={28} color={colors.textFaint} />
+          <AppText variant="caption">Price history is not loaded yet.</AppText>
+        </View>
+      )}
+
+      <View style={styles.ranges}>
+        {RANGES.map((r) => (
+          <Pressable
+            key={r}
+            onPress={() => setRange(r)}
+            style={[styles.range, r === range && { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: r === range }}
+          >
+            <AppText style={[styles.rangeText, r === range && { color: up ? colors.buy : colors.sell }]}>{r}</AppText>
+          </Pressable>
+        ))}
+      </View>
+      {markers.length ? (
+        <View style={styles.markerLegend}>
+          <View style={[styles.dot, { backgroundColor: colors.buy }]} />
+          <AppText variant="micro">Insider bought</AppText>
+          <View style={[styles.dot, { backgroundColor: colors.sell }]} />
+          <AppText variant="micro">Insider sold</AppText>
+          <AppText variant="micro" color={colors.textFaint}>{"  ·  drag the chart"}</AppText>
+        </View>
+      ) : null}
+
+      <Divider style={styles.divider} />
 
       <View style={styles.section}>
         <SectionHeader title="Earnings" />
-        {earnings.isPending ? (
-          <LoadingView />
-        ) : earnings.isLoadingError ? (
+        {earnings.isPending ? <LoadingView /> : earnings.isLoadingError ? (
           <ErrorState message={errorMessage(earnings.error)} onRetry={() => earnings.refetch()} />
         ) : (
           <CompanyEarningsSection rows={earnings.data} />
         )}
       </View>
 
-      <Divider />
-
       <View style={styles.section}>
-        <SectionHeader title="Why this score" />
-        {breakdown.isPending ? (
-          <LoadingView />
-        ) : breakdown.isLoadingError ? (
-          <ErrorState message={errorMessage(breakdown.error)} onRetry={() => breakdown.refetch()} />
+        <SectionHeader title="Latest filing" />
+        {report.isPending ? <LoadingView /> : report.isLoadingError ? (
+          <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />
         ) : (
-          <SignalBreakdown rows={breakdown.data} sentiment={sentiment} price={price.price} />
+          <CompanyReportSection
+            report={report.data}
+            onOpen={(reportId) => navigation.navigate("FilingReport", { reportId, ticker: detail.ticker })}
+          />
         )}
       </View>
 
-      <Divider />
+      <View style={styles.section}>
+        <SectionHeader title="Insider trades" />
+        <View style={styles.padded}>
+          <SegmentedControl
+            options={[
+              { value: "key", label: "Buys & sells" },
+              { value: "all", label: "All filings" },
+            ]}
+            value={scope}
+            onChange={setScope}
+          />
+        </View>
+        {transactions.isPending ? <LoadingView /> : transactions.isLoadingError ? (
+          <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
+        ) : transactions.data.length === 0 ? (
+          <AppText variant="caption" style={[styles.padded, styles.empty]}>
+            {scope === "key" ? "No open-market buys or sells yet." : "No filings yet."}
+          </AppText>
+        ) : (
+          <View style={styles.rows}>
+            {transactions.data.map((trade, i) => (
+              <View key={trade.id}>
+                {i > 0 ? <Divider inset={gutter} /> : null}
+                <TradeCard trade={trade} now={now} onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))} />
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Buying vs. selling" />
-        <View style={[styles.controls, styles.padded]}>
+        <SectionHeader title="Buying vs. selling, 12 months" />
+        <View style={[styles.padded, styles.controls]}>
           <SegmentedControl
             options={[
               { value: "value", label: "$ Value" },
@@ -212,86 +240,14 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             value={metric}
             onChange={setMetric}
           />
-          <SegmentedControl
-            options={[
-              { value: "6", label: "6M" },
-              { value: "12", label: "1Y" },
-            ]}
-            value={months}
-            onChange={setMonths}
-          />
         </View>
         <View style={styles.padded}>
-          {activity.isPending ? (
-            <View style={styles.chartPlaceholder}>
-              <LoadingView />
-            </View>
-          ) : activity.isLoadingError ? (
+          {activity.isPending ? <LoadingView /> : activity.isLoadingError ? (
             <ErrorState message={errorMessage(activity.error)} onRetry={() => activity.refetch()} />
           ) : (
             <BuySellChart data={activity.data} metric={metric} />
           )}
         </View>
-      </View>
-
-      <Divider />
-
-      <View style={styles.section}>
-        <SectionHeader title="Filings" />
-        <View style={styles.padded}>
-          <SegmentedControl
-            options={[
-              { value: "key", label: "Buys & sells" },
-              { value: "all", label: "All" },
-            ]}
-            value={scope}
-            onChange={setScope}
-          />
-        </View>
-        {transactions.isPending ? (
-          <LoadingView />
-        ) : transactions.isLoadingError ? (
-          <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
-        ) : transactions.data.length === 0 ? (
-          <AppText variant="caption" style={[styles.padded, styles.empty]}>
-            {scope === "key"
-              ? `No open-market insider buys or sells for ${detail.ticker} yet. Switch to All to see awards and planned sales.`
-              : `No filings ingested for ${detail.ticker} yet.`}
-          </AppText>
-        ) : (
-          <View style={styles.rows}>
-            {transactions.data.map((trade, i) => (
-              <View key={trade.id}>
-                {i > 0 ? <Divider inset={gutter} /> : null}
-                <TradeCard
-                  trade={trade}
-                  now={now}
-                  onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))}
-                />
-              </View>
-            ))}
-            <AppText variant="caption" style={[styles.padded, styles.hint]}>
-              Tap a filing to open it on SEC EDGAR.
-            </AppText>
-          </View>
-        )}
-      </View>
-
-      <Divider />
-
-      <View style={[styles.section, styles.padded, styles.wisi]}>
-        <View style={styles.wisiHeader}>
-          <AppText variant="subheading">Classic WISI</AppText>
-          <AppText variant="label" color={sentimentColor(wisiLabel)}>
-            {wisiLabel}
-          </AppText>
-        </View>
-        <SentimentBar index={wisiIndex} label={wisiLabel} color={sentimentColor(wisiLabel)} />
-        <AppText variant="caption">
-          The original Weighted Insider Sentiment Index: every open-market buy (+) and sale (−), planned or not,
-          weighted by role and divided by market cap. {formatWisiBps(sentiment?.wisi_score)} ·{" "}
-          {sentiment?.buy_count ?? 0} buys · {sentiment?.sell_count ?? 0} sells.
-        </AppText>
       </View>
 
       <View style={[styles.padded, styles.disclaimer]}>
@@ -304,18 +260,22 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
-  hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: 2 },
-  price: { marginTop: spacing.lg },
-  section: { paddingVertical: spacing.xl },
+  flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
-  gauge: { alignItems: "center", marginTop: spacing.md, marginBottom: spacing.lg },
-  center: { textAlign: "center" },
-  controls: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg },
-  chartPlaceholder: { height: 220 },
+  hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 2 },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.md },
+  price: { marginTop: 2 },
+  scrubTrades: { marginTop: 4 },
+  chartPlaceholder: { height: 220, alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  ranges: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter, marginTop: spacing.md },
+  range: { minWidth: 52, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  rangeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },
+  markerLegend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.md },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  divider: { marginTop: spacing.lg },
+  section: { paddingTop: spacing.xl },
+  controls: { marginBottom: spacing.lg },
   rows: { marginTop: spacing.sm },
   empty: { marginTop: spacing.md },
-  hint: { marginTop: spacing.sm },
-  wisi: { gap: spacing.md },
-  wisiHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  disclaimer: { paddingTop: spacing.sm },
+  disclaimer: { paddingTop: spacing.xl },
 });

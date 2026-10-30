@@ -1,36 +1,27 @@
 /**
- * The Company screen's 10-K / 10-Q and earnings sections: the latest Report
- * Score next to the Insider Signal (aligned or split), its top items, and the
- * next report date with the last quarters' results.
+ * The Company screen's filing and earnings cards: the latest 10-K / 10-Q in a
+ * few lines, the next report date, and EPS against the estimate for recent quarters.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { type CompanyEarnings, earningsOutcome, formatEps, formatSurprise, HOUR_LABEL, localDay, nextEarnings } from "../lib/earnings";
 import { formatShortDay } from "../lib/format";
-import { alignment, type FilingReport, filingTitle, riskChangeSummary, scoreTone } from "../lib/reports";
-import type { Tone } from "../lib/signal";
+import { type FilingReport, metricChange } from "../lib/reports";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
-import { ScoreBadge, scoreColor } from "./ReportParts";
+import { Chip, FormTag } from "./ReportParts";
 
-export function CompanyReportSection({
-  report,
-  insiderTone,
-  onOpen,
-}: {
-  report: FilingReport | null;
-  insiderTone: Tone;
-  onOpen: (reportId: string) => void;
-}) {
+export function CompanyReportSection({ report, onOpen }: { report: FilingReport | null; onOpen: (reportId: string) => void }) {
   if (!report) {
     return (
       <AppText variant="caption" style={styles.padded}>
-        No 10-K or 10-Q report analysed yet. Reports are added for companies on a watchlist or with recent insider
-        buying when they file.
+        No 10-K or 10-Q analysed yet. It appears here after the company's next filing.
       </AppText>
     );
   }
-  const tag = alignment(insiderTone, scoreTone(report.score_label));
+  const revenue = report.metrics.find((m) => m.metric === "revenue");
+  const revenueChange = revenue ? metricChange(revenue) : null;
   const top = report.items.filter((i) => i.change !== "removed").slice(0, 3);
   return (
     <View style={styles.padded}>
@@ -38,36 +29,44 @@ export function CompanyReportSection({
         onPress={() => onOpen(report.id)}
         style={({ pressed }) => [styles.card, pressed && styles.pressed]}
         accessibilityRole="button"
-        accessibilityLabel={`Latest filing report, ${filingTitle(report.filing)}, score ${report.report_score ?? "not available"} ${
-          report.score_label ?? ""
-        }. Open the full report.`}
+        accessibilityLabel={`Latest ${report.filing.form} report. Open the full report.`}
         testID="company-report-card"
       >
         <View style={styles.cardHeader}>
-          <View style={styles.flex}>
-            <AppText variant="subheading">{filingTitle(report.filing)}</AppText>
-            <AppText variant="caption" color={scoreColor(report.score_label)}>
-              {report.score_label ?? "Not scored"}
-              {tag ? (
-                <AppText variant="caption" color={tag === "aligned" ? colors.text : colors.warning}>
-                  {tag === "aligned" ? "  \u00b7 Aligned with insiders" : "  \u00b7 Split from insiders"}
-                </AppText>
-              ) : null}
-            </AppText>
-          </View>
-          <ScoreBadge score={report.report_score} label={report.score_label} />
+          <FormTag form={report.filing.form} />
+          <AppText variant="subheading" style={styles.flex}>
+            {[report.filing.fiscal_period, report.filing.fiscal_year].filter(Boolean).join(" ")}
+          </AppText>
+          <AppText variant="micro">Filed {formatShortDay(report.filing.filed_at)}</AppText>
         </View>
-        {report.summary ? <AppText variant="body">{report.summary}</AppText> : null}
-        <AppText variant="caption">{riskChangeSummary(report)}</AppText>
+        <View style={styles.chips}>
+          {revenueChange !== null ? (
+            <Chip
+              icon={revenueChange >= 0 ? "trending-up" : "trending-down"}
+              text={`Revenue ${revenueChange >= 0 ? "+" : "−"}${Math.abs(revenueChange * 100).toFixed(1)}%`}
+              color={revenueChange >= 0 ? colors.buy : colors.sell}
+            />
+          ) : null}
+          {report.counts.new_risks > 0 ? <Chip icon="warning-outline" text={`${report.counts.new_risks} new risks`} color={colors.warning} /> : null}
+          {report.risk_factors_unchanged ? <Chip icon="checkmark-circle-outline" text="Risks unchanged" color={colors.textMuted} /> : null}
+        </View>
+        {report.summary ? <AppText variant="body" numberOfLines={4}>{report.summary}</AppText> : null}
         {top.map((item) => (
           <View key={item.id} style={styles.bullet}>
-            <View style={[styles.dot, { backgroundColor: item.kind === "positive" ? colors.buy : colors.sell }]} />
+            <Ionicons
+              name={item.kind === "positive" ? "arrow-up-circle" : "alert-circle"}
+              size={15}
+              color={item.kind === "positive" ? colors.buy : colors.sell}
+            />
             <AppText variant="caption" color={colors.text} style={styles.flex}>
               {item.title}
             </AppText>
           </View>
         ))}
-        <AppText style={styles.link}>See the full report</AppText>
+        <View style={styles.linkRow}>
+          <AppText style={styles.link}>Open report</AppText>
+          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+        </View>
       </Pressable>
     </View>
   );
@@ -76,9 +75,10 @@ export function CompanyReportSection({
 const OUTCOME_COLOR = { beat: colors.buy, miss: colors.sell, inline: colors.textMuted, pending: colors.textMuted } as const;
 const OUTCOME_TEXT = { beat: "Beat", miss: "Miss", inline: "In line", pending: "Upcoming" } as const;
 
+/** Next report date, then EPS actual vs estimate as paired bars for the last four quarters. */
 export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
   const next = nextEarnings(rows, localDay(0));
-  const past = rows.filter((r) => r.eps_actual !== null).slice(0, 4);
+  const past = rows.filter((r) => r.eps_actual !== null).slice(0, 4).reverse();
   if (!next && past.length === 0) {
     return (
       <AppText variant="caption" style={styles.padded}>
@@ -86,63 +86,81 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
       </AppText>
     );
   }
+  const max = Math.max(0.01, ...past.flatMap((r) => [Math.abs(r.eps_actual ?? 0), Math.abs(r.eps_estimate ?? 0)]));
+  const H = 72;
   return (
     <View style={[styles.padded, styles.earnings]}>
       {next ? (
         <View style={styles.next}>
-          <AppText variant="caption">Next report</AppText>
-          <AppText variant="subheading">
-            {formatShortDay(next.report_date)}
-            {next.hour && HOUR_LABEL[next.hour] ? ` \u00b7 ${HOUR_LABEL[next.hour]}` : ""}
-          </AppText>
+          <Ionicons name={next.hour === "bmo" ? "sunny-outline" : next.hour === "amc" ? "moon-outline" : "calendar-outline"} size={22} color={colors.text} />
+          <View style={styles.flex}>
+            <AppText variant="micro">Next report</AppText>
+            <AppText variant="subheading">
+              {formatShortDay(next.report_date)}
+              {next.hour && HOUR_LABEL[next.hour] ? ` · ${HOUR_LABEL[next.hour]}` : ""}
+            </AppText>
+          </View>
           {next.eps_estimate !== null ? (
-            <AppText variant="caption">Expected EPS {formatEps(next.eps_estimate)}</AppText>
+            <View style={styles.right}>
+              <AppText variant="micro">EPS est.</AppText>
+              <AppText variant="bodyStrong" tabular>{formatEps(next.eps_estimate)}</AppText>
+            </View>
           ) : null}
         </View>
       ) : null}
-      {past.map((r) => {
-        const outcome = earningsOutcome(r);
-        return (
-          <View
-            key={`${r.fiscal_year}-${r.fiscal_quarter}`}
-            style={styles.quarter}
-            accessibilityLabel={`Q${r.fiscal_quarter} ${r.fiscal_year}: EPS ${r.eps_actual} versus ${r.eps_estimate} expected, ${OUTCOME_TEXT[outcome]}`}
-          >
-            <AppText variant="body" style={styles.flex}>
-              Q{r.fiscal_quarter} {r.fiscal_year}
-            </AppText>
-            <AppText variant="caption" tabular>
-              {formatEps(r.eps_actual)} vs {formatEps(r.eps_estimate)}
-            </AppText>
-            <AppText variant="caption" color={OUTCOME_COLOR[outcome]} style={styles.outcome} tabular>
-              {OUTCOME_TEXT[outcome]}
-              {formatSurprise(r.eps_surprise_pct)}
-            </AppText>
-          </View>
-        );
-      })}
+      {past.length ? (
+        <View style={styles.quarters}>
+          {past.map((r) => {
+            const outcome = earningsOutcome(r);
+            return (
+              <View
+                key={`${r.fiscal_year}-${r.fiscal_quarter}`}
+                style={styles.quarter}
+                accessibilityLabel={`Q${r.fiscal_quarter} ${r.fiscal_year}: EPS ${formatEps(r.eps_actual)} versus ${formatEps(r.eps_estimate)} expected, ${OUTCOME_TEXT[outcome]}`}
+              >
+                <View style={[styles.barPair, { height: H }]}>
+                  <View style={[styles.epsBar, { height: (Math.abs(r.eps_estimate ?? 0) / max) * H, backgroundColor: colors.neutralFill }]} />
+                  <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_actual ?? 0) / max) * H), backgroundColor: OUTCOME_COLOR[outcome] }]} />
+                </View>
+                <AppText variant="micro" color={OUTCOME_COLOR[outcome]} style={styles.center}>
+                  {OUTCOME_TEXT[outcome]}{formatSurprise(r.eps_surprise_pct)}
+                </AppText>
+                <AppText variant="micro" style={styles.center}>Q{r.fiscal_quarter} {String(r.fiscal_year).slice(2)}</AppText>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+      {past.length ? (
+        <View style={styles.legend}>
+          <View style={[styles.swatch, { backgroundColor: colors.neutralFill }]} />
+          <AppText variant="micro">Expected EPS</AppText>
+          <View style={[styles.swatch, { backgroundColor: colors.buy }]} />
+          <AppText variant="micro">Actual</AppText>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  center: { textAlign: "center" },
   padded: { paddingHorizontal: gutter },
-  pressed: { opacity: 0.8 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  pressed: { opacity: 0.85 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   bullet: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 6 },
-  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary, marginTop: spacing.xs },
-  earnings: { gap: spacing.sm },
-  next: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 2, marginBottom: spacing.sm },
-  quarter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  outcome: { minWidth: 92, textAlign: "right" },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
+  earnings: { gap: spacing.lg },
+  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.lg },
+  right: { alignItems: "flex-end" },
+  quarters: { flexDirection: "row", justifyContent: "space-between" },
+  quarter: { flex: 1, alignItems: "center", gap: 4 },
+  barPair: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  epsBar: { width: 14, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  legend: { flexDirection: "row", alignItems: "center", gap: 6 },
+  swatch: { width: 8, height: 8, borderRadius: 2, marginLeft: 4 },
 });

@@ -14,16 +14,9 @@ import {
   pickUpcoming,
   prepareCalendar,
 } from "../lib/earnings";
-import { watchlistMeta } from "../lib/api";
-import {
-  alignment,
-  filingTitle,
-  metricChange,
-  riskChangeSummary,
-  scoreDelta,
-  scoreTone,
-  sortReports,
-} from "../lib/reports";
+import { earningsSoon, newFiling } from "../lib/api";
+import { filingTitle, metricChange, riskChangeSummary, sortReports } from "../lib/reports";
+import { changeSince, dayChange, earningsMove, indexOnOrAfter, rangeChange, tradeMarkers } from "../lib/prices";
 
 const feedRow = (over: Partial<Parameters<typeof ReportFeedCard>[0]["row"]> = {}) => ({
   report_id: "r1",
@@ -38,6 +31,8 @@ const feedRow = (over: Partial<Parameters<typeof ReportFeedCard>[0]["row"]> = {}
   score_label: "Weak" as const,
   prior_score: 44,
   new_risks: 2,
+  removed_risks: 1,
+  logo_url: null,
   biggest_change: "Intel may pause next-gen 14A chip process without an external customer",
   revenue_yoy: -0.005,
   ...over,
@@ -66,14 +61,9 @@ const event = (over: Partial<EarningsEvent> = {}): EarningsEvent => ({
 });
 
 describe("report helpers", () => {
-  it("labels, titles and score movement", () => {
-    expect(scoreTone("Strong")).toBe("buy");
-    expect(scoreTone("Mixed")).toBe("neutral");
-    expect(scoreTone("Concerning")).toBe("sell");
+  it("titles and metric changes", () => {
     expect(filingTitle({ form: "10-Q", fiscal_period: "Q2", fiscal_year: 2026 })).toBe("10-Q \u00b7 Q2 2026");
     expect(filingTitle({ form: "10-K", fiscal_period: null, fiscal_year: null })).toBe("10-K");
-    expect(scoreDelta(80, 73)).toBe(7);
-    expect(scoreDelta(80, null)).toBeNull();
     expect(metricChange({ value: 120, yoy_value: 100 })).toBeCloseTo(0.2);
     expect(metricChange({ value: -5, yoy_value: -10 })).toBeCloseTo(0.5);
     expect(metricChange({ value: 5, yoy_value: 0 })).toBeNull();
@@ -90,20 +80,14 @@ describe("report helpers", () => {
 
   it("sorts and filters the Filings tab", () => {
     const rows = [
-      feedRow({ report_id: "a", report_score: 50, new_risks: 2 }),
-      feedRow({ report_id: "b", report_score: 80, new_risks: 0 }),
-      feedRow({ report_id: "c", report_score: null, new_risks: 1 }),
+      feedRow({ report_id: "a", revenue_yoy: 0.25, new_risks: 2 }),
+      feedRow({ report_id: "b", revenue_yoy: -0.1, new_risks: 0 }),
+      feedRow({ report_id: "c", revenue_yoy: 0.05, new_risks: 1 }),
     ];
     expect(sortReports(rows, "newest").map((r) => r.report_id)).toEqual(["a", "b", "c"]);
-    expect(sortReports(rows, "best").map((r) => r.report_id)).toEqual(["b", "a", "c"]);
-    expect(sortReports(rows, "worst").map((r) => r.report_id)).toEqual(["a", "b"]);
     expect(sortReports(rows, "risks").map((r) => r.report_id)).toEqual(["a", "c"]);
-  });
-
-  it("calls insiders and the filing aligned or split", () => {
-    expect(alignment("buy", "buy")).toBe("aligned");
-    expect(alignment("buy", "sell")).toBe("split");
-    expect(alignment("neutral", "sell")).toBeNull();
+    expect(sortReports(rows, "growth").map((r) => r.report_id)).toEqual(["a", "c"]);
+    expect(sortReports(rows, "decline").map((r) => r.report_id)).toEqual(["b"]);
   });
 });
 
@@ -146,20 +130,62 @@ describe("earnings helpers", () => {
     expect(dayHeading("2026-11-02", "2026-10-29", "2026-10-30", "2026-10-28")).toMatch(/^Mon, Nov 2/);
   });
 
-  it("summarises a watchlist row's report and next earnings", () => {
-    const extras = { reports: { c1: { reportId: "r1", score: 72, label: "Strong" } }, earnings: { c1: { date: "2026-11-04", hour: "amc" } } };
-    expect(watchlistMeta("c1", extras)).toMatch(/^Report 72 \u00b7 Earnings Nov 4.*, after close$/);
-    expect(watchlistMeta("c2", extras)).toBeUndefined();
+  it("flags earnings this week and new filings on watchlist rows", () => {
+    const extras = {
+      reports: { c1: { reportId: "r1", createdAt: "2026-10-27T12:00:00Z" } },
+      earnings: { c1: { date: "2026-11-04", hour: "amc" } },
+    };
+    expect(earningsSoon(extras, "c1", "2026-10-29")).toBe(true);
+    expect(earningsSoon(extras, "c1", "2026-10-20")).toBe(false);
+    expect(newFiling(extras, "c1", Date.parse("2026-10-30T00:00:00Z"))).toBe(true);
+    expect(newFiling(extras, "c1", Date.parse("2026-11-30T00:00:00Z"))).toBe(false);
+    expect(newFiling(extras, "c2")).toBe(false);
+  });
+});
+
+describe("price helpers", () => {
+  const line = { days: ["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"], closes: [100, 110, 99, 121] };
+  it("changes over a range, a day and since a trade", () => {
+    expect(rangeChange([100, 121])).toBeCloseTo(0.21);
+    expect(rangeChange([5])).toBeNull();
+    expect(dayChange(line.closes)).toBeCloseTo(121 / 99 - 1);
+    expect(indexOnOrAfter(line.days, "2026-10-27")).toBe(1);
+    expect(indexOnOrAfter(line.days, "2026-11-01")).toBe(-1);
+    expect(changeSince(line, "2026-10-27")).toBeCloseTo(0.1);
+    expect(changeSince(line, "2026-10-29")).toBeNull();
+  });
+
+  it("measures the session after an earnings report", () => {
+    // After the close on the 27th: the 28th reacts (110 -> 99).
+    expect(earningsMove(line, "2026-10-27", "amc")).toBeCloseTo(-0.1);
+    // Before the open on the 28th: the 28th reacts too.
+    expect(earningsMove(line, "2026-10-28", "bmo")).toBeCloseTo(-0.1);
+    expect(earningsMove(line, "2026-10-29", "amc")).toBeNull();
+  });
+
+  it("places insider trades on the chart, netting several on one day", () => {
+    const t = (date: string, dir: number, value: number) =>
+      ({ transaction_date: date, signal_direction: dir, total_value: value }) as Parameters<typeof tradeMarkers>[1][number];
+    const { markers, byIndex } = tradeMarkers(line.days, [
+      t("2026-10-27", 1, 1_000_000),
+      t("2026-10-27", -1, 200_000),
+      t("2026-10-28", -1, 500_000),
+      t("2026-10-28", 0, 9_000_000),
+      t("2026-09-01", 1, 1),
+    ]);
+    expect(markers).toEqual([{ index: 1, kind: "buy" }, { index: 2, kind: "sell" }]);
+    expect(byIndex.get(1)?.length).toBe(2);
   });
 });
 
 describe("report components", () => {
-  it("renders a feed row with its score, change and headline", async () => {
+  it("renders a feed row with its headline and change chips, no score", async () => {
     await render(<ReportFeedCard row={feedRow()} onPress={() => {}} />);
-    expect(screen.getByText("50")).toBeTruthy();
+    expect(screen.queryByText("50")).toBeNull();
     expect(screen.getByText(/14A chip process/)).toBeTruthy();
     expect(screen.getByText("2 new risks")).toBeTruthy();
-    expect(screen.getByText(/Revenue -0.50% y\/y/)).toBeTruthy();
+    expect(screen.getByText("1 dropped")).toBeTruthy();
+    expect(screen.getByText("Revenue \u22120.5%")).toBeTruthy();
   });
 
   it("renders an item with its badges and the filing's own words", async () => {

@@ -4,14 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AppText } from "../components/AppText";
-import { CompanyRow } from "../components/CompanyRow";
+import { StockRow } from "../components/StockRow";
 import { HeaderActions } from "../components/HeaderActions";
-import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { Divider, ScreenHeader } from "../components/ui";
+import { ChangePill, Divider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useWatchlistExtras } from "../hooks/useEarnings";
+import { useSparklines } from "../hooks/usePrices";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist } from "../hooks/useWatchlist";
-import { type WatchlistItem, watchlistMeta } from "../lib/api";
+import { earningsSoon, newFiling, type WatchlistItem, type WatchlistExtras } from "../lib/api";
+import { localDay } from "../lib/earnings";
+import { formatPrice } from "../lib/format";
+import { dayChange, type Sparkline } from "../lib/prices";
 import { errorMessage } from "../lib/errors";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 
@@ -33,16 +37,22 @@ function confirmRemoval(ticker: string, onConfirm: () => void) {
 
 function WatchlistRow({
   item,
-  meta,
+  extras,
+  spark,
   onOpen,
   onRemove,
 }: {
   item: WatchlistItem;
-  meta?: string;
+  extras?: WatchlistExtras;
+  spark?: Sparkline;
   onOpen: () => void;
   onRemove: () => void;
 }) {
   const company = item.company;
+  const closes = spark?.closes ?? [];
+  const last = closes.length ? closes[closes.length - 1] : null;
+  const soon = company ? earningsSoon(extras, company.id, localDay(0)) : false;
+  const filing = company ? newFiling(extras, company.id) : false;
   return (
     <ReanimatedSwipeable
       friction={2}
@@ -64,11 +74,23 @@ function WatchlistRow({
         </Pressable>
       )}
     >
-      <CompanyRow
-        ticker={company?.ticker ?? "—"}
+      <StockRow
+        ticker={company?.ticker ?? "\u2014"}
         name={company?.company_name ?? ""}
-        sentiment={company?.sentiment}
-        meta={meta}
+        logoUrl={company?.logo_url}
+        spark={closes.length >= 2 ? closes : undefined}
+        badges={
+          <>
+            {soon ? <Ionicons name="calendar" size={13} color={colors.warning} accessibilityLabel="Earnings this week" /> : null}
+            {filing ? <Ionicons name="document-text" size={13} color={colors.primary} accessibilityLabel="New filing" /> : null}
+          </>
+        }
+        right={
+          <>
+            <AppText variant="bodyStrong" tabular>{last !== null ? formatPrice(last) : "\u2014"}</AppText>
+            <ChangePill change={dayChange(closes)} minWidth={70} />
+          </>
+        }
         onPress={onOpen}
         onLongPress={() => confirmRemoval(company?.ticker ?? "this stock", onRemove)}
         accessibilityHint="Swipe left or long-press to remove"
@@ -109,7 +131,9 @@ export function WatchlistScreen() {
   }
 
   const data = watchlist.data ?? [];
-  const extras = useWatchlistExtras(data.map((w) => w.company?.id).filter((id): id is string => !!id));
+  const ids = data.map((w) => w.company?.id).filter((id): id is string => !!id);
+  const extras = useWatchlistExtras(ids);
+  const sparks = useSparklines(ids);
 
   return (
     <View style={styles.flex}>
@@ -125,6 +149,7 @@ export function WatchlistScreen() {
             onRefresh={() => {
               watchlist.refetch();
               extras.refetch();
+              sparks.refetch();
             }}
             tintColor={colors.textMuted}
           />
@@ -133,7 +158,6 @@ export function WatchlistScreen() {
           <View>
             <ScreenHeader
               title="Watchlist"
-              subtitle={data.length > 0 ? "Swipe left or long-press a stock to remove it." : undefined}
               right={
                 <View style={styles.headerRight}>
                   <Pressable
@@ -156,7 +180,8 @@ export function WatchlistScreen() {
         renderItem={({ item }) => (
           <WatchlistRow
             item={item}
-            meta={watchlistMeta(item.company?.id, extras.data)}
+            extras={extras.data}
+            spark={item.company ? sparks.data?.[item.company.id] : undefined}
             onOpen={() =>
               item.company &&
               navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker })
@@ -166,7 +191,7 @@ export function WatchlistScreen() {
         )}
         ListEmptyComponent={
           watchlist.isPending ? (
-            <LoadingView />
+            <SkeletonRows />
           ) : watchlist.isError ? (
             <ErrorState message={errorMessage(watchlist.error)} onRetry={() => watchlist.refetch()} />
           ) : (
@@ -202,7 +227,7 @@ export function WatchlistScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 42 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({

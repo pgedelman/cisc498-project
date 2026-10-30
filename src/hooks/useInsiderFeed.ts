@@ -153,7 +153,8 @@ export function useRealtimeFeed(): { status: RealtimeStatus; freshIds: ReadonlyS
         pending.start(inserted);
         const company = await fetchCompanySummary(inserted.company_id).catch(() => null);
         const row = pending.finish(inserted.id);
-        if (!active || !row) return;
+        // The app lists index companies only (S&P 1500, Nasdaq-100).
+        if (!active || !row || !company?.in_universe) return;
         const item: FeedItem = { ...row, company };
         updateFeedCaches(queryClient, (data, filter) => {
           if (!matchesFeedFilter(item, filter) || data.pages.some((p) => p.some((i) => i.id === item.id))) return data;

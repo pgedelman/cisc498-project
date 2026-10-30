@@ -2,16 +2,17 @@ import { useNavigation } from "@react-navigation/native";
 import { type ReactNode, useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
-import { BiggestBuys } from "../components/BiggestBuys";
 import { HeaderActions } from "../components/HeaderActions";
+import { InfoButton } from "../components/InfoButton";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, ScreenHeader, SectionHeader } from "../components/ui";
+import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
-import type { BigBuy, FeedFilter, FeedItem } from "../lib/api";
+import { useSparklines } from "../hooks/usePrices";
+import type { FeedFilter, FeedItem } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { colors, gutter, spacing } from "../theme";
 
@@ -24,7 +25,7 @@ const FILTERS: { value: FeedFilter; label: string }[] = [
 ];
 
 const FILTER_NOTES: Record<FeedFilter, string> = {
-  key: "Insiders buying or selling their own company's stock on the open market ($10K+), across the whole US market. Pre-planned 10b5-1 sales, tax sales, option cash-outs and stock awards are hidden.",
+  key: "Insiders buying or selling their own company's stock on the open market ($10K+), in the S&P 1500 and Nasdaq-100. Pre-planned 10b5-1 sales, tax sales, option cash-outs and stock awards are hidden.",
   buys: "Every open-market purchase by an insider. Insiders buy for one reason: they think the stock will go up.",
   sells: "Open-market sales the insider chose to make. Pre-planned 10b5-1 sales, tax sales and options exercised and sold the same day are left out.",
   whales: "Open-market buys and sells worth $1 million or more.",
@@ -52,9 +53,10 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const feed = useInsiderFeed(filter);
   const { status, freshIds } = useRealtimeFeed();
   const now = useNow();
+  const sparks = useSparklines(feed.items.slice(0, 120).map((i) => i.company_id));
 
   const openCompany = useCallback(
-    (item: FeedItem | BigBuy) => {
+    (item: FeedItem) => {
       if (item.company) navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker });
     },
     [navigation],
@@ -68,10 +70,11 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
         now={now}
         highlighted={freshIds.has(item.id)}
         relatedFilers={item.relatedFilers}
+        spark={sparks.data?.[item.company_id]?.closes}
         onPress={() => openCompany(item)}
       />
     ),
-    [now, freshIds, openCompany],
+    [now, freshIds, openCompany, sparks.data],
   );
 
   const loadMore = () => {
@@ -100,21 +103,19 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             }
           />
           {segment}
-          <BiggestBuys now={now} onOpen={openCompany} />
-          <SectionHeader title="Latest filings" style={styles.latest} />
-          <View style={styles.filters}>
-            <SegmentedControl
-              variant="tabs"
-              scrollable
-              inset={gutter}
-              options={FILTERS}
-              value={filter}
-              onChange={setFilter}
-            />
+          <View style={styles.filterRow}>
+            <View style={styles.flex}>
+              <SegmentedControl
+                variant="tabs"
+                scrollable
+                inset={gutter}
+                options={FILTERS}
+                value={filter}
+                onChange={setFilter}
+              />
+            </View>
+            <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
           </View>
-          <AppText variant="caption" style={styles.note}>
-            {FILTER_NOTES[filter]}
-          </AppText>
           <Divider />
         </View>
       }
@@ -138,7 +139,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       }
       ListEmptyComponent={
         feed.isPending ? (
-          <LoadingView label="Loading insider trades…" />
+          <SkeletonRows />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
         ) : (
@@ -153,16 +154,15 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 42 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  latest: { marginTop: spacing.xl },
-  filters: { marginTop: spacing.xs },
-  note: { paddingHorizontal: gutter, marginTop: spacing.md, marginBottom: spacing.md },
+  flex: { flex: 1 },
+  filterRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, marginBottom: spacing.sm },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
 });

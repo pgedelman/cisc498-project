@@ -8,6 +8,8 @@
  *   {"tickers": ["INTC"]}                   the given companies' filings
  *   {"mode": "earnings"}                    scheduler: cache Finnhub's earnings calendar, past
  *                                           results and company logos (no model calls)
+ *   {"mode": "profiles"}                    logos only, as many as fit in one run (backfill)
+ *   {"mode": "prices", "days": 10}          end-of-day prices for missing session days (Massive)
  *   optional: "lookbackDays" (filings filed within, default 120), "maxFilings" (1-3),
  *             "maxCompanies", "staleHours", "reanalyze" (service only), "notify"
  *
@@ -19,7 +21,8 @@
  *
  * Environment:
  *   ANTHROPIC_API_KEY          required (function secret)
- *   FINNHUB_API_KEY            required for the earnings mode
+ *   FINNHUB_API_KEY            required for the earnings and profiles modes
+ *   MASSIVE_API_KEY            required for the prices mode
  *   SEC_USER_AGENT             required, e.g. "InsiderPulse Senior Design you@example.com"
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEYS   injected by Supabase
  *   INGEST_SECRET              shared secret for pg_cron
@@ -31,10 +34,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { ClaudeSectionModel } from "../_shared/analyze.ts";
 import { authorizeCaller, env, loadServiceConfig } from "../_shared/auth.ts";
-import { FinnhubClient, runEarnings } from "../_shared/earnings.ts";
+import { FinnhubClient, refreshProfiles, runEarnings } from "../_shared/earnings.ts";
 import { SupabaseEarningsRepository } from "../_shared/earningsRepository.ts";
 import { EdgarClient } from "../_shared/edgar.ts";
 import { corsHeaders, HttpError, json } from "../_shared/http.ts";
+import { SupabasePriceRepository } from "../_shared/priceRepository.ts";
+import { MassiveClient, runPrices } from "../_shared/prices.ts";
 import { sendExpoPushNotifications } from "../_shared/push.ts";
 import { type AnalysisReport, runAnalysis } from "../_shared/reportPipeline.ts";
 import { type ReportRepository, SupabaseReportRepository } from "../_shared/reportRepository.ts";
@@ -93,6 +98,38 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "Request body must be valid JSON");
     }
     const request = parseAnalyzeRequest(body, caller.role);
+
+    if (request.mode === "profiles") {
+      const finnhubKey = env("FINNHUB_API_KEY");
+      if (!finnhubKey) throw new HttpError(500, "Missing FINNHUB_API_KEY");
+      const finnhub = new FinnhubClient(finnhubKey, fetch, 1_100);
+      const saved = await refreshProfiles(
+        { finnhub, repo: new SupabaseEarningsRepository(admin) },
+        200,
+        startedAt + SERVICE_TIME_BUDGET_MS,
+      );
+      console.log(`[analyze-filings] mode=profiles saved=${saved} finnhubCalls=${finnhub.calls}`);
+      return json({ success: true, mode: request.mode, durationMs: Date.now() - startedAt, saved, finnhubCalls: finnhub.calls });
+    }
+
+    if (request.mode === "prices") {
+      const massiveKey = env("MASSIVE_API_KEY");
+      if (!massiveKey) throw new HttpError(500, "Missing MASSIVE_API_KEY");
+      const report = await runPrices(
+        { massive: new MassiveClient(massiveKey), repo: new SupabasePriceRepository(admin) },
+        { days: request.priceDays, maxCalls: 9, deadline: startedAt + SERVICE_TIME_BUDGET_MS },
+      );
+      console.log(
+        `[analyze-filings] mode=prices missing=${report.missing} fetched=${report.fetched.length} ` +
+          `holidays=${report.holidays.length} failed=${report.failed.length} rows=${report.rows}`,
+      );
+      return json({
+        success: report.failed.length === 0 || report.fetched.length > 0,
+        mode: request.mode,
+        durationMs: Date.now() - startedAt,
+        ...report,
+      });
+    }
 
     if (request.mode === "earnings") {
       const finnhubKey = env("FINNHUB_API_KEY");

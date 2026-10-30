@@ -224,7 +224,7 @@ export function SettingsScreen() {
         <Row
           title="Clear offline cache"
           tone="action"
-          subtitle="Recently viewed feeds, companies and scores are saved on this device so they load instantly and work offline."
+          subtitle="Recently viewed feeds, companies and charts are saved on this device so they load instantly and work offline."
           onPress={clearCache}
         />
       </Group>
@@ -237,11 +237,7 @@ export function SettingsScreen() {
       <Group title="About">
         <Row
           title="Data sources"
-          subtitle="Insider trades: SEC EDGAR Form 4 filings for the whole US market, synced every 2 minutes. Prices and market caps: Finnhub."
-        />
-        <Row
-          title="How the scores work"
-          subtitle="Insider Signal: every stock starts at 50; open-market buys add points and discretionary sales subtract them, weighted by role, size, recency and stake change (open any stock's “Why this score”). Classic WISI: Σ shares × price × role weight × direction ÷ market cap over 90 days."
+          subtitle="Companies in the S&P 1500 and Nasdaq-100. Insider trades and 10-K / 10-Q filings: SEC EDGAR. Live prices, earnings and logos: Finnhub. Daily price history: Massive."
         />
         <Row
           title="Version"

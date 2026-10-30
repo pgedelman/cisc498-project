@@ -4,7 +4,6 @@
  * titles, explanations) is shown as plain text only.
  */
 
-import type { Tone } from "./signal";
 import { toApiError } from "./errors";
 import { supabase } from "./supabase";
 
@@ -94,6 +93,8 @@ export interface ReportFeedRow {
   score_label: ScoreLabel | null;
   prior_score: number | null;
   new_risks: number;
+  removed_risks: number;
+  logo_url: string | null;
   biggest_change: string | null;
   revenue_yoy: number | null;
 }
@@ -142,12 +143,6 @@ export async function fetchFilingReport(reportId: string): Promise<FilingReport 
 // ---------------------------------------------------------------------------
 // Presentation helpers
 
-export function scoreTone(label: ScoreLabel | null | undefined): Tone {
-  if (label === "Strong") return "buy";
-  if (label === "Weak" || label === "Concerning") return "sell";
-  return "neutral";
-}
-
 /** "10-Q \u00b7 Q2 2026", "10-K \u00b7 FY 2025". */
 export function filingTitle(f: { form: string; fiscal_period: string | null; fiscal_year: number | null }): string {
   const period = [f.fiscal_period, f.fiscal_year].filter((x) => x !== null && x !== undefined).join(" ");
@@ -160,11 +155,6 @@ export const CHANGE_LABEL: Record<ItemChange, string> = {
   unchanged: "",
   removed: "Dropped",
 };
-
-/** Score movement against the prior period's report, e.g. "+6 vs Q1". */
-export function scoreDelta(score: number | null, prior: number | null): number | null {
-  return score === null || prior === null ? null : score - prior;
-}
 
 /** Plain-English line for the change detector's numbers. */
 export function riskChangeSummary(r: Pick<FilingReport, "risk_factors_unchanged" | "risk_similarity" | "counts">): string {
@@ -197,24 +187,34 @@ export function metricChange(m: Pick<ReportMetric, "value" | "yoy_value">): numb
   return (m.value - m.yoy_value) / Math.abs(m.yoy_value);
 }
 
-export type FilingsSort = "newest" | "best" | "worst" | "risks";
+export type FilingsSort = "newest" | "risks" | "growth" | "decline";
 
 export function sortReports(rows: ReportFeedRow[], sort: FilingsSort): ReportFeedRow[] {
-  const scored = (r: ReportFeedRow) => r.report_score ?? -1;
   switch (sort) {
-    case "best":
-      return [...rows].sort((a, b) => scored(b) - scored(a));
-    case "worst":
-      return rows.filter((r) => r.report_score !== null).sort((a, b) => scored(a) - scored(b));
     case "risks":
       return rows.filter((r) => r.new_risks > 0).sort((a, b) => b.new_risks - a.new_risks);
+    case "growth":
+      return rows.filter((r) => r.revenue_yoy !== null && r.revenue_yoy > 0).sort((a, b) => b.revenue_yoy! - a.revenue_yoy!);
+    case "decline":
+      return rows.filter((r) => r.revenue_yoy !== null && r.revenue_yoy < 0).sort((a, b) => a.revenue_yoy! - b.revenue_yoy!);
     default:
       return rows;
   }
 }
 
-/** Do insiders and the filing point the same way? Null when either is neutral. */
-export function alignment(insiderTone: Tone, reportTone: Tone): "aligned" | "split" | null {
-  if (insiderTone === "neutral" || reportTone === "neutral") return null;
-  return insiderTone === reportTone ? "aligned" : "split";
+export interface FinancialPeriod {
+  form: string;
+  fiscal_year: number | null;
+  fiscal_period: string | null;
+  period_end: string | null;
+  revenue: number | null;
+  net_income: number | null;
 }
+
+/** Revenue and net income of the company's analysed filings, oldest first. */
+export async function fetchCompanyFinancials(companyId: string): Promise<FinancialPeriod[]> {
+  const { data, error, status } = await supabase.rpc("get_company_financials", { target_company_id: companyId, max_rows: 8 });
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((r) => ({ ...r, revenue: num(r.revenue), net_income: num(r.net_income) }));
+}
+

@@ -1,12 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
+import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
-import { Divider, ScreenHeader } from "../components/ui";
+import { EmptyState, ErrorState } from "../components/StateViews";
+import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
 import { type FilingsSort, sortReports } from "../lib/reports";
@@ -14,20 +14,12 @@ import { colors, gutter, spacing } from "../theme";
 
 const SORTS: { value: FilingsSort; label: string }[] = [
   { value: "newest", label: "Newest" },
-  { value: "best", label: "Highest score" },
-  { value: "worst", label: "Lowest score" },
   { value: "risks", label: "New risks" },
+  { value: "growth", label: "Growing" },
+  { value: "decline", label: "Shrinking" },
 ];
 
-const NOTES: Record<FilingsSort, string> = {
-  newest: "Every new 10-K (annual) and 10-Q (quarterly) report we analysed, newest first.",
-  best: "Growing revenue and cash flow, profits, and few new risks.",
-  worst: "Shrinking numbers, losses, or many new and reworded risks.",
-  risks: "Filings that added risk factors since the company's previous report.",
-};
-
-
-/** 10-K / 10-Q reports: score, what changed, and the numbers. */
+/** 10-K / 10-Q reports: what changed, and the numbers. */
 export function FilingsScreen() {
   const navigation = useNavigation();
   const feed = useReportFeed();
@@ -52,29 +44,32 @@ export function FilingsScreen() {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Filings" subtitle="What companies had to admit in their 10-K and 10-Q reports." right={<HeaderActions />} />
-          <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
-          <AppText variant="caption" style={styles.note}>
-            {NOTES[sort]} The Report Score (0-100) comes only from the reported numbers and counted risk changes; the
-            written summaries are explained, never scored.
-          </AppText>
+          <ScreenHeader title="Filings" right={<HeaderActions />} />
+          <View style={styles.controls}>
+            <View style={styles.flex}>
+              <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+            </View>
+            <InfoButton
+              title="10-K and 10-Q reports"
+              lines={[
+                "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
+                "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
+              ]}
+            />
+          </View>
           <Divider />
         </View>
       }
       ListEmptyComponent={
         feed.isPending ? (
-          <LoadingView label="Loading reports..." />
+          <SkeletonRows />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
         ) : (
           <EmptyState
             icon="document-text-outline"
-            title={sort === "risks" ? "No new risks" : "No reports yet"}
-            message={
-              sort === "risks"
-                ? "None of the latest filings added a risk factor."
-                : "Reports appear as companies on watchlists and with recent insider buying file their 10-K and 10-Q."
-            }
+            title={sort === "newest" ? "No reports yet" : "Nothing matches"}
+            message={sort === "newest" ? "Reports appear as companies file their 10-K and 10-Q." : "None of the latest reports match this filter."}
           />
         )
       }
@@ -83,11 +78,12 @@ export function FilingsScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 42 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  note: { paddingHorizontal: gutter, marginTop: spacing.md, marginBottom: spacing.md },
+  flex: { flex: 1 },
+  controls: { flexDirection: "row", alignItems: "center", paddingRight: gutter, marginBottom: spacing.sm },
 });

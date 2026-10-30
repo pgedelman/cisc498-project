@@ -6,9 +6,7 @@
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Database, Tables } from "../types/database";
-import { HOUR_LABEL } from "./earnings";
 import { ApiError, toApiError } from "./errors";
-import { formatShortDay } from "./format";
 import { collapseGroupFilings, MIN_SIGNAL_VALUE } from "./signal";
 import { supabase } from "./supabase";
 
@@ -28,31 +26,24 @@ const TRANSACTION_COLUMNS =
 
 export type Company = Tables<"companies">;
 export type SentimentScore = Tables<"sentiment_scores">;
-export type CompanySummary = Pick<Company, "id" | "ticker" | "company_name" | "cik">;
+export type CompanySummary = Pick<Company, "id" | "ticker" | "company_name" | "cik"> & {
+  logo_url?: string | null;
+  in_universe?: boolean;
+};
 export type InsiderTransaction = Omit<Tables<"insider_transactions">, "created_at">;
 export type FeedItem = InsiderTransaction & { company: CompanySummary | null };
 export type CompanyDetail = Company & { sentiment: SentimentScore | null };
-export type LeaderboardEntry = SentimentScore & { company: CompanySummary | null };
+export type LeaderboardEntry = Database["public"]["Functions"]["get_insider_leaders"]["Returns"][number];
 export type Profile = Tables<"profiles">;
 export type SignalContribution = Database["public"]["Functions"]["company_signal_breakdown"]["Returns"][number];
 export type BigBuy = FeedItem & { relatedFilers: number };
 export type SignalDirection = "buying" | "selling";
 export type TradeScope = "key" | "all";
 
-export type WatchlistSentiment = Pick<
-  SentimentScore,
-  | "signal_score"
-  | "signal_label"
-  | "signal_buyers"
-  | "signal_sellers"
-  | "signal_buy_value"
-  | "signal_sell_value"
-  | "sentiment_index"
->;
 export interface WatchlistItem {
   id: string;
   created_at: string;
-  company: (CompanySummary & { sentiment: WatchlistSentiment | null }) | null;
+  company: CompanySummary | null;
 }
 
 export interface ActivityPoint {
@@ -98,7 +89,8 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 export async function fetchFeedPage(filter: FeedFilter, page: number): Promise<FeedItem[]> {
   let query = supabase
     .from("insider_transactions")
-    .select(`${TRANSACTION_COLUMNS}, company:companies(id, ticker, company_name, cik)`);
+    .select(`${TRANSACTION_COLUMNS}, company:companies!inner(id, ticker, company_name, cik, logo_url, in_universe)`)
+    .eq("company.in_universe", true);
   if (filter === "key") query = query.neq("signal_direction", 0).gte("total_value", MIN_SIGNAL_VALUE);
   if (filter === "buys") query = query.eq("signal_direction", 1);
   if (filter === "sells") query = query.eq("signal_direction", -1);
@@ -137,7 +129,8 @@ export async function fetchBiggestBuys(days = 7, limit = 10): Promise<BigBuy[]> 
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
   const { data, error, status } = await supabase
     .from("insider_transactions")
-    .select(`${TRANSACTION_COLUMNS}, company:companies(id, ticker, company_name, cik)`)
+    .select(`${TRANSACTION_COLUMNS}, company:companies!inner(id, ticker, company_name, cik, logo_url, in_universe)`)
+    .eq("company.in_universe", true)
     .eq("signal_direction", 1)
     .gte("filing_date", since)
     .gte("total_value", MIN_SIGNAL_VALUE)
@@ -156,7 +149,7 @@ export async function fetchCompanySummary(id: string): Promise<CompanySummary | 
   if (cached) return cached;
   const { data, error, status } = await supabase
     .from("companies")
-    .select("id, ticker, company_name, cik")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
     .eq("id", id)
     .maybeSingle();
   if (error) throw toApiError(error, status);
@@ -227,27 +220,22 @@ export async function fetchInsiderActivity(companyId: string, months = 12): Prom
   });
 }
 
-/** Companies with the strongest insider buying (or selling) over the last 90 days. */
+/** Index companies ranked by the dollars insiders bought (or sold) on the open market in the last 90 days. */
 export async function fetchLeaderboard(direction: SignalDirection, limit = 40): Promise<LeaderboardEntry[]> {
-  const buying = direction === "buying";
-  let query = supabase
-    .from("sentiment_scores")
-    .select("*, company:companies(id, ticker, company_name, cik)")
-    .neq("signal_label", "No signal");
-  query = buying ? query.gt("signal_score", 50) : query.lt("signal_score", 50);
-  const { data, error, status } = await query
-    .order("signal_score", { ascending: !buying })
-    .order(buying ? "signal_buy_value" : "signal_sell_value", { ascending: false })
-    .limit(limit);
+  const { data, error, status } = await supabase.rpc("get_insider_leaders", {
+    direction: direction === "buying" ? 1 : -1,
+    days: 90,
+    max_rows: limit,
+  });
   if (error) throw toApiError(error, status);
-  return (data ?? []).map((row) => ({ ...row, company: one(row.company) }));
+  return (data ?? []).map((r) => ({ ...r, buy_value: Number(r.buy_value), sell_value: Number(r.sell_value) }));
 }
 
 export async function fetchWatchlist(): Promise<WatchlistItem[]> {
   const { data, error, status } = await supabase
     .from("watchlists")
     .select(
-      "id, created_at, company:companies(id, ticker, company_name, cik, sentiment:sentiment_scores(signal_score, signal_label, signal_buyers, signal_sellers, signal_buy_value, signal_sell_value, sentiment_index))",
+      "id, created_at, company:companies(id, ticker, company_name, cik, logo_url, in_universe)",
     )
     .order("created_at", { ascending: false });
   if (error) throw toApiError(error, status);
@@ -256,7 +244,7 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
     return {
       id: row.id,
       created_at: row.created_at,
-      company: company ? { ...company, sentiment: one(company.sentiment) } : null,
+      company,
     };
   });
 }
@@ -282,13 +270,15 @@ export async function searchCompanies(rawTerm: string): Promise<CompanySummary[]
   if (!term) return [];
   const { data, error, status } = await supabase
     .from("companies")
-    .select("id, ticker, company_name, cik")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
     .or(`ticker.ilike.${term}%,company_name.ilike.%${term}%`)
     .order("ticker")
     .limit(25);
   if (error) throw toApiError(error, status);
   const upper = term.toUpperCase();
-  const rank = (c: CompanySummary) => (c.ticker === upper ? 0 : c.ticker.startsWith(upper) ? 1 : 2);
+  // Exact ticker first, then index companies, then the rest.
+  const rank = (c: CompanySummary) =>
+    (c.ticker === upper ? 0 : c.ticker.startsWith(upper) ? 1 : 2) * 2 + (c.in_universe ? 0 : 1);
   return [...(data ?? [])].sort((a, b) => rank(a) - rank(b) || a.ticker.localeCompare(b.ticker));
 }
 
@@ -352,8 +342,8 @@ export async function updateProfile(
 }
 
 export interface WatchlistExtras {
-  /** Latest published Report Score per company. */
-  reports: Record<string, { reportId: string; score: number | null; label: string | null }>;
+  /** Latest published filing report per company. */
+  reports: Record<string, { reportId: string; createdAt: string }>;
   /** Next earnings date per company (YYYY-MM-DD) and its session. */
   earnings: Record<string, { date: string; hour: string | null }>;
 }
@@ -381,7 +371,7 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   if (earnings.error) throw toApiError(earnings.error, earnings.status);
   for (const r of reports.data ?? []) {
     if (!extras.reports[r.company_id]) {
-      extras.reports[r.company_id] = { reportId: r.id, score: r.report_score, label: r.score_label };
+      extras.reports[r.company_id] = { reportId: r.id, createdAt: r.created_at };
     }
   }
   for (const e of earnings.data ?? []) {
@@ -392,16 +382,16 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   return extras;
 }
 
-/** "Report 72 · Earnings Nov 4, after close" for a watchlist row. */
-export function watchlistMeta(companyId: string | undefined, extras: WatchlistExtras | undefined): string | undefined {
-  if (!companyId || !extras) return undefined;
-  const report = extras.reports[companyId];
-  const earnings = extras.earnings[companyId];
-  const parts = [
-    report?.score !== null && report?.score !== undefined ? `Report ${report.score}` : null,
-    earnings
-      ? `Earnings ${formatShortDay(earnings.date)}${earnings.hour && HOUR_LABEL[earnings.hour] ? `, ${HOUR_LABEL[earnings.hour].toLowerCase()}` : ""}`
-      : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(" \u00b7 ") : undefined;
+/** True when the company's next earnings fall within `days` days of `today`. */
+export function earningsSoon(extras: WatchlistExtras | undefined, companyId: string, today: string, days = 7): boolean {
+  const e = extras?.earnings[companyId];
+  if (!e) return false;
+  const limit = new Date(`${today}T12:00:00Z`).getTime() + days * 86_400_000;
+  return new Date(`${e.date}T12:00:00Z`).getTime() <= limit;
+}
+
+/** True when a filing report arrived in the last `days` days. */
+export function newFiling(extras: WatchlistExtras | undefined, companyId: string, now = Date.now(), days = 7): boolean {
+  const r = extras?.reports[companyId];
+  return !!r && now - Date.parse(r.createdAt) <= days * 86_400_000;
 }

@@ -7,7 +7,7 @@ import { SignalsScreen } from "./SignalsScreen";
 
 type InsidersView = "feed" | "leaders";
 
-/** Form 4 insider trades: the live feed, or companies ranked by the Insider Signal. */
+/** Form 4 insider trades: the live feed, or companies ranked by the dollars insiders bought or sold. */
 export function InsidersScreen() {
   const [view, setView] = useState<InsidersView>("feed");
   const segment = (
