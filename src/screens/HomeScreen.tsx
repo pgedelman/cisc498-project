@@ -24,7 +24,7 @@ import { colors, fonts, gutter, radius, spacing } from "../theme";
 const HOME_ROWS = 3;
 
 const MARKETS = [
-  { symbol: "SPY", name: "S&P 500" },
+  { symbol: "SPY", name: "S&P" },
   { symbol: "QQQ", name: "Nasdaq" },
   { symbol: "DIA", name: "Dow" },
 ] as const;
