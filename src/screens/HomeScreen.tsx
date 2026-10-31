@@ -25,7 +25,7 @@ const HOME_ROWS = 3;
 
 const MARKETS = [
   { symbol: "SPY", name: "S&P 500" },
-  { symbol: "QQQ", name: "Nasdaq 100" },
+  { symbol: "QQQ", name: "Nasdaq" },
   { symbol: "DIA", name: "Dow" },
 ] as const;
 
@@ -45,8 +45,8 @@ function MarketTile({ symbol, name, closes }: { symbol: string; name: string; cl
   return (
     <View style={styles.tile} accessibilityLabel={`${name} ${formatPrice(price)}${change !== null ? `, ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}`}>
       <View style={styles.tileHead}>
-        <AppText variant="micro" color={colors.textSecondary} numberOfLines={1}>{name}</AppText>
-        {closes.length >= 2 ? <Sparkline values={closes} width={40} height={16} color={color} /> : null}
+        <AppText variant="micro" color={colors.textSecondary} numberOfLines={1} style={styles.flex}>{name}</AppText>
+        {closes.length >= 2 ? <Sparkline values={closes} width={34} height={14} color={color} /> : null}
       </View>
       <AppText variant="bodyStrong" tabular numberOfLines={1}>{formatPrice(price)}</AppText>
       <AppText variant="micro" tabular color={color}>
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter, paddingBottom: spacing.md, gap: spacing.md },
   section: { paddingTop: spacing.xl },
   markets: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm },
-  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.md, gap: 2 },
+  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: spacing.md, gap: 2 },
   tileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
   reportingRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter },
   reporting: {
