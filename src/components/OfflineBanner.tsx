@@ -71,5 +71,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: radius.pill,
   },
-  text: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
+  text: { ...fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
 });

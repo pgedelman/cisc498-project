@@ -15,11 +15,11 @@ import { TickerAvatar } from "./ui";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-/** A small icon + text chip ("2 new risks", "Revenue +25%"). */
+/** A quiet icon + text fact ("2 new risks", "Revenue +25%"): colour on the text, no tinted box. */
 export function Chip({ icon, text, color }: { icon: IconName; text: string; color: string }) {
   return (
-    <View style={[styles.chip, { backgroundColor: `${color}1F` }]}>
-      <Ionicons name={icon} size={12} color={color} />
+    <View style={styles.chip}>
+      <Ionicons name={icon} size={13} color={color} />
       <AppText variant="micro" color={color} style={styles.chipText}>
         {text}
       </AppText>
@@ -95,7 +95,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
 
 const SEVERITY_COLOR = { high: colors.sell, medium: colors.warning, low: colors.textMuted } as const;
 
-/** One risk or positive as a card: coloured edge, badges, title, why it matters and the verbatim quote. */
+/** One risk or positive as a card: badges, title, why it matters and the verbatim quote. */
 export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpenFiling?: () => void }) {
   const change = CHANGE_LABEL[item.change];
   const positive = item.kind === "positive";
@@ -141,7 +141,7 @@ export interface FinancialBar {
   netIncome: number | null;
 }
 
-/** Revenue (grey) and net income (mint / orange-red) per period, as simple bars. */
+/** Revenue (grey) and net income (green / red) per period, as simple bars. */
 export function FinancialBars({ bars, height = 120 }: { bars: FinancialBar[]; height?: number }) {
   const max = Math.max(1, ...bars.flatMap((b) => [Math.abs(b.revenue ?? 0), Math.abs(b.netIncome ?? 0)]));
   return (
@@ -188,23 +188,25 @@ export function FinancialBars({ bars, height = 120 }: { bars: FinancialBar[]; he
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { backgroundColor: colors.surface },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
-  chipText: { fontFamily: fonts.semibold },
-  formTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: colors.surfaceRaised },
+  chip: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 20 },
+  chipText: { ...fonts.semibold, fontSize: 12.5 },
+  formTag: { borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 1, borderColor: colors.borderStrong },
   feedRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 14 },
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6 },
   item: {
     marginHorizontal: gutter,
     marginVertical: spacing.sm,
     padding: spacing.lg,
     gap: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  badges: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
-  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.background, borderRadius: radius.sm, padding: spacing.md },
+  badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 6, flexWrap: "wrap" },
+  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surfaceRaised, borderRadius: radius.sm, padding: spacing.md },
   quoteText: { fontStyle: "italic", lineHeight: 19 },
   quoteFooter: { marginTop: 4 },
   bars: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },

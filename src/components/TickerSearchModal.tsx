@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
   },
-  input: { flex: 1, minHeight: 48, color: colors.text, fontFamily: fonts.medium, fontSize: 16, outlineWidth: 0 },
+  input: { flex: 1, minHeight: 48, color: colors.text, ...fonts.medium, fontSize: 16, outlineWidth: 0 },
   message: { paddingHorizontal: 2 },
   list: { paddingBottom: spacing.xl },
   row: {

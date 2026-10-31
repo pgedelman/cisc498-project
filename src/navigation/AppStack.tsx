@@ -17,7 +17,7 @@ export function AppStack() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+        headerTitleStyle: { ...fonts.semibold, fontSize: 16, color: colors.text },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}

@@ -172,7 +172,7 @@ export function SettingsScreen() {
               value={alertsEnabled}
               onValueChange={(v) => toggleAlerts.mutate({ whale_alerts_enabled: v })}
               disabled={!profile.data || toggleAlerts.isPending}
-              trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+              trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
               thumbColor="#FFFFFF"
               ios_backgroundColor={colors.surfaceRaised}
               {...WEB_SWITCH}
@@ -188,7 +188,7 @@ export function SettingsScreen() {
               value={reportAlertsEnabled}
               onValueChange={(v) => toggleAlerts.mutate({ report_alerts_enabled: v })}
               disabled={!profile.data || toggleAlerts.isPending}
-              trackColor={{ true: colors.primary, false: colors.surfaceRaised }}
+              trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
               thumbColor="#FFFFFF"
               ios_backgroundColor={colors.surfaceRaised}
               {...WEB_SWITCH}

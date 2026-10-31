@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { ComponentProps } from "react";
 import { StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EarningsScreen } from "../screens/EarningsScreen";
 import { FilingsScreen } from "../screens/FilingsScreen";
 import { HomeScreen } from "../screens/HomeScreen";
@@ -24,9 +23,6 @@ const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
 
 /** Five tabs on true black: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
 export function MainTabs() {
-  const insets = useSafeAreaInsets();
-  // Without a home indicator (web, older phones) give the bar room so labels never clip.
-  const flatBar = insets.bottom === 0;
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -36,7 +32,6 @@ export function MainTabs() {
           backgroundColor: colors.background,
           borderTopColor: colors.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          ...(flatBar ? { height: 64, paddingBottom: 8, paddingTop: 6 } : null),
         },
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textFaint,
@@ -56,5 +51,5 @@ export function MainTabs() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
+  label: { ...fonts.medium, fontSize: 11, lineHeight: 14, height: 15, overflow: "visible" },
 });

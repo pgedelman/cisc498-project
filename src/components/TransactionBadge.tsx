@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.pill,
   },
-  text: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.3, textTransform: "uppercase" },
+  text: { ...fonts.semibold, fontSize: 12, letterSpacing: 0.3, textTransform: "uppercase" },
 });

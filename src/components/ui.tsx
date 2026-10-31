@@ -7,7 +7,8 @@ import { type ReactNode, useState } from "react";
 import { Image, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing, tileRadius } from "../theme";
+import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "./AppText";
 
 /** Large left-aligned title at the top of a tab (scrolls with the content). */
@@ -43,12 +44,18 @@ export function SectionHeader({
         {title}
       </AppText>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
+        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" style={styles.actionRow}>
           <AppText style={styles.action}>{actionLabel}</AppText>
+          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
         </Pressable>
       ) : null}
     </View>
   );
+}
+
+/** A raised panel: surface, faint border, 20pt corners. For featured things, not list rows. */
+export function Card({ children, style, padded = true }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; padded?: boolean }) {
+  return <View style={[styles.card, padded && styles.cardPadded, style]}>{children}</View>;
 }
 
 export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyle }) {
@@ -56,7 +63,7 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
 }
 
 /** Muted brand-like colours for companies without a logo, picked by ticker so they stay stable. */
-const MONOGRAM_COLORS = ["#3A4A7A", "#5B3A7A", "#7A3A55", "#7A5A3A", "#3A6A5A", "#2F5F7A", "#6A6A2F", "#7A3A3A"];
+const MONOGRAM_COLORS = ["#2E3A5C", "#43305C", "#5C3044", "#5C4530", "#2F4F45", "#2A4858", "#4D4D2A", "#5C3333"];
 
 export function monogramColor(ticker: string | null | undefined): string {
   let h = 0;
@@ -83,7 +90,7 @@ export function TickerAvatar({
   if (logoUrl && !failed) {
     return (
       <View
-        style={[styles.avatar, styles.logoBox, { width: size, height: size, borderRadius: size / 2 }]}
+        style={[styles.avatar, styles.logoBox, { width: size, height: size, borderRadius: tileRadius(size) }]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -99,7 +106,7 @@ export function TickerAvatar({
   const tint = monogramColor(ticker);
   return (
     <View
-      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: tint }]}
+      style={[styles.avatar, { width: size, height: size, borderRadius: tileRadius(size), backgroundColor: tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -114,7 +121,7 @@ const pillFill: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: colors.neutralFill, fg: colors.text },
 };
 
-/** Robinhood-style solid value button: mint for buying, orange-red for selling. */
+/** Solid value pill: green for buying, red for selling. Used sparingly (Watchlist, market tiles). */
 export function ValuePill({ text, tone, minWidth = 72 }: { text: string; tone: Tone; minWidth?: number }) {
   const fill = pillFill[tone];
   return (
@@ -137,17 +144,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: gutter,
     marginBottom: spacing.sm,
   },
-  action: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  action: { ...fonts.semibold, fontSize: 15, color: colors.text, letterSpacing: -0.1 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  cardPadded: { padding: spacing.lg },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   avatar: {
     backgroundColor: colors.surfaceRaised,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#2A2A2F",
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
-  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden", borderColor: "#2A2A2F" },
-  avatarText: { fontFamily: fonts.semibold, color: colors.text, letterSpacing: -0.2 },
+  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden" },
+  avatarText: { ...fonts.semibold, color: colors.text, letterSpacing: -0.2 },
   pill: {
     height: 30,
     paddingHorizontal: 10,
@@ -155,14 +165,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pillText: { fontFamily: fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
-  changeText: { fontFamily: fonts.semibold },
-  amount: { fontFamily: fonts.bold, letterSpacing: -0.3, lineHeight: 21 },
+  pillText: { ...fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
+  changeText: { ...fonts.semibold },
+  amount: { ...fonts.bold, letterSpacing: -0.3, lineHeight: 21 },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 64 },
   skeletonText: { flex: 1, gap: 8 },
 });
 
-/** "+1.24%" on a mint or orange-red fill; a dash when unknown. */
+/** "+1.24%" on a green or red fill; a dash when unknown. */
 export function ChangePill({ change, minWidth = 72 }: { change: number | null | undefined; minWidth?: number }) {
   const known = change !== null && change !== undefined && Number.isFinite(change);
   const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
@@ -170,7 +180,7 @@ export function ChangePill({ change, minWidth = 72 }: { change: number | null | 
   return <ValuePill text={text} tone={tone} minWidth={minWidth} />;
 }
 
-/** "+12.4%" in mint / orange-red text. */
+/** "+12.4%" in green / red text. */
 export function ChangeText({ change, style }: { change: number | null | undefined; style?: object }) {
   if (change === null || change === undefined || !Number.isFinite(change)) return null;
   const up = change >= 0;
@@ -192,7 +202,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
     <View accessibilityLabel="Loading" accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.skeletonRow}>
-          <Skeleton width={40} height={40} radius={20} />
+          <Skeleton width={40} height={40} radius={tileRadius(40)} />
           <View style={styles.skeletonText}>
             <Skeleton width="45%" height={12} />
             <Skeleton width="70%" height={10} />
@@ -204,7 +214,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** A signed amount as coloured text ("+$3.0M" mint, "\u2212$450K" orange-red), for trade lists. */
+/** A signed amount as coloured text ("+$3.0M" green, "\u2212$450K" red), for trade lists. */
 export function AmountText({ text, tone, size = 16 }: { text: string; tone: Tone; size?: number }) {
   const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
   return (

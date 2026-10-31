@@ -10,7 +10,7 @@ export interface FormFieldProps extends TextInputProps {
   accessory?: ReactNode;
 }
 
-/** Filled input: quiet until focused (mint ring) or invalid (orange-red ring). */
+/** Filled input: quiet until focused (white ring) or invalid (red ring). */
 export const FormField = forwardRef<TextInput, FormFieldProps>(function FormField(
   { label, error, hint, accessory, style, onFocus, onBlur, ...inputProps },
   ref,
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: spacing.lg,
     color: colors.text,
-    fontFamily: fonts.regular,
+    ...fonts.regular,
     fontSize: 16,
     // Web: the row draws its own focus ring.
     outlineWidth: 0,

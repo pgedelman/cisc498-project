@@ -8,7 +8,8 @@ jest.mock("@react-native-community/netinfo", () => require("@react-native-commun
 jest.mock("./src/components/Charts", () => {
   const { View } = require("react-native");
   return {
-    trendColor: () => "#21CE99",
+    trendColor: () => "#30D158",
+    HeroBackdrop: () => require("react").createElement(View, { testID: "hero-backdrop" }),
     Sparkline: () => require("react").createElement(View, { testID: "sparkline" }),
     PriceChart: () => require("react").createElement(View, { testID: "price-chart" }),
   };

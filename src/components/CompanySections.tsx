@@ -65,7 +65,7 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
         ))}
         <View style={styles.linkRow}>
           <AppText style={styles.link}>Open report</AppText>
-          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </View>
       </Pressable>
     </View>
@@ -148,14 +148,14 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   padded: { paddingHorizontal: gutter },
   pressed: { opacity: 0.85 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   bullet: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
+  link: { ...fonts.semibold, fontSize: 15, color: colors.text, letterSpacing: -0.1 },
   earnings: { gap: spacing.lg },
-  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.lg },
+  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   right: { alignItems: "flex-end" },
   quarters: { flexDirection: "row", justifyContent: "space-between" },
   quarter: { flex: 1, alignItems: "center", gap: 4 },

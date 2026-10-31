@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
   },
-  deleteText: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
+  deleteText: { ...fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
   toast: {
     position: "absolute",
     left: gutter,
@@ -268,5 +268,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   toastError: { backgroundColor: colors.sellMuted },
-  undo: { fontFamily: fonts.semibold, color: colors.primary, fontSize: 15 },
+  undo: { ...fonts.semibold, color: colors.primary, fontSize: 15 },
 });

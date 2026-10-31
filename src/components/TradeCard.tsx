@@ -37,7 +37,7 @@ export function amountText(trade: InsiderTransaction, story: TradeStory): string
 
 /**
  * One insider trade as a list row: logo, ticker and what happened, the amount
- * in mint or orange-red on the right with the time under it.
+ * in green or red on the right with the time under it.
  */
 function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress }: TradeCardProps) {
   const story = describeTrade(trade);

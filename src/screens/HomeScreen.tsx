@@ -19,7 +19,7 @@ import type { BigBuy } from "../lib/api";
 import { dayHeading, type EarningsEvent, HOUR_LABEL, localDay, pickReported, pickUpcoming } from "../lib/earnings";
 import { formatPrice } from "../lib/format";
 import { dayChange } from "../lib/prices";
-import { colors, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing } from "../theme";
 
 const HOME_ROWS = 3;
 
@@ -72,8 +72,9 @@ function ReportingCard({ event, today, onPress }: { event: EarningsEvent; today:
       <AppText variant="micro" numberOfLines={1} color={colors.textSecondary}>{day}</AppText>
       {hour ? <AppText variant="micro" numberOfLines={1}>{hour}</AppText> : null}
       {event.insider_buys_30d > 0 ? (
-        <View style={styles.insiderBadge}>
-          <Ionicons name="person" size={9} color={colors.onPrimary} />
+        <View style={styles.insiderRow}>
+          <View style={styles.insiderDot} />
+          <AppText style={styles.insiderText} numberOfLines={1}>Insiders bought</AppText>
         </View>
       ) : null}
     </Pressable>
@@ -145,7 +146,7 @@ export function HomeScreen() {
         />
         {upcoming.isPending ? (
           <View style={styles.reportingRow}>
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={96} height={124} radius={radius.md} />)}
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={104} height={132} radius={radius.lg} />)}
           </View>
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
@@ -210,27 +211,22 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter, paddingBottom: spacing.md, gap: spacing.md },
   section: { paddingTop: spacing.xl },
   markets: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm },
-  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, gap: 2 },
+  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.md, gap: 2 },
   tileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
   reportingRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter },
   reporting: {
-    width: 96,
+    width: 104,
     alignItems: "center",
     gap: 2,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
-    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  insiderBadge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.buy,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  insiderRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
+  insiderText: { ...fonts.semibold, fontSize: 10.5, color: colors.buy },
 });

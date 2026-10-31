@@ -94,7 +94,7 @@ export function EarningsScreen() {
                   accessibilityState={{ selected }}
                   accessibilityLabel={`${dayHeading(s.day, today, tomorrow, yesterday)}: ${s.data.length} companies`}
                 >
-                  <AppText style={[styles.dayName, selected && styles.onPrimary]}>{s.day === today ? "Today" : w.short}</AppText>
+                  <AppText style={[styles.dayName, selected && styles.dayNameOn]}>{s.day === today ? "Today" : w.short}</AppText>
                   <AppText style={[styles.dayNumber, selected && styles.onPrimary]}>{w.date}</AppText>
                   <View style={styles.logos}>
                     {s.data.slice(0, 3).map((e, i) => (
@@ -103,7 +103,7 @@ export function EarningsScreen() {
                       </View>
                     ))}
                   </View>
-                  <AppText style={[styles.dayCount, selected && styles.onPrimary]}>{s.data.length}</AppText>
+                  <AppText style={[styles.dayCount, selected && styles.dayNameOn]}>{s.data.length}</AppText>
                 </Pressable>
               );
             })}
@@ -153,13 +153,16 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: "center",
     gap: 4,
   },
-  dayCardOn: { backgroundColor: colors.primary },
-  dayName: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted },
-  dayNumber: { fontFamily: fonts.bold, fontSize: 20, color: colors.text },
-  dayCount: { fontFamily: fonts.semibold, fontSize: 11, color: colors.textMuted },
+  dayCardOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
+  dayNameOn: { color: "rgba(12,13,16,0.6)" },
+  dayNumber: { ...fonts.bold, fontSize: 20, color: colors.text },
+  dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
   logos: { flexDirection: "row", height: 22, alignItems: "center" },
   logoWrap: { borderRadius: 11, borderWidth: 1, borderColor: colors.surface },
@@ -185,7 +188,9 @@ const styles = StyleSheet.create({
     minHeight: 34,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  chipOn: { backgroundColor: colors.primary },
-  chipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { ...fonts.semibold, fontSize: 13, color: colors.text },
 });

@@ -49,8 +49,8 @@ export const EarningsRow = memo(function EarningsRow({
           ) : null}
           {insiders ? (
             <View style={styles.insiderBadge}>
-              <Ionicons name="person" size={9} color={colors.onPrimary} />
-              <AppText style={styles.insiderText}>{event.insider_buys_30d}</AppText>
+              <View style={styles.insiderDot} />
+              <AppText style={styles.insiderText}>{event.insider_buys_30d} insider{event.insider_buys_30d === 1 ? "" : "s"}</AppText>
             </View>
           ) : null}
         </>
@@ -87,15 +87,8 @@ export const EarningsRow = memo(function EarningsRow({
 
 const styles = StyleSheet.create({
   tag: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
-  tagText: { fontFamily: fonts.semibold },
-  insiderBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    backgroundColor: colors.buy,
-    borderRadius: radius.pill,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  insiderText: { fontFamily: fonts.bold, fontSize: 10, color: colors.onPrimary },
+  tagText: { ...fonts.semibold },
+  insiderBadge: { flexDirection: "row", alignItems: "center", gap: 4 },
+  insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
+  insiderText: { ...fonts.semibold, fontSize: 11, color: colors.buy },
 });

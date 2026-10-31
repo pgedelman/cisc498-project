@@ -25,5 +25,5 @@ export function StatusPill({ label, tone }: { label: string; tone: PillTone }) {
 const styles = StyleSheet.create({
   wrap: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  text: { fontFamily: fonts.medium, fontSize: 13 },
+  text: { ...fonts.medium, fontSize: 13 },
 });

@@ -30,15 +30,15 @@ export function AppText({ variant = "body", color, tabular, style, ...rest }: Ap
 }
 
 const styles = StyleSheet.create({
-  hero: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -1.2 },
-  display: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 36, color: colors.text, letterSpacing: -0.8 },
-  title: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, color: colors.text, letterSpacing: -0.75 },
-  heading: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: colors.text, letterSpacing: -0.3 },
-  subheading: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
-  bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  micro: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+  hero: { ...fonts.bold, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -1.2 },
+  display: { ...fonts.bold, fontSize: 32, lineHeight: 36, color: colors.text, letterSpacing: -0.8 },
+  title: { ...fonts.bold, fontSize: 30, lineHeight: 34, color: colors.text, letterSpacing: -0.75 },
+  heading: { ...fonts.semibold, fontSize: 20, lineHeight: 25, color: colors.text, letterSpacing: -0.3 },
+  subheading: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
+  body: { ...fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
+  bodyStrong: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
+  caption: { ...fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  label: { ...fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  micro: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   tabular: { fontVariant: ["tabular-nums"] },
 });

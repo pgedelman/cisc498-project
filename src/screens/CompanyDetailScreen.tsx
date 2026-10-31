@@ -4,13 +4,13 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
-import { PriceChart } from "../components/Charts";
+import { HeroBackdrop, PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ErrorState, LoadingView } from "../components/StateViews";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
+import { Divider, monogramColor, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -111,12 +111,13 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         />
       }
     >
+      <HeroBackdrop color={monogramColor(detail.ticker)} />
       <View style={styles.hero}>
         <View style={styles.identity}>
-          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={44} />
+          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={56} />
           <View style={styles.flex}>
-            <AppText variant="bodyStrong" numberOfLines={1}>{detail.company_name}</AppText>
-            <AppText variant="caption" numberOfLines={1}>
+            <AppText variant="heading" numberOfLines={1}>{detail.company_name}</AppText>
+            <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
               {[detail.ticker, detail.industry, detail.market_cap ? formatCompactCurrency(detail.market_cap) : null].filter(Boolean).join(" · ")}
             </AppText>
           </View>
@@ -152,11 +153,11 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
               <Pressable
                 key={r}
                 onPress={() => setRange(r)}
-                style={[styles.range, r === range && { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}
+                style={[styles.range, r === range && styles.rangeOn]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: r === range }}
               >
-                <AppText style={[styles.rangeText, r === range && { color: up ? colors.buy : colors.sell }]}>{r}</AppText>
+                <AppText style={[styles.rangeText, r === range && styles.rangeTextOn]}>{r}</AppText>
               </Pressable>
             ))}
           </View>
@@ -260,14 +261,16 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
-  hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 2 },
+  hero: { paddingHorizontal: gutter, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: 2 },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   price: { marginTop: spacing.lg },
   scrubTrades: { marginTop: 4 },
   chartPlaceholder: { height: 200 },
   ranges: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter, marginTop: spacing.md },
   range: { minWidth: 52, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  rangeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },
+  rangeOn: { backgroundColor: colors.primary },
+  rangeText: { ...fonts.semibold, fontSize: 13, color: colors.textMuted },
+  rangeTextOn: { color: colors.onPrimary },
   markerLegend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.md },
   dot: { width: 8, height: 8, borderRadius: 4 },
   divider: { marginTop: spacing.lg },

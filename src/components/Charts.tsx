@@ -1,16 +1,31 @@
 /**
  * Price charts drawn with Skia: a small sparkline for list rows and cards, and
  * the large company chart with a finger-scrub crosshair and dots where
- * insiders bought (mint) or sold (orange-red).
+ * insiders bought (green) or sold (red).
  */
 
-import { Canvas, Circle, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
+import { Canvas, Circle, Line, LinearGradient, Path, Rect, Skia, vec } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
 import { useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import { colors } from "../theme";
 
-/** Mint when the line ends higher than it started, orange-red when lower. */
+/**
+ * A soft wash of one colour fading into the page, behind a screen's top. The
+ * company page uses the ticker's monogram colour so every company gets its own
+ * tint without analysing the logo.
+ */
+export function HeroBackdrop({ color, height = 280 }: { color: string; height?: number }) {
+  return (
+    <Canvas style={{ position: "absolute", top: 0, left: 0, right: 0, height }} pointerEvents="none">
+      <Rect x={0} y={0} width={4000} height={height}>
+        <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${color}66`, `${color}00`]} />
+      </Rect>
+    </Canvas>
+  );
+}
+
+/** Green when the line ends higher than it started, red when lower. */
 export function trendColor(values: number[]): string {
   if (values.length < 2) return colors.textMuted;
   return values[values.length - 1] >= values[0] ? colors.buy : colors.sell;

@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingTop: spacing.md },
   heroMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: gutter, paddingTop: spacing.lg },
-  summary: { marginHorizontal: gutter, marginTop: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.md },
+  summary: { marginHorizontal: gutter, marginTop: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
   section: { paddingTop: spacing.xl },
   tabs: { paddingHorizontal: gutter, paddingTop: spacing.xl },
   items: { paddingVertical: spacing.sm },
@@ -243,6 +243,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  edgarText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  edgarText: { flex: 1, ...fonts.semibold, fontSize: 14, color: colors.text },
   aiNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

@@ -21,7 +21,7 @@ export interface ButtonProps {
 const palette: Record<Variant, { bg: string; fg: string }> = {
   primary: { bg: colors.primary, fg: colors.onPrimary },
   secondary: { bg: colors.surfaceRaised, fg: colors.text },
-  ghost: { bg: "transparent", fg: colors.primary },
+  ghost: { bg: "transparent", fg: colors.text },
   danger: { bg: colors.surfaceRaised, fg: colors.sell },
 };
 
@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   },
   ghost: { minHeight: 44 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  title: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.1 },
+  title: { ...fonts.semibold, fontSize: 16, letterSpacing: -0.1 },
 });
