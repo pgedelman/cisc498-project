@@ -85,12 +85,14 @@ function WatchlistRow({
             {filing ? <Ionicons name="document-text" size={13} color={colors.primary} accessibilityLabel="New filing" /> : null}
           </>
         }
-        right={
+        right={last !== null ? (
           <>
-            <AppText variant="bodyStrong" tabular>{last !== null ? formatPrice(last) : "\u2014"}</AppText>
+            <AppText variant="bodyStrong" tabular>{formatPrice(last)}</AppText>
             <ChangePill change={dayChange(closes)} minWidth={70} />
           </>
-        }
+        ) : (
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+        )}
         onPress={onOpen}
         onLongPress={() => confirmRemoval(company?.ticker ?? "this stock", onRemove)}
         accessibilityHint="Swipe left or long-press to remove"
@@ -227,7 +229,7 @@ export function WatchlistScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 42 + spacing.md} />;
+  return <Divider inset={gutter + 40 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({

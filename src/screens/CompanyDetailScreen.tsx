@@ -122,14 +122,16 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
         {shownPrice !== null ? (
-          <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
-        ) : (
+          <>
+            <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
+            <AppText variant="bodyStrong" tabular color={change === null ? colors.textMuted : up ? colors.buy : colors.sell}>
+              {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%  ` : ""}
+              <AppText variant="caption">{changeLabel}</AppText>
+            </AppText>
+          </>
+        ) : history.isPending || price.status === "loading" ? (
           <Skeleton width={160} height={44} style={styles.price} />
-        )}
-        <AppText variant="bodyStrong" tabular color={change === null ? colors.textMuted : up ? colors.buy : colors.sell}>
-          {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%  ` : ""}
-          <AppText variant="caption">{changeLabel}</AppText>
-        </AppText>
+        ) : null}
         {scrubTrades.length ? (
           <View style={styles.scrubTrades}>
             {scrubTrades.slice(0, 2).map((t) => (
@@ -143,37 +145,33 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       </View>
 
       {closes.length >= 2 ? (
-        <PriceChart values={closes} markers={markers} onScrub={setScrub} />
+        <>
+          <PriceChart values={closes} markers={markers} onScrub={setScrub} />
+          <View style={styles.ranges}>
+            {RANGES.map((r) => (
+              <Pressable
+                key={r}
+                onPress={() => setRange(r)}
+                style={[styles.range, r === range && { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: r === range }}
+              >
+                <AppText style={[styles.rangeText, r === range && { color: up ? colors.buy : colors.sell }]}>{r}</AppText>
+              </Pressable>
+            ))}
+          </View>
+          {markers.length ? (
+            <View style={styles.markerLegend}>
+              <View style={[styles.dot, { backgroundColor: colors.buy }]} />
+              <AppText variant="micro">Insider bought</AppText>
+              <View style={[styles.dot, { backgroundColor: colors.sell }]} />
+              <AppText variant="micro">Insider sold</AppText>
+              <AppText variant="micro" color={colors.textMuted}>{"  \u00b7  drag to read"}</AppText>
+            </View>
+          ) : null}
+        </>
       ) : history.isPending ? (
-        <View style={styles.chartPlaceholder}><Skeleton width="100%" height={220} radius={0} /></View>
-      ) : (
-        <View style={styles.chartPlaceholder}>
-          <Ionicons name="analytics-outline" size={28} color={colors.textFaint} />
-          <AppText variant="caption">Price history is not loaded yet.</AppText>
-        </View>
-      )}
-
-      <View style={styles.ranges}>
-        {RANGES.map((r) => (
-          <Pressable
-            key={r}
-            onPress={() => setRange(r)}
-            style={[styles.range, r === range && { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: r === range }}
-          >
-            <AppText style={[styles.rangeText, r === range && { color: up ? colors.buy : colors.sell }]}>{r}</AppText>
-          </Pressable>
-        ))}
-      </View>
-      {markers.length ? (
-        <View style={styles.markerLegend}>
-          <View style={[styles.dot, { backgroundColor: colors.buy }]} />
-          <AppText variant="micro">Insider bought</AppText>
-          <View style={[styles.dot, { backgroundColor: colors.sell }]} />
-          <AppText variant="micro">Insider sold</AppText>
-          <AppText variant="micro" color={colors.textFaint}>{"  ·  drag the chart"}</AppText>
-        </View>
+        <View style={styles.chartPlaceholder}><Skeleton width="100%" height={200} radius={0} /></View>
       ) : null}
 
       <Divider style={styles.divider} />
@@ -263,10 +261,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 2 },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.md },
-  price: { marginTop: 2 },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  price: { marginTop: spacing.lg },
   scrubTrades: { marginTop: 4 },
-  chartPlaceholder: { height: 220, alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  chartPlaceholder: { height: 200 },
   ranges: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter, marginTop: spacing.md },
   range: { minWidth: 52, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   rangeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },

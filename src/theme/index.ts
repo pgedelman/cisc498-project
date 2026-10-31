@@ -8,12 +8,15 @@ import { DarkTheme, type Theme } from "@react-navigation/native";
  */
 export const colors = {
   background: "#000000",
-  surface: "#0E0E10",
-  surfaceRaised: "#1A1A1D",
-  border: "#1F1F23",
+  surface: "#111113",
+  surfaceRaised: "#1C1C1F",
+  border: "#232327",
   text: "#FFFFFF",
+  /** Second lines under a title (names, descriptions). */
+  textSecondary: "#A1A1A8",
   textMuted: "#8E8E93",
-  textFaint: "#5C5C62",
+  /** Under 4.5:1 on black: dividers, icons at rest and disabled states only, never running text. */
+  textFaint: "#6B6B72",
   primary: "#21CE99",
   primaryMuted: "rgba(33,206,153,0.14)",
   /** Text / icons drawn on top of a primary, buy or sell fill. */
@@ -40,7 +43,7 @@ export const fonts = {
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
 
 /** Horizontal padding of every screen. */
 export const gutter = 20;

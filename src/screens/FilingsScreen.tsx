@@ -44,18 +44,23 @@ export function FilingsScreen() {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Filings" right={<HeaderActions />} />
+          <ScreenHeader
+            title="Filings"
+            right={
+              <View style={styles.headerRight}>
+                <InfoButton
+                  title="10-K and 10-Q reports"
+                  lines={[
+                    "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
+                    "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
+                  ]}
+                />
+                <HeaderActions />
+              </View>
+            }
+          />
           <View style={styles.controls}>
-            <View style={styles.flex}>
-              <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
-            </View>
-            <InfoButton
-              title="10-K and 10-Q reports"
-              lines={[
-                "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
-                "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
-              ]}
-            />
+            <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
           </View>
           <Divider />
         </View>
@@ -78,12 +83,12 @@ export function FilingsScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 42 + spacing.md} />;
+  return <Divider inset={gutter + 40 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  flex: { flex: 1 },
-  controls: { flexDirection: "row", alignItems: "center", paddingRight: gutter, marginBottom: spacing.sm },
+  headerRight: { flexDirection: "row", alignItems: "center" },
+  controls: { marginBottom: spacing.sm },
 });

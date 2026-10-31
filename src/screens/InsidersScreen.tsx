@@ -26,5 +26,5 @@ export function InsidersScreen() {
 }
 
 const styles = StyleSheet.create({
-  segment: { paddingHorizontal: gutter, marginBottom: spacing.lg },
+  segment: { paddingLeft: gutter, marginBottom: spacing.md },
 });

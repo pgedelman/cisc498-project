@@ -140,7 +140,7 @@ export function EarningsScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 42 + spacing.md} />;
+  return <Divider inset={gutter + 40 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({

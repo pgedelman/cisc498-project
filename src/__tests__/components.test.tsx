@@ -35,8 +35,9 @@ describe("TradeCard", () => {
     await render(<TradeCard trade={trade} company={acme} now={NOW} relatedFilers={1} />);
     expect(screen.getByText(/^ACME/)).toBeTruthy();
     expect(screen.getByText("Bought · Doe Jane · CEO")).toBeTruthy();
-    expect(screen.getByText("3h ago · +25% stake · +1 related filer")).toBeTruthy();
+    expect(screen.getByText("+25% stake · +1 related filer")).toBeTruthy();
     expect(screen.getByText("+$1.3M")).toBeTruthy();
+    expect(screen.getByText("3h ago")).toBeTruthy();
     expect(screen.getByLabelText(/Open-market buy/)).toBeTruthy();
   });
 
@@ -70,7 +71,8 @@ describe("TradeCard", () => {
     await render(<TradeCard trade={trade} now={NOW} />);
     expect(screen.getByText(/^Doe Jane/)).toBeTruthy();
     expect(screen.getByText("Bought · Sep 26, 2026")).toBeTruthy();
-    expect(screen.getByText("10,000 sh @ $125.00 · +25% stake · filed 3h ago")).toBeTruthy();
+    expect(screen.getByText("10,000 sh @ $125.00 · +25% stake")).toBeTruthy();
+    expect(screen.getByText("filed 3h ago")).toBeTruthy();
   });
 });
 

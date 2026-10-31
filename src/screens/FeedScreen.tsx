@@ -11,7 +11,6 @@ import { TradeCard } from "../components/TradeCard";
 import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
-import { useSparklines } from "../hooks/usePrices";
 import type { FeedFilter, FeedItem } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { colors, gutter, spacing } from "../theme";
@@ -53,7 +52,6 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const feed = useInsiderFeed(filter);
   const { status, freshIds } = useRealtimeFeed();
   const now = useNow();
-  const sparks = useSparklines(feed.items.slice(0, 120).map((i) => i.company_id));
 
   const openCompany = useCallback(
     (item: FeedItem) => {
@@ -70,11 +68,10 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
         now={now}
         highlighted={freshIds.has(item.id)}
         relatedFilers={item.relatedFilers}
-        spark={sparks.data?.[item.company_id]?.closes}
         onPress={() => openCompany(item)}
       />
     ),
-    [now, freshIds, openCompany, sparks.data],
+    [now, freshIds, openCompany],
   );
 
   const loadMore = () => {
@@ -93,28 +90,14 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <View>
-          <ScreenHeader
-            title="Insiders"
-            right={
-              <View style={styles.headerRight}>
-                <StatusPill label={live.label} tone={live.tone} />
-                <HeaderActions />
-              </View>
-            }
-          />
-          {segment}
-          <View style={styles.filterRow}>
-            <View style={styles.flex}>
-              <SegmentedControl
-                variant="tabs"
-                scrollable
-                inset={gutter}
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-              />
-            </View>
+          <ScreenHeader title="Insiders" right={<HeaderActions />} />
+          <View style={styles.segmentRow}>
+            <View style={styles.flex}>{segment}</View>
+            <StatusPill label={live.label} tone={live.tone} />
             <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
+          </View>
+          <View style={styles.filterRow}>
+            <SegmentedControl variant="tabs" scrollable inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
           </View>
           <Divider />
         </View>
@@ -154,15 +137,15 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 42 + spacing.md} />;
+  return <Divider inset={gutter + 40 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  segmentRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, gap: spacing.md },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   flex: { flex: 1 },
-  filterRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, marginBottom: spacing.sm },
+  filterRow: { marginBottom: spacing.sm },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
 });

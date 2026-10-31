@@ -9,14 +9,14 @@ export interface StockRowProps {
   ticker: string;
   name?: string;
   logoUrl?: string | null;
-  /** Second line, e.g. "Bought · Jane Doe · CEO". */
+  /** Second line; replaces the company name when given. */
   subtitle?: string;
   subtitleColor?: string;
-  /** Third line, small and faint (e.g. "2h ago"). */
+  /** Third line, only when it carries information. */
   meta?: string;
   /** Closes for the mini chart between the text and the right column. */
   spark?: number[];
-  /** Right column, e.g. a value or change pill. */
+  /** Right column: a value with a small caption under it. */
   right?: ReactNode;
   /** Small icons after the ticker (earnings this week, new filing). */
   badges?: ReactNode;
@@ -28,7 +28,7 @@ export interface StockRowProps {
   testID?: string;
 }
 
-/** The one list row of the app: logo, ticker and a line or two, an optional sparkline, a value on the right. */
+/** The app's one list row: logo, ticker over a secondary line, optional sparkline, a value on the right. */
 export const StockRow = memo(function StockRow({
   ticker,
   name,
@@ -46,6 +46,7 @@ export const StockRow = memo(function StockRow({
   accessibilityHint,
   testID,
 }: StockRowProps) {
+  const second = subtitle ?? name;
   return (
     <Pressable
       onPress={onPress}
@@ -58,7 +59,7 @@ export const StockRow = memo(function StockRow({
       accessibilityHint={accessibilityHint}
       testID={testID}
     >
-      <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={42} />
+      <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={40} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.ticker}>
@@ -66,22 +67,18 @@ export const StockRow = memo(function StockRow({
           </AppText>
           {badges}
         </View>
-        {subtitle ? (
-          <AppText variant="caption" numberOfLines={1} color={subtitleColor ?? colors.textMuted}>
-            {subtitle}
-          </AppText>
-        ) : name ? (
-          <AppText variant="caption" numberOfLines={1}>
-            {name}
+        {second ? (
+          <AppText variant="caption" numberOfLines={1} color={subtitleColor ?? colors.textSecondary}>
+            {second}
           </AppText>
         ) : null}
         {meta ? (
-          <AppText variant="micro" numberOfLines={1} color={colors.textFaint}>
+          <AppText variant="micro" numberOfLines={1}>
             {meta}
           </AppText>
         ) : null}
       </View>
-      {spark && spark.length >= 2 ? <Sparkline values={spark} width={64} height={30} /> : null}
+      {spark && spark.length >= 2 ? <Sparkline values={spark} width={60} height={28} /> : null}
       {right ? <View style={styles.right}>{right}</View> : null}
     </Pressable>
   );
@@ -94,12 +91,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: gutter,
     paddingVertical: 12,
-    minHeight: 68,
+    minHeight: 64,
   },
   highlighted: { backgroundColor: colors.primaryMuted },
   pressed: { backgroundColor: colors.surface },
-  body: { flex: 1, gap: 2, minWidth: 0 },
+  body: { flex: 1, gap: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   ticker: { flexShrink: 1 },
-  right: { alignItems: "flex-end", gap: 3 },
+  right: { alignItems: "flex-end", gap: 2 },
 });

@@ -68,12 +68,12 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
       accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
       testID={`report-row-${row.ticker}`}
     >
-      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={42} />
+      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={40} />
       <View style={styles.feedBody}>
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong">{row.ticker}</AppText>
           <FormTag form={row.form} />
-          <AppText variant="caption" numberOfLines={1} style={styles.flex}>
+          <AppText variant="caption" numberOfLines={1} style={styles.flex} color={colors.textSecondary}>
             {[row.fiscal_period, row.fiscal_year].filter(Boolean).join(" ")}
           </AppText>
           <AppText variant="micro">{formatShortDay(row.filed_at)}</AppText>
@@ -99,9 +99,8 @@ const SEVERITY_COLOR = { high: colors.sell, medium: colors.warning, low: colors.
 export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpenFiling?: () => void }) {
   const change = CHANGE_LABEL[item.change];
   const positive = item.kind === "positive";
-  const edge = positive ? colors.buy : item.change === "removed" ? colors.textFaint : item.severity ? SEVERITY_COLOR[item.severity] : colors.sell;
   return (
-    <View style={[styles.item, { borderLeftColor: edge }]}>
+    <View style={styles.item}>
       <View style={styles.badges}>
         {positive ? (
           <Chip icon="arrow-up-circle" text="Positive" color={colors.buy} />
@@ -203,7 +202,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderLeftWidth: 3,
   },
   badges: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
   quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.background, borderRadius: radius.sm, padding: spacing.md },

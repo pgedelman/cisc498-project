@@ -12,9 +12,8 @@ import {
 } from "../lib/format";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
 import { colors, gutter, spacing } from "../theme";
+import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
-import { Sparkline } from "./Charts";
-import { TickerAvatar, ValuePill } from "./ui";
 
 export interface TradeCardProps {
   trade: InsiderTransaction;
@@ -24,13 +23,11 @@ export interface TradeCardProps {
   highlighted?: boolean;
   /** Other group members who filed the same trade (fund, general partner, ...). */
   relatedFilers?: number;
-  /** The stock's recent closes, drawn as a mini chart. */
-  spark?: number[];
   onPress?: () => void;
 }
 
 /** "+$2.1M" for buys, "−$450K" for sales, the plain amount (or share count) for everything else. */
-function pillText(trade: InsiderTransaction, story: TradeStory): string {
+export function amountText(trade: InsiderTransaction, story: TradeStory): string {
   if (story.kind === "suspect" || !(trade.total_value > 0)) return `${formatCompactNumber(trade.shares)} sh`;
   const amount = formatCompactCurrency(trade.total_value);
   if (story.kind === "buy") return `+${amount}`;
@@ -38,8 +35,11 @@ function pillText(trade: InsiderTransaction, story: TradeStory): string {
   return amount;
 }
 
-/** One insider trade as a clean list row: who, what, when, and the amount as a value pill. */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, spark, onPress }: TradeCardProps) {
+/**
+ * One insider trade as a list row: logo, ticker and what happened, the amount
+ * in mint or orange-red on the right with the time under it.
+ */
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress }: TradeCardProps) {
   const story = describeTrade(trade);
   const owner = prettifyName(trade.reporting_owner_name);
   const role = shortRole(trade.owner_title);
@@ -60,6 +60,10 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     `filed ${when}`,
   ].filter(Boolean).join(". ");
 
+  // Market-wide list: "Bought · Jane Doe · CEO"; company page: "Bought · Sep 18, 2026".
+  const line = company ? `${story.action} · ${who}` : `${story.action} · ${formatDay(trade.transaction_date)}`;
+  const detail = (company ? extras : [shares, ...extras]).filter(Boolean).join(" · ");
+
   return (
     <Pressable
       onPress={onPress}
@@ -68,28 +72,25 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       accessibilityLabel={a11y}
       style={({ pressed }) => [styles.row, highlighted && styles.highlighted, pressed && styles.pressed]}
     >
-      {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={42} /> : null}
+      {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={40} /> : null}
       <View style={styles.body}>
-        {company ? (
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {company.ticker}
-            <AppText variant="caption"> {company.company_name}</AppText>
-          </AppText>
-        ) : (
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {owner}
-            {role ? <AppText variant="caption"> · {role}</AppText> : null}
-          </AppText>
-        )}
-        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.text}>
-          {company ? `${story.action} · ${who}` : `${story.action} · ${formatDay(trade.transaction_date)}`}
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {company ? company.ticker : owner}
+          {!company && role ? <AppText variant="caption" color={colors.textSecondary}>{`  ${role}`}</AppText> : null}
         </AppText>
-        <AppText variant="caption" numberOfLines={1} color={colors.textFaint}>
-          {(company ? [when, ...extras] : [shares, ...extras, `filed ${when}`]).filter(Boolean).join(" · ")}
+        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.textSecondary}>
+          {line}
         </AppText>
+        {detail ? (
+          <AppText variant="micro" numberOfLines={1} color={colors.textMuted}>
+            {detail}
+          </AppText>
+        ) : null}
       </View>
-      {spark && spark.length >= 2 ? <Sparkline values={spark} width={56} height={28} /> : null}
-      <ValuePill text={pillText(trade, story)} tone={story.tone} />
+      <View style={styles.right}>
+        <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />
+        <AppText variant="micro" tabular>{company ? when : `filed ${when}`}</AppText>
+      </View>
     </Pressable>
   );
 }
@@ -102,10 +103,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: gutter,
-    paddingVertical: 14,
+    paddingVertical: 12,
+    minHeight: 64,
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
-  body: { flex: 1, gap: 2, minWidth: 0 },
+  body: { flex: 1, gap: 1, minWidth: 0 },
+  right: { alignItems: "flex-end", gap: 2 },
 });

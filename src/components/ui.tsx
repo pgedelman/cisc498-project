@@ -21,7 +21,7 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
         </AppText>
         {right}
       </View>
-      {subtitle ? <AppText variant="caption">{subtitle}</AppText> : null}
+      {subtitle ? <AppText variant="body" color={colors.textSecondary}>{subtitle}</AppText> : null}
     </View>
   );
 }
@@ -115,7 +115,7 @@ const pillFill: Record<Tone, { bg: string; fg: string }> = {
 };
 
 /** Robinhood-style solid value button: mint for buying, orange-red for selling. */
-export function ValuePill({ text, tone, minWidth = 78 }: { text: string; tone: Tone; minWidth?: number }) {
+export function ValuePill({ text, tone, minWidth = 72 }: { text: string; tone: Tone; minWidth?: number }) {
   const fill = pillFill[tone];
   return (
     <View style={[styles.pill, { backgroundColor: fill.bg, minWidth }]}>
@@ -128,11 +128,11 @@ export function ValuePill({ text, tone, minWidth = 78 }: { text: string; tone: T
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screenHeader: { paddingHorizontal: gutter, paddingBottom: spacing.lg, gap: 4 },
+  screenHeader: { paddingHorizontal: gutter, paddingBottom: spacing.md, gap: 2 },
   screenHeaderRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   sectionHeader: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "baseline",
     justifyContent: "space-between",
     paddingHorizontal: gutter,
     marginBottom: spacing.sm,
@@ -146,18 +146,19 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "#2A2A2F",
   },
-  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden" },
+  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden", borderColor: "#2A2A2F" },
   avatarText: { fontFamily: fonts.semibold, color: colors.text, letterSpacing: -0.2 },
   pill: {
-    height: 34,
+    height: 30,
     paddingHorizontal: 10,
     borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
   },
-  pillText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: -0.1 },
+  pillText: { fontFamily: fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
   changeText: { fontFamily: fonts.semibold },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: spacing.md },
+  amount: { fontFamily: fonts.bold, letterSpacing: -0.3, lineHeight: 21 },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 64 },
   skeletonText: { flex: 1, gap: 8 },
 });
 
@@ -200,5 +201,15 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/** A signed amount as coloured text ("+$3.0M" mint, "\u2212$450K" orange-red), for trade lists. */
+export function AmountText({ text, tone, size = 16 }: { text: string; tone: Tone; size?: number }) {
+  const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
+  return (
+    <AppText tabular style={[styles.amount, { color, fontSize: size }]} numberOfLines={1}>
+      {text}
+    </AppText>
   );
 }
