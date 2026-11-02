@@ -5,7 +5,7 @@
  */
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Database, Tables } from "../types/database";
+import type { Database, Json, Tables } from "../types/database";
 import { ApiError, toApiError } from "./errors";
 import { collapseGroupFilings, MIN_SIGNAL_VALUE } from "./signal";
 import { supabase } from "./supabase";
@@ -43,7 +43,24 @@ export type TradeScope = "key" | "all";
 export interface WatchlistItem {
   id: string;
   created_at: string;
+  /** Watched without alerts. */
+  muted: boolean;
   company: CompanySummary | null;
+}
+
+/** All six alert switches plus quiet hours and the daily cap, as the backend stores them. */
+export interface AlertPreferences {
+  whale_alerts: boolean;
+  filing_reports: boolean;
+  watched_buys: boolean;
+  earnings_tomorrow: boolean;
+  earnings_results: boolean;
+  cluster_buys: boolean;
+  quiet_hours: boolean;
+  quiet_start: number;
+  quiet_end: number;
+  timezone: string;
+  daily_cap: number;
 }
 
 export interface ActivityPoint {
@@ -72,6 +89,7 @@ export const queryKeys = {
   search: (term: string) => ["search", term] as const,
   quote: (symbol: string) => ["quote", symbol] as const,
   profile: (userId: string) => ["profile", userId] as const,
+  alertPreferences: (userId: string) => ["alert-preferences", userId] as const,
   reportFeed: ["reports", "feed"] as const,
   companyReport: (companyId: string) => ["company", companyId, "report"] as const,
   filingReport: (reportId: string) => ["reports", reportId] as const,
@@ -235,7 +253,7 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
   const { data, error, status } = await supabase
     .from("watchlists")
     .select(
-      "id, created_at, company:companies(id, ticker, company_name, cik, logo_url, in_universe)",
+      "id, created_at, muted, company:companies(id, ticker, company_name, cik, logo_url, in_universe)",
     )
     .order("created_at", { ascending: false });
   if (error) throw toApiError(error, status);
@@ -244,6 +262,7 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
     return {
       id: row.id,
       created_at: row.created_at,
+      muted: row.muted,
       company,
     };
   });
@@ -339,6 +358,41 @@ export async function updateProfile(
 ): Promise<void> {
   const { error, status } = await supabase.from("profiles").upsert({ id: userId, ...patch }, { onConflict: "id" });
   if (error) throw toApiError(error, status);
+}
+
+export async function setWatchlistMuted(watchlistId: string, muted: boolean): Promise<void> {
+  const { error, status } = await supabase.rpc("set_watchlist_muted", { p_watchlist_id: watchlistId, p_muted: muted });
+  if (error) throw toApiError(error, status);
+}
+
+export async function fetchAlertPreferences(): Promise<AlertPreferences> {
+  const { data, error, status } = await supabase.rpc("get_alert_preferences", {});
+  if (error) throw toApiError(error, status);
+  return data as unknown as AlertPreferences;
+}
+
+export async function updateAlertPreferences(patch: Partial<AlertPreferences>): Promise<AlertPreferences> {
+  const { data, error, status } = await supabase.rpc("set_alert_preferences", { p: patch as Json });
+  if (error) throw toApiError(error, status);
+  return data as unknown as AlertPreferences;
+}
+
+/** Asks the backend to push a test alert to this account's registered devices. */
+export async function sendTestAlert(): Promise<{ sent: number; devices: number }> {
+  const { data, error } = await supabase.functions.invoke<{ success: boolean; sent?: number; devices?: number; error?: string }>(
+    "analyze-filings",
+    { body: { mode: "test-alert" } },
+  );
+  if (error) {
+    let message = error.message;
+    if (error instanceof FunctionsHttpError) {
+      const body = await error.context.json().catch(() => null) as { error?: string } | null;
+      if (body?.error) message = body.error;
+    }
+    throw new ApiError(message, 0);
+  }
+  if (!data?.success) throw new ApiError(data?.error ?? "No device received the test alert", 0);
+  return { sent: data.sent ?? 0, devices: data.devices ?? 0 };
 }
 
 export interface WatchlistExtras {

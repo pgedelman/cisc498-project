@@ -8,9 +8,10 @@ export type CallerRole = "service" | "user";
 export interface AnalyzeRequest {
   /**
    * "auto": the scope (scheduler); "tickers": the given companies; "earnings": the Finnhub
-   * earnings job; "profiles": logo look-ups only; "prices": end-of-day prices (Massive).
+   * earnings job; "profiles": logo look-ups only; "prices": end-of-day prices (Massive);
+   * "earnings-tomorrow": "reports tomorrow" alerts; "test-alert": a push to the caller's own devices.
    */
-  mode: "auto" | "tickers" | "earnings" | "profiles" | "prices";
+  mode: "auto" | "tickers" | "earnings" | "profiles" | "prices" | "earnings-tomorrow" | "test-alert";
   tickers: string[];
   maxCompanies: number;
   staleHours: number;
@@ -50,12 +51,12 @@ export function parseAnalyzeRequest(body: unknown, role: CallerRole): AnalyzeReq
   const b = body as Record<string, unknown>;
   const limits = LIMITS[role];
 
-  const MODES = ["auto", "tickers", "earnings", "profiles", "prices"];
+  const MODES = ["auto", "tickers", "earnings", "profiles", "prices", "earnings-tomorrow", "test-alert"];
   if (b.mode !== undefined && (typeof b.mode !== "string" || !MODES.includes(b.mode))) {
     throw new HttpError(400, `"mode" must be one of: ${MODES.join(", ")}`);
   }
   const mode = (b.mode ?? (b.tickers !== undefined ? "tickers" : "auto")) as AnalyzeRequest["mode"];
-  if (mode !== "tickers" && role !== "service") throw new HttpError(403, `${mode} mode is reserved for the scheduler`);
+  if (mode !== "tickers" && mode !== "test-alert" && role !== "service") throw new HttpError(403, `${mode} mode is reserved for the scheduler`);
   if (b.reanalyze !== undefined && typeof b.reanalyze !== "boolean") {
     throw new HttpError(400, '"reanalyze" must be true or false');
   }

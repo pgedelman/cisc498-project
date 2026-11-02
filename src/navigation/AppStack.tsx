@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { usePushTokenRefresh } from "../hooks/useAppLifecycle";
 import { CompanyDetailScreen } from "../screens/CompanyDetailScreen";
 import { FilingReportScreen } from "../screens/FilingReportScreen";
+import { AlertsScreen } from "../screens/AlertsScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { colors, fonts } from "../theme";
 import { MainTabs } from "./MainTabs";
@@ -37,6 +38,11 @@ export function AppStack() {
         name="Settings"
         component={SettingsScreen}
         options={{ title: "Settings", headerBackButtonDisplayMode: "minimal" }}
+      />
+      <Stack.Screen
+        name="Alerts"
+        component={AlertsScreen}
+        options={{ title: "Alerts", headerBackButtonDisplayMode: "minimal" }}
       />
     </Stack.Navigator>
   );

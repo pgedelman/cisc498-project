@@ -20,6 +20,7 @@ import {
 } from "./edgar.ts";
 import { fetchMarketCapUsd } from "./finnhub.ts";
 import { type Form4Summary, Form4ParseError, parseForm4Xml, summarizeForm4 } from "./form4.ts";
+import { findInsiderBuys, type InsiderBuy } from "./alerts.ts";
 import { isExecutiveTitle } from "./wisi.ts";
 
 export interface CompanyRecord {
@@ -210,6 +211,8 @@ export interface IngestReport {
     failedFilings: number;
   };
   whales: WhaleTrade[];
+  /** Every recent open-market buy by an officer or director (whales included). */
+  buys: InsiderBuy[];
   secRequests: number;
   deadlineReached: boolean;
 }
@@ -303,6 +306,7 @@ export async function runIngestion(
 
   const reports: CompanyReport[] = [];
   const whales: WhaleTrade[] = [];
+  const buys: InsiderBuy[] = [];
   let deadlineReached = false;
   const pastDeadline = () => {
     if (Date.now() >= options.deadline) deadlineReached = true;
@@ -386,6 +390,7 @@ export async function runIngestion(
       whales.push(
         ...findWhaleTrades(rows, () => company, { nowMs, minValueUsd: whaleMin, maxAgeMs: whaleMaxAgeMs }),
       );
+      buys.push(...findInsiderBuys(rows, () => company, { nowMs, maxAgeMs: whaleMaxAgeMs }));
 
       if (options.finnhubApiKey) {
         const updatedAt = company.market_cap_updated_at ? Date.parse(company.market_cap_updated_at) : 0;
@@ -419,5 +424,5 @@ export async function runIngestion(
     failedFilings: reports.reduce((s, r) => s + r.failedFilings, 0),
   };
 
-  return { companies: reports, totals, whales, secRequests: edgar.requestCount, deadlineReached };
+  return { companies: reports, totals, whales, buys, secRequests: edgar.requestCount, deadlineReached };
 }

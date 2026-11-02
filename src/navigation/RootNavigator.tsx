@@ -25,9 +25,9 @@ const linking = {
   },
 };
 
-type AlertData = { type?: string; companyId?: string; ticker?: string; reportId?: string };
+type AlertData = { type?: string; companyId?: string; ticker?: string; reportId?: string; accessionNumber?: string };
 
-/** Opens the report (filing alerts) or the company (whale alerts) when a notification is tapped. */
+/** Opens the report (filing alerts) or the company, with the trade or earnings section highlighted, when a notification is tapped. */
 function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
   const handled = useRef(new Set<string>());
 
@@ -44,7 +44,13 @@ function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
       if (data?.type === "filing_report" && data.reportId) {
         navigationRef.navigate("FilingReport", { reportId: data.reportId, ticker: data.ticker });
       } else if (data?.companyId) {
-        navigationRef.navigate("CompanyDetail", { companyId: data.companyId, ticker: data.ticker });
+        const earnings = data.type === "earnings_tomorrow" || data.type === "earnings_result";
+        navigationRef.navigate("CompanyDetail", {
+          companyId: data.companyId,
+          ticker: data.ticker,
+          highlightAccession: earnings ? undefined : data.accessionNumber,
+          highlight: earnings ? "earnings" : undefined,
+        });
       }
     };
 

@@ -10,6 +10,8 @@
  *                                           results and company logos (no model calls)
  *   {"mode": "profiles"}                    logos only, as many as fit in one run (backfill)
  *   {"mode": "prices", "days": 10}          end-of-day prices for missing session days (Massive)
+ *   {"mode": "earnings-tomorrow"}           "reports tomorrow" alerts to watchers (evening job)
+ *   {"mode": "test-alert"}                  a test push to the signed-in caller's own devices
  *   optional: "lookbackDays" (filings filed within, default 120), "maxFilings" (1-3),
  *             "maxCompanies", "staleHours", "reanalyze" (service only), "notify"
  *
@@ -40,42 +42,37 @@ import { EdgarClient } from "../_shared/edgar.ts";
 import { corsHeaders, HttpError, json } from "../_shared/http.ts";
 import { SupabasePriceRepository } from "../_shared/priceRepository.ts";
 import { MassiveClient, runPrices } from "../_shared/prices.ts";
+import {
+  type AlertRepository,
+  deliver,
+  earningsResultMessage,
+  earningsTomorrowMessage,
+  filingReportMessage,
+  nextSessionDay,
+  SupabaseAlertRepository,
+  testMessage,
+} from "../_shared/alerts.ts";
 import { sendExpoPushNotifications } from "../_shared/push.ts";
 import { type AnalysisReport, runAnalysis } from "../_shared/reportPipeline.ts";
-import { type ReportRepository, SupabaseReportRepository } from "../_shared/reportRepository.ts";
+import { SupabaseReportRepository } from "../_shared/reportRepository.ts";
 import { parseAnalyzeRequest } from "./request.ts";
 
 const SERVICE_TIME_BUDGET_MS = 110_000; // inside the 150 s wall-clock limit; one model call can take ~30 s
 const USER_TIME_BUDGET_MS = 110_000;
+/** Earnings results newer than this are considered by the hourly job (the dedupe key stops repeats). */
+const RESULTS_LOOKBACK_MS = 3 * 60 * 60 * 1000;
 
 function positiveNumber(name: string, fallback: number): number {
   const n = Number(env(name) ?? fallback);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-async function sendReportAlerts(published: AnalysisReport["published"], repo: ReportRepository, accessToken?: string) {
-  let sent = 0;
-  let failed = 0;
-  for (const r of published) {
-    const recipients = await repo.alertRecipients(r.companyId);
-    if (recipients.length === 0) continue;
-    const score = r.score !== null ? ` Report Score ${r.score}${r.label ? ` (${r.label})` : ""}.` : "";
-    const result = await sendExpoPushNotifications(
-      recipients.map((to) => ({
-        to: to.token,
-        title: `New ${r.form} report: ${r.ticker}`,
-        body: `${r.companyName} filed its ${r.form}.${score} See what changed.`,
-        data: { type: "filing_report", reportId: r.reportId, companyId: r.companyId, ticker: r.ticker },
-        sound: "default" as const,
-        channelId: "filing-reports",
-      })),
-      { accessToken },
-    );
-    if (result.invalidTokens.length > 0) await repo.clearPushTokens(result.invalidTokens);
-    sent += result.sent;
-    failed += result.failed;
-  }
-  return { sent, failed };
+/** Filing report alerts to watchers, through the same gate as every other push. */
+function sendReportAlerts(published: AnalysisReport["published"], alerts: AlertRepository, accessToken?: string) {
+  return deliver(published.map(filingReportMessage), {
+    repo: alerts,
+    send: (messages) => sendExpoPushNotifications(messages, { accessToken }),
+  });
 }
 
 Deno.serve(async (req) => {
@@ -98,6 +95,31 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "Request body must be valid JSON");
     }
     const request = parseAnalyzeRequest(body, caller.role);
+    const alerts = new SupabaseAlertRepository(admin);
+    const expoAccessToken = env("EXPO_ACCESS_TOKEN");
+    const send = (messages: Parameters<typeof sendExpoPushNotifications>[0]) =>
+      sendExpoPushNotifications(messages, { accessToken: expoAccessToken });
+
+    if (request.mode === "test-alert") {
+      if (!caller.userId) throw new HttpError(403, "Test alerts go to the signed-in user's own devices");
+      const devices = await alerts.devicesOf(caller.userId);
+      if (devices.length === 0) return json({ success: false, error: "This account has no device registered for push notifications" }, 404);
+      const message = testMessage(startedAt);
+      const claimed = await alerts.claim(message, devices);
+      const result = await send(claimed.map((d) => ({
+        to: d.token, title: message.title, body: message.body, data: message.data, sound: "default", channelId: message.channelId,
+      })));
+      if (result.invalidTokens.length > 0) await alerts.clearPushTokens(result.invalidTokens);
+      return json({ success: result.sent > 0, mode: request.mode, devices: devices.length, ...result });
+    }
+
+    if (request.mode === "earnings-tomorrow") {
+      const day = nextSessionDay(new Date(startedAt));
+      const candidates = await alerts.earningsTomorrow(day);
+      const notifications = await deliver(candidates.map((c) => earningsTomorrowMessage(c, day)), { repo: alerts, send });
+      console.log(`[analyze-filings] mode=earnings-tomorrow day=${day} candidates=${candidates.length} sent=${notifications.sent}`);
+      return json({ success: true, mode: request.mode, day, candidates: candidates.length, notifications });
+    }
 
     if (request.mode === "profiles") {
       const finnhubKey = env("FINNHUB_API_KEY");
@@ -145,13 +167,19 @@ Deno.serve(async (req) => {
         historyLimit: 20,
         deadline: startedAt + SERVICE_TIME_BUDGET_MS,
       });
+      // Results that landed since the previous hourly run; the dedupe key keeps each quarter to one push.
+      const since = new Date(startedAt - RESULTS_LOOKBACK_MS).toISOString();
+      const results = request.notify ? await alerts.earningsResults(since) : [];
+      const notifications = results.length > 0
+        ? await deliver(results.map(earningsResultMessage), { repo: alerts, send })
+        : null;
       const durationMs = Date.now() - startedAt;
       console.log(
         `[analyze-filings] mode=earnings calendar=${report.calendarMatched}/${report.calendarEntries} ` +
           `upserted=${report.upserted} histories=${report.histories} profiles=${report.profiles} ` +
-          `finnhubCalls=${report.finnhubCalls} durationMs=${durationMs}`,
+          `finnhubCalls=${report.finnhubCalls} results=${results.length} durationMs=${durationMs}`,
       );
-      return json({ success: true, mode: request.mode, durationMs, ...report });
+      return json({ success: true, mode: request.mode, durationMs, ...report, notifications });
     }
 
     const anthropicKey = env("ANTHROPIC_API_KEY");
@@ -188,7 +216,7 @@ Deno.serve(async (req) => {
         dailyMaxCostUsd: positiveNumber("ANALYSIS_DAILY_MAX_USD", 3),
       });
       const notifications = request.notify && report.published.length > 0
-        ? await sendReportAlerts(report.published, repo, env("EXPO_ACCESS_TOKEN"))
+        ? await sendReportAlerts(report.published, alerts, expoAccessToken)
         : null;
       const durationMs = Date.now() - startedAt;
       console.log(

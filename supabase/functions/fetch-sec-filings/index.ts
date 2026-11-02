@@ -31,7 +31,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { EdgarClient } from "../_shared/edgar.ts";
 import { corsHeaders, HttpError, json, timingSafeEqual } from "../_shared/http.ts";
-import { type IngestTarget, runIngestion, type WhaleTrade } from "../_shared/ingest.ts";
+import { type AlertRepository, deliverInsiderAlerts, type InsiderBuy, SupabaseAlertRepository } from "../_shared/alerts.ts";
+import { type IngestTarget, runIngestion } from "../_shared/ingest.ts";
 import { type MarketStep, runMarketIngestion } from "../_shared/market.ts";
 import { sendExpoPushNotifications } from "../_shared/push.ts";
 import { SupabaseIngestRepository } from "../_shared/repository.ts";
@@ -141,48 +142,20 @@ async function authorize(
   return null;
 }
 
-function formatUsdShort(value: number): string {
-  if (value >= 1e9) return `$${(value / 1e9).toFixed(1)}B`;
-  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
-  if (value >= 1e3) return `$${Math.round(value / 1e3)}K`;
-  return `$${Math.round(value)}`;
-}
-
-async function sendWhaleAlerts(whales: WhaleTrade[], repo: SupabaseIngestRepository, config: Config) {
-  // The database has the final say (e.g. a price that looks mistyped in the filing).
-  const counted = await repo.countedBuys(whales.map((w) => w.accessionNumber));
-  const trades = whales
-    .filter((w) => counted.has(w.accessionNumber))
-    .sort((a, b) => b.totalValue - a.totalValue)
-    .slice(0, MAX_WHALE_ALERTS_PER_RUN);
-  const recipients = await repo.whaleAlertRecipients();
-  if (trades.length === 0 || recipients.length === 0) {
-    return { trades: trades.length, recipients: recipients.length, sent: 0, failed: 0, invalidTokensRemoved: 0 };
-  }
-
-  const messages = trades.flatMap((w) =>
-    recipients.map((r) => ({
-      to: r.token,
-      title: `🐋 Insider buy: ${w.ticker} ${formatUsdShort(w.totalValue)}`,
-      body: `${w.ownerName}${w.ownerTitle ? ` (${w.ownerTitle})` : ""} bought ${
-        Math.round(w.shares).toLocaleString("en-US")
-      } shares of ${w.companyName} at $${w.pricePerShare.toFixed(2)}.`,
-      data: { type: "whale_trade", companyId: w.companyId, ticker: w.ticker, accessionNumber: w.accessionNumber },
-      sound: "default" as const,
-      priority: "high" as const,
-      channelId: "whale-alerts",
-    }))
-  );
-
-  const result = await sendExpoPushNotifications(messages, { accessToken: config.expoAccessToken });
-  if (result.invalidTokens.length > 0) await repo.clearPushTokens(result.invalidTokens);
-  return {
-    trades: trades.length,
-    recipients: recipients.length,
-    sent: result.sent,
-    failed: result.failed,
-    invalidTokensRemoved: result.invalidTokens.length,
-  };
+/**
+ * Insider alerts for this run: cluster buys, buys at watched companies, and
+ * market-wide whale buys. The database has the final say on which filings count
+ * as discretionary buys (e.g. a price that looks mistyped is dropped).
+ */
+async function sendInsiderAlerts(buys: InsiderBuy[], repo: SupabaseIngestRepository, alerts: AlertRepository, config: Config) {
+  const counted = await repo.countedBuys(buys.map((b) => b.accessionNumber));
+  const confirmed = buys.filter((b) => counted.has(b.accessionNumber));
+  if (confirmed.length === 0) return { buys: 0 };
+  const result = await deliverInsiderAlerts(confirmed, {
+    repo: alerts,
+    send: (messages) => sendExpoPushNotifications(messages, { accessToken: config.expoAccessToken }),
+  }, { whaleMinValueUsd: config.whaleMinValueUsd, maxWhales: MAX_WHALE_ALERTS_PER_RUN });
+  return { buys: confirmed.length, ...result };
 }
 
 Deno.serve(async (req) => {
@@ -208,6 +181,7 @@ Deno.serve(async (req) => {
     const request = parseIngestRequest(body, caller.role);
 
     const repo = new SupabaseIngestRepository(admin);
+    const alerts = new SupabaseAlertRepository(admin);
     const edgar = new EdgarClient({ userAgent: config.secUserAgent });
 
     if (isMarketMode(request.mode) && request.market) {
@@ -229,8 +203,8 @@ Deno.serve(async (req) => {
           marketCapLimit: 20,
           whaleMinValueUsd: config.whaleMinValueUsd,
         });
-        const notifications = request.notify && report.whales.length > 0
-          ? await sendWhaleAlerts(report.whales, repo, config)
+        const notifications = request.notify && report.buys.length > 0
+          ? await sendInsiderAlerts(report.buys, repo, alerts, config)
           : null;
         const durationMs = Date.now() - startedAt;
         console.log(
@@ -247,7 +221,9 @@ Deno.serve(async (req) => {
           durationMs,
           ...report,
           whales: undefined,
+          buys: undefined,
           whaleTrades: report.whales,
+          insiderBuys: report.buys.length,
           notifications,
         }, report.error ? 502 : 200);
       } finally {
@@ -273,8 +249,8 @@ Deno.serve(async (req) => {
       whaleMinValueUsd: config.whaleMinValueUsd,
     });
 
-    const notifications = request.notify && report.whales.length > 0
-      ? await sendWhaleAlerts(report.whales, repo, config)
+    const notifications = request.notify && report.buys.length > 0
+      ? await sendInsiderAlerts(report.buys, repo, alerts, config)
       : null;
 
     const allFailed = report.totals.companies > 0 && report.totals.failed === report.totals.companies;
@@ -295,6 +271,7 @@ Deno.serve(async (req) => {
       totals: report.totals,
       companies: report.companies,
       whaleTrades: report.whales,
+      insiderBuys: report.buys.length,
       notifications,
       ...(allFailed ? { error: "No company could be ingested; see companies[].error" } : {}),
     }, allFailed ? 502 : 200);

@@ -227,18 +227,21 @@ export type Database = {
           id: string;
           user_id: string;
           company_id: string;
+          muted: boolean;
           created_at: string;
         };
         Insert: {
           id?: string;
           user_id?: string;
           company_id: string;
+          muted?: boolean;
           created_at?: string;
         };
         Update: {
           id?: string;
           user_id?: string;
           company_id?: string;
+          muted?: boolean;
           created_at?: string;
         };
         Relationships: [
@@ -250,6 +253,87 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      alert_preferences: {
+        Row: {
+          user_id: string;
+          watched_buys: boolean;
+          earnings_tomorrow: boolean;
+          earnings_results: boolean;
+          cluster_buys: boolean;
+          quiet_hours: boolean;
+          quiet_start: number;
+          quiet_end: number;
+          timezone: string;
+          daily_cap: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id?: string;
+          watched_buys?: boolean;
+          earnings_tomorrow?: boolean;
+          earnings_results?: boolean;
+          cluster_buys?: boolean;
+          quiet_hours?: boolean;
+          quiet_start?: number;
+          quiet_end?: number;
+          timezone?: string;
+          daily_cap?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          watched_buys?: boolean;
+          earnings_tomorrow?: boolean;
+          earnings_results?: boolean;
+          cluster_buys?: boolean;
+          quiet_hours?: boolean;
+          quiet_start?: number;
+          quiet_end?: number;
+          timezone?: string;
+          daily_cap?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      alert_log: {
+        Row: {
+          id: number;
+          user_id: string;
+          company_id: string | null;
+          kind: string;
+          dedupe_key: string;
+          title: string;
+          body: string;
+          data: Json;
+          sent_at: string;
+        };
+        Insert: {
+          id?: number;
+          user_id: string;
+          company_id?: string | null;
+          kind: string;
+          dedupe_key: string;
+          title: string;
+          body: string;
+          data?: Json;
+          sent_at?: string;
+        };
+        Update: {
+          id?: number;
+          user_id?: string;
+          company_id?: string | null;
+          kind?: string;
+          dedupe_key?: string;
+          title?: string;
+          body?: string;
+          data?: Json;
+          sent_at?: string;
+        };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -331,6 +415,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_alert_preferences: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      set_alert_preferences: {
+        Args: { p: Json };
+        Returns: Json;
+      };
+      set_watchlist_muted: {
+        Args: { p_watchlist_id: string; p_muted: boolean };
+        Returns: undefined;
+      };
       get_price_history: {
         Args: { target_company_id: string; days?: number };
         Returns: { day: string; close: number }[];

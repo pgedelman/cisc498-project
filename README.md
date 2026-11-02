@@ -243,7 +243,22 @@ every 5 minutes, `insiderpulse-fetch-earnings` hourly) are created paused; turn 
 | `{"mode":"auto"}` | check 10 companies in scope for new filings, analyse the newest queued one (scheduler) |
 | `{"tickers":["INTC"],"lookbackDays":400}` | queue and analyse one company's filings (max 3 filings per call, `"maxFilings"`) |
 | `{"tickers":["INTC"],"reanalyze":true}` | analyse again (e.g. after a prompt change) |
-| `{"mode":"earnings"}` | earnings calendar (7 days back, 21 ahead), 20 past-results and 20 logo look-ups |
+| `{"mode":"earnings"}` | earnings calendar (7 days back, 21 ahead), 20 past-results and 20 logo look-ups; then "earnings result" alerts to watchers |
+| `{"mode":"earnings-tomorrow"}` | "reports tomorrow" alerts to watchers (job `insiderpulse-earnings-tomorrow`, Sun–Thu 21:45 UTC, created paused) |
+| `{"mode":"prices","days":740}` | end-of-day closes for missing session days (Massive; job `insiderpulse-fetch-prices`, created paused) |
+| `{"mode":"test-alert"}` | as a signed-in user: one test push to the caller's own devices |
+
+### Alerts
+
+Six kinds of push: whale buys and cluster buys (market-wide), and insider buys, earnings
+tomorrow, earnings results and filing reports for companies on the watchlist. The ingest
+function sends the insider ones the moment a Form 4 lands; `analyze-filings` sends the
+earnings and filing ones. Every send goes through `claim_alerts()` in the database, which
+applies a per-event dedupe key, the user's quiet hours (default 10 PM–7 AM, their time zone)
+and daily cap (default 10), and writes `alert_log` before the push leaves. Switches live in
+`alert_preferences` (plus the two older flags on `profiles`); the app reads and writes them
+through `get_alert_preferences()` / `set_alert_preferences()`. A watched company can be muted
+with `watchlists.muted` (the bell next to the star on its page).
 
 Model calls are capped at 300 calls or $3 a day (UTC; `ANALYSIS_DAILY_MAX_CALLS` /
 `ANALYSIS_DAILY_MAX_USD`) and every call's cost is logged in `analysis_calls`. A filing costs

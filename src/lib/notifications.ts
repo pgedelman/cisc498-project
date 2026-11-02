@@ -1,7 +1,7 @@
 /**
  * Expo push notifications: permission prompt, Android channel, Expo push
  * token registration and persistence in the user's Supabase profile. The
- * fetch-sec-filings Edge Function sends "whale" alerts to these tokens.
+ * Edge Functions send insider, earnings and filing alerts to these tokens.
  */
 
 import Constants, { ExecutionEnvironment } from "expo-constants";

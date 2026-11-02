@@ -1,19 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { Children, type ReactNode, useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
 import { Divider } from "../components/ui";
-import { fetchProfile, type Profile, queryKeys, updateProfile } from "../lib/api";
-import { errorMessage } from "../lib/errors";
-import { getPushPermission, type PushPermission, syncPushToken } from "../lib/notifications";
+import { fetchProfile, queryKeys } from "../lib/api";
+import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
 import { useAuthStore } from "../store/authStore";
 import { colors, gutter, radius, spacing } from "../theme";
-
-/** react-native-web paints the "on" thumb teal unless told otherwise. */
-const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: "#FFFFFF" } as object) : {};
 
 const permissionCopy: Record<PushPermission, string> = {
   granted: "Enabled on this device",
@@ -80,6 +78,7 @@ function Row({
 }
 
 export function SettingsScreen() {
+  const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const queryClient = useQueryClient();
@@ -92,49 +91,12 @@ export function SettingsScreen() {
   });
 
   const [permission, setPermission] = useState<PushPermission | null>(null);
-  const [pushMessage, setPushMessage] = useState<string | null>(null);
-  const [registering, setRegistering] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getPushPermission().then(setPermission).catch(() => setPermission("unsupported"));
   }, []);
-
-  const toggleAlerts = useMutation({
-    mutationFn: (patch: Partial<Pick<Profile, "whale_alerts_enabled" | "report_alerts_enabled">>) =>
-      updateProfile(userId, patch),
-    onMutate: async (patch) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.profile(userId) });
-      const previous = queryClient.getQueryData<Profile | null>(queryKeys.profile(userId));
-      if (previous) queryClient.setQueryData(queryKeys.profile(userId), { ...previous, ...patch });
-      return { previous };
-    },
-    onError: (_e, _v, context) => queryClient.setQueryData(queryKeys.profile(userId), context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) }),
-  });
-
-  async function enablePush() {
-    if (!userId) return;
-    setRegistering(true);
-    setPushMessage(null);
-    try {
-      const result = await syncPushToken(userId, { prompt: true });
-      if (result.status === "granted") {
-        setPushMessage("This device will receive whale alerts.");
-        profile.refetch();
-      } else if (result.status === "denied") {
-        setPushMessage("Notifications are blocked. Allow them for InsiderPulse in system settings.");
-      } else {
-        setPushMessage(result.reason);
-      }
-    } catch (error) {
-      setPushMessage(errorMessage(error));
-    } finally {
-      setRegistering(false);
-      setPermission(await getPushPermission().catch(() => "unsupported" as const));
-    }
-  }
 
   async function clearCache() {
     await clearQueryCache();
@@ -151,8 +113,6 @@ export function SettingsScreen() {
     }
   }
 
-  const alertsEnabled = profile.data?.whale_alerts_enabled ?? true;
-  const reportAlertsEnabled = profile.data?.report_alerts_enabled ?? true;
   const deviceRegistered = !!profile.data?.expo_push_token && permission === "granted";
 
   return (
@@ -165,60 +125,19 @@ export function SettingsScreen() {
 
       <Group title="Notifications">
         <Row
-          title="Whale alerts"
-          subtitle="Instant alerts when a CEO or CFO buys $1M+ of their own stock on the open market."
-          right={
-            <Switch
-              value={alertsEnabled}
-              onValueChange={(v) => toggleAlerts.mutate({ whale_alerts_enabled: v })}
-              disabled={!profile.data || toggleAlerts.isPending}
-              trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor={colors.surfaceRaised}
-              {...WEB_SWITCH}
-              accessibilityLabel="Whale alerts"
-            />
-          }
-        />
-        <Row
-          title="Filing report alerts"
-          subtitle="When a company on your watchlist files a 10-K or 10-Q and its report is ready."
-          right={
-            <Switch
-              value={reportAlertsEnabled}
-              onValueChange={(v) => toggleAlerts.mutate({ report_alerts_enabled: v })}
-              disabled={!profile.data || toggleAlerts.isPending}
-              trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor={colors.surfaceRaised}
-              {...WEB_SWITCH}
-              accessibilityLabel="Filing report alerts"
-            />
-          }
-        />
-        <Row
-          title="This device"
+          title="Alerts"
           subtitle={
             deviceRegistered
-              ? "Registered for push notifications"
+              ? "Insider buys, earnings, filings, whales. Quiet hours and a daily cap."
               : permission
               ? permissionCopy[permission]
               : "Checking…"
           }
+          onPress={() => navigation.navigate("Alerts")}
+          right={<Ionicons name="chevron-forward" size={18} color={colors.textFaint} />}
+          testID="settings-alerts"
         />
-        {permission !== "granted" || !deviceRegistered ? (
-          permission === "denied" ? (
-            <Row title="Open system settings" tone="action" onPress={() => Linking.openSettings()} />
-          ) : permission !== "unsupported" ? (
-            <Row title="Enable push notifications" tone="action" onPress={enablePush} loading={registering} />
-          ) : null
-        ) : null}
       </Group>
-      {pushMessage ? (
-        <AppText variant="caption" style={styles.note}>
-          {pushMessage}
-        </AppText>
-      ) : null}
 
       <Group title="Offline data">
         <Row

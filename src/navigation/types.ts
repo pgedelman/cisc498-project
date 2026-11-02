@@ -15,9 +15,17 @@ export type MainTabParamList = {
 
 export type AppStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
-  CompanyDetail: { companyId: string; ticker?: string };
+  CompanyDetail: {
+    companyId: string;
+    ticker?: string;
+    /** From an insider-buy alert: the trade to highlight. */
+    highlightAccession?: string;
+    /** From an earnings alert: scroll to and highlight the earnings section. */
+    highlight?: "earnings";
+  };
   FilingReport: { reportId: string; ticker?: string };
   Settings: undefined;
+  Alerts: undefined;
 };
 
 export type RootParamList = AuthStackParamList & AppStackParamList;

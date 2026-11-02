@@ -1016,3 +1016,122 @@ end;
 $$;
 
 rollback;
+
+-- Alerts: preferences, mute, recipients, claim gate, candidates --------------------------
+do $$
+declare
+  carol    uuid := gen_random_uuid();
+  dave     uuid := gen_random_uuid();
+  co       uuid;
+  co2      uuid;
+  wl       uuid;
+  prefs    jsonb;
+  n        integer;
+  recips   jsonb;
+begin
+  insert into auth.users (id, email) values (carol, 'carol@example.com'), (dave, 'dave@example.com');
+  insert into public.companies (ticker, cik, company_name, indexes) values ('ZZAL', '9999999808', 'Alert Co.', array['SP500']) returning id into co;
+  insert into public.companies (ticker, cik, company_name, indexes) values ('ZZAM', '9999999809', 'Mute Co.', array['SP500']) returning id into co2;
+  update public.profiles set expo_push_token = 'ExponentPushToken[carol]' where id = carol;
+  update public.profiles set expo_push_token = 'ExponentPushToken[dave]'  where id = dave;
+
+  -- Carol reads her settings (row created on first read), flips cluster buys on, sets quiet hours off.
+  perform set_config('request.jwt.claims', json_build_object('sub', carol, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  prefs := public.get_alert_preferences();
+  assert (prefs ->> 'watched_buys')::boolean and not (prefs ->> 'cluster_buys')::boolean, 'default switches';
+  assert (prefs ->> 'daily_cap')::int = 10, 'default cap';
+  prefs := public.set_alert_preferences('{"cluster_buys": true, "quiet_hours": false, "timezone": "America/Los_Angeles"}');
+  assert (prefs ->> 'cluster_buys')::boolean and not (prefs ->> 'quiet_hours')::boolean, 'switches updated';
+  assert prefs ->> 'timezone' = 'America/Los_Angeles', 'timezone updated';
+  begin
+    perform public.set_alert_preferences('{"timezone": "Mars/Olympus"}');
+    raise exception 'unknown time zone accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  insert into public.watchlists (company_id) values (co) returning id into wl;
+  insert into public.watchlists (company_id) values (co2);
+  perform public.set_watchlist_muted((select id from public.watchlists where company_id = co2 and user_id = carol), true);
+  assert (select muted from public.watchlists where company_id = co2 and user_id = carol), 'mute flag';
+  -- Carol cannot read anyone else's log or preferences.
+  assert (select count(*) from public.alert_preferences) = 1, 'carol sees only her preferences';
+  reset role;
+
+  -- Dave never opened settings: defaults apply, and he does not watch anything.
+  perform set_config('request.jwt.claims', '', true);
+
+  -- Recipients per kind.
+  assert (select count(*) from public.alert_recipients('watched_buy', co)) = 1, 'carol gets watched buys for ZZAL';
+  assert (select count(*) from public.alert_recipients('watched_buy', co2)) = 0, 'muted company sends nothing';
+  assert (select count(*) from public.alert_recipients('cluster_buy')) = 1, 'cluster buys: only carol opted in';
+  assert (select count(*) from public.alert_recipients('whale')) >= 2, 'whale alerts default on';
+  assert (select count(*) from public.alert_recipients('earnings_tomorrow', co)) = 1, 'earnings tomorrow for watchers';
+  update public.profiles set report_alerts_enabled = false where id = carol;
+  assert (select count(*) from public.alert_recipients('filing_report', co)) = 0, 'filing switch honoured';
+
+  -- Claim gate: dedupe, cap, quiet hours.
+  recips := jsonb_build_array(jsonb_build_object('user_id', carol, 'token', 'ExponentPushToken[carol]'));
+  select count(*) into n from public.claim_alerts('watched_buy', 'accession:1', co, 'ZZAL', 'body', '{}', recips);
+  assert n = 1, 'first claim returns the device';
+  select count(*) into n from public.claim_alerts('whale', 'accession:1', co, 'ZZAL', 'body', '{}', recips);
+  assert n = 0, 'same event, other kind: not sent twice';
+  assert (select count(*) from public.alert_log where user_id = carol) = 1, 'one log row';
+  for i in 2..10 loop
+    perform public.claim_alerts('watched_buy', 'accession:' || i, co, 't', 'b', '{}', recips);
+  end loop;
+  select count(*) into n from public.claim_alerts('watched_buy', 'accession:11', co, 't', 'b', '{}', recips);
+  assert n = 0, 'daily cap of 10 enforced';
+  select count(*) into n from public.claim_alerts('test', 'test:1', null, 't', 'b', '{}', recips);
+  assert n = 1, 'test alerts bypass the cap';
+  -- Quiet hours: a window covering the whole day blocks everything but tests.
+  update public.alert_preferences set quiet_hours = true, quiet_start = 0, quiet_end = 23 where user_id = carol;
+  delete from public.alert_log where user_id = carol;
+  select count(*) into n from public.claim_alerts('watched_buy', 'accession:q', co, 't', 'b', '{}', recips);
+  assert n = 0 or extract(hour from now() at time zone 'America/Los_Angeles') = 23, 'quiet hours block sends';
+  update public.alert_preferences set quiet_hours = false where user_id = carol;
+  -- Unknown users in the recipient list are ignored, not an error.
+  select count(*) into n from public.claim_alerts('watched_buy', 'accession:x', co, 't', 'b', '{}',
+    jsonb_build_array(jsonb_build_object('user_id', dave, 'token', 'ExponentPushToken[dave]')));
+  assert n = 1, 'defaults apply to a user without a preferences row';
+
+  -- Cluster candidates: three insiders in 10 days, two is not enough.
+  insert into public.insider_transactions
+    (company_id, accession_number, filing_date, transaction_date, reporting_owner_name, insider_cik,
+     owner_title, transaction_code, shares, price_per_share, is_10b5_1, is_sell_to_cover, parser_version)
+  values
+    (co, '9999999808-26-000001', now() - interval '1 day', current_date - 1, 'Ann', '0000000501', 'Director', 'P', 1000, 10, false, false, 3),
+    (co, '9999999808-26-000002', now() - interval '2 day', current_date - 2, 'Ben', '0000000502', 'Chief Financial Officer', 'P', 1000, 10, false, false, 3),
+    (co, '9999999808-26-000003', now() - interval '3 day', current_date - 3, 'Cat', '0000000503', 'Director', 'P', 1000, 10, false, false, 3),
+    (co, '9999999808-26-000004', now() - interval '4 day', current_date - 4, 'Ann', '0000000501', 'Director', 'P', 1000, 10, false, false, 3),
+    (co2, '9999999809-26-000001', now() - interval '1 day', current_date - 1, 'Dee', '0000000504', 'Director', 'P', 1000, 10, false, false, 3),
+    (co2, '9999999809-26-000002', now() - interval '2 day', current_date - 2, 'Eve', '0000000505', 'Director', 'P', 1000, 10, false, false, 3);
+  select count(*) into n from public.cluster_buy_candidates(array[co, co2]);
+  assert n = 1, format('%s cluster candidates, expected 1', n);
+  assert (select insiders from public.cluster_buy_candidates(array[co])) = 3, 'insiders counted once each';
+  assert (select latest_accession from public.cluster_buy_candidates(array[co])) = '9999999808-26-000001', 'latest accession';
+
+  -- Earnings candidates: tomorrow's report with the insider count; results since a timestamp.
+  insert into public.earnings_events (company_id, fiscal_year, fiscal_quarter, report_date, hour, eps_estimate)
+  values (co, 2026, 3, current_date + 1, 'amc', 1.25);
+  assert (select insider_buys_30d from public.earnings_tomorrow_candidates(current_date + 1)) = 4, 'insider buys before the report';
+  assert (select count(*) from public.earnings_tomorrow_candidates(current_date + 1) where company_id = co2) = 0, 'no report, no candidate';
+  update public.earnings_events set eps_actual = 1.50, report_date = current_date where company_id = co;
+  assert (select eps_surprise_pct from public.earnings_results_to_alert(now() - interval '1 minute')) = 0.2, 'result candidate';
+  assert (select count(*) from public.earnings_results_to_alert(now() + interval '1 minute')) = 0, 'nothing newer than since';
+
+  -- Anonymous users cannot reach any of it.
+  set local role anon;
+  begin
+    perform public.alert_recipients('whale');
+    raise exception 'anon listed alert recipients';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.alert_log;
+    raise exception 'anon read the alert log';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  raise notice 'OK  alerts: preferences, recipients, claim gate, candidates';
+end;
+$$;

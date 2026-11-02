@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useLayoutEffect, useMemo, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { HeroBackdrop, PriceChart } from "../components/Charts";
@@ -17,12 +17,15 @@ import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { usePriceHistory } from "../hooks/usePrices";
 import { useCompanyReport } from "../hooks/useReports";
+import { useSetWatchlistMuted } from "../hooks/useAlerts";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
 import type { TradeScope } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatDay, formatPrice, prettifyName, secFilingUrl } from "../lib/format";
 import { type ChartRange, RANGE_DAYS, rangeChange, tradeMarkers } from "../lib/prices";
+import { getPushPermission, syncPushToken } from "../lib/notifications";
 import { shortRole } from "../lib/signal";
+import { useAuthStore } from "../store/authStore";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 
@@ -31,8 +34,12 @@ type Props = NativeStackScreenProps<AppStackParamList, "CompanyDetail">;
 const RANGES: ChartRange[] = ["1W", "1M", "3M", "1Y", "2Y"];
 
 export function CompanyDetailScreen({ route, navigation }: Props) {
-  const { companyId, ticker: initialTicker } = route.params;
+  const { companyId, ticker: initialTicker, highlightAccession, highlight } = route.params;
   const now = useNow();
+  const userId = useAuthStore((s) => s.user?.id);
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionY = useRef<{ trades?: number; earnings?: number }>({});
+  const scrolled = useRef(false);
   const [range, setRange] = useState<ChartRange>("3M");
   const [scrub, setScrub] = useState<number | null>(null);
   const [metric, setMetric] = useState<ChartMetric>("value");
@@ -53,25 +60,69 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const watchEntry = useWatchlistEntry(companyId);
   const addToWatchlist = useAddToWatchlist();
   const removeFromWatchlist = useRemoveFromWatchlist();
+  const setMuted = useSetWatchlistMuted();
   const watchBusy = addToWatchlist.isPending || removeFromWatchlist.isPending;
+
+  /** The first time someone watches a company, offer alerts for it in one line. */
+  const offerAlerts = useCallback(async () => {
+    if (Platform.OS === "web" || !userId) return;
+    if ((await getPushPermission().catch(() => "unsupported")) !== "undetermined") return;
+    Alert.alert(
+      `Alerts for ${ticker ?? "this company"}?`,
+      "One push when an insider buys, the quarter is reported, or a 10-K or 10-Q lands.",
+      [
+        { text: "Not now", style: "cancel" },
+        { text: "Allow", onPress: () => syncPushToken(userId, { prompt: true }).catch(() => {}) },
+      ],
+    );
+  }, [ticker, userId]);
 
   useLayoutEffect(() => {
     navigation.setOptions({
       title: ticker ?? "",
       headerRight: () => (
-        <Pressable
-          disabled={watchBusy}
-          hitSlop={10}
-          onPress={() => (watchEntry ? removeFromWatchlist.mutate(watchEntry) : addToWatchlist.mutate(companyId))}
-          accessibilityRole="button"
-          accessibilityLabel={watchEntry ? "Remove from watchlist" : "Add to watchlist"}
-          testID="detail-watch-toggle"
-        >
-          <Ionicons name={watchEntry ? "star" : "star-outline"} size={23} color={watchEntry ? colors.primary : colors.text} />
-        </Pressable>
+        <View style={styles.headerRight}>
+          {watchEntry ? (
+            <Pressable
+              disabled={setMuted.isPending}
+              hitSlop={10}
+              onPress={() => setMuted.mutate({ item: watchEntry, muted: !watchEntry.muted })}
+              accessibilityRole="button"
+              accessibilityLabel={watchEntry.muted ? "Turn alerts on for this company" : "Mute alerts for this company"}
+              testID="detail-mute-toggle"
+            >
+              <Ionicons name={watchEntry.muted ? "notifications-off-outline" : "notifications-outline"} size={22} color={watchEntry.muted ? colors.textFaint : colors.text} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            disabled={watchBusy}
+            hitSlop={10}
+            onPress={() =>
+              watchEntry
+                ? removeFromWatchlist.mutate(watchEntry)
+                : addToWatchlist.mutate(companyId, { onSuccess: () => void offerAlerts() })}
+            accessibilityRole="button"
+            accessibilityLabel={watchEntry ? "Remove from watchlist" : "Add to watchlist"}
+            testID="detail-watch-toggle"
+          >
+            <Ionicons name={watchEntry ? "star" : "star-outline"} size={23} color={colors.text} />
+          </Pressable>
+        </View>
       ),
     });
-  }, [navigation, ticker, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist]);
+  }, [navigation, ticker, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts]);
+
+  // Opened from an alert: bring the trade or the earnings section into view once it has loaded.
+  const target = highlight === "earnings" ? "earnings" : highlightAccession ? "trades" : null;
+  const targetReady = target === "earnings" ? !!earnings.data : target === "trades" ? !!transactions.data : false;
+  useEffect(() => {
+    if (!target || !targetReady || scrolled.current) return;
+    const y = sectionY.current[target];
+    if (y === undefined) return;
+    scrolled.current = true;
+    const t = setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 250);
+    return () => clearTimeout(t);
+  }, [target, targetReady]);
 
   const points = history.data ?? [];
   const closes = useMemo(() => points.map((p) => p.close), [points]);
@@ -92,6 +143,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={styles.content}
       scrollEnabled={scrub === null}
@@ -177,7 +229,10 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
       <Divider style={styles.divider} />
 
-      <View style={styles.section}>
+      <View
+        style={[styles.section, highlight === "earnings" && styles.sectionHighlighted]}
+        onLayout={(e) => { sectionY.current.earnings = e.nativeEvent.layout.y; }}
+      >
         <SectionHeader title="Earnings" />
         {earnings.isPending ? <LoadingView /> : earnings.isLoadingError ? (
           <ErrorState message={errorMessage(earnings.error)} onRetry={() => earnings.refetch()} />
@@ -198,7 +253,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         )}
       </View>
 
-      <View style={styles.section}>
+      <View style={styles.section} onLayout={(e) => { sectionY.current.trades = e.nativeEvent.layout.y; }}>
         <SectionHeader title="Insider trades" />
         <View style={styles.padded}>
           <SegmentedControl
@@ -221,7 +276,12 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             {transactions.data.map((trade, i) => (
               <View key={trade.id}>
                 {i > 0 ? <Divider inset={gutter} /> : null}
-                <TradeCard trade={trade} now={now} onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))} />
+                <TradeCard
+                  trade={trade}
+                  now={now}
+                  highlighted={trade.accession_number === highlightAccession}
+                  onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))}
+                />
               </View>
             ))}
           </View>
@@ -275,6 +335,8 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   divider: { marginTop: spacing.lg },
   section: { paddingTop: spacing.xl },
+  sectionHighlighted: { backgroundColor: colors.buyMuted, paddingBottom: spacing.sm },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   controls: { marginBottom: spacing.lg },
   rows: { marginTop: spacing.sm },
   empty: { marginTop: spacing.md },

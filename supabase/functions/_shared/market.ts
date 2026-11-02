@@ -39,6 +39,7 @@ import {
   type TransactionInsert,
   type WhaleTrade,
 } from "./ingest.ts";
+import { findInsiderBuys, type InsiderBuy } from "./alerts.ts";
 
 export type ProcessedStatus = "stored" | "no_transactions" | "no_ticker" | "amendment" | "unparseable" | "missing";
 
@@ -127,6 +128,8 @@ export interface MarketReport {
   transactionsUpserted: number;
   companiesSeen: number;
   whales: WhaleTrade[];
+  /** Every recent open-market buy by an officer or director (whales included). */
+  buys: InsiderBuy[];
   secRequests: number;
   deadlineReached: boolean;
   error?: string;
@@ -260,6 +263,7 @@ export async function runMarketIngestion(
     transactionsUpserted: 0,
     companiesSeen: 0,
     whales: [],
+    buys: [],
     secRequests: 0,
     deadlineReached: false,
   };
@@ -335,6 +339,12 @@ export async function runMarketIngestion(
       ...findWhaleTrades(freshRows, (id) => byId.get(id), {
         nowMs: now().getTime(),
         minValueUsd: options.whaleMinValueUsd ?? 1_000_000,
+        maxAgeMs: (options.whaleMaxAgeHours ?? 24) * HOUR_MS,
+      }),
+    );
+    report.buys.push(
+      ...findInsiderBuys(freshRows, (id) => byId.get(id), {
+        nowMs: now().getTime(),
         maxAgeMs: (options.whaleMaxAgeHours ?? 24) * HOUR_MS,
       }),
     );
