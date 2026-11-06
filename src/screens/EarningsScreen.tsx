@@ -13,7 +13,7 @@ import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, display, fonts, gutter, radius, spacing } from "../theme";
 
 const weekday = (day: string) => {
   const [y, m, d] = day.split("-").map(Number);
@@ -160,8 +160,8 @@ const styles = StyleSheet.create({
   },
   dayCardOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
-  dayNameOn: { color: "rgba(12,13,16,0.6)" },
-  dayNumber: { ...fonts.bold, fontSize: 20, color: colors.text },
+  dayNameOn: { color: "rgba(7,11,20,0.62)" },
+  dayNumber: { ...display.heavy, fontSize: 20, color: colors.text },
   dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
   logos: { flexDirection: "row", height: 22, alignItems: "center" },

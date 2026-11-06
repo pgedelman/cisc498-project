@@ -2,44 +2,51 @@ import { DarkTheme, type Theme } from "@react-navigation/native";
 import { Platform } from "react-native";
 
 /**
- * Graphite, not black. Cards sit on a near-black page with a faint border so
- * they read as objects, not holes. White is the only interactive colour:
- * buttons, the active tab, links and selected pills. Green and red are
- * reserved for money moving (amounts, changes, chart lines) and are the iOS
- * system pair, which stays distinguishable for red–green colour-blind readers;
- * direction is always also carried by a sign, arrow or word.
+ * Annotated Tape: the market-close chart from the financial pages, at night.
+ *
+ * The page is ink navy, not grey, and every surface is tinted from it.
+ * Paper white is the only interactive colour: buttons, the active tab, links
+ * and selected pills. Mint and coral are reserved for money moving (amounts,
+ * changes, chart lines and the captioned trade dots); direction is always also
+ * carried by a sign, arrow or word, so colour is never the only cue.
  */
 export const colors = {
-  background: "#0C0D10",
-  surface: "#15171B",
-  surfaceRaised: "#1E2127",
-  border: "rgba(255,255,255,0.07)",
-  /** A hair stronger than `border`: logo tiles, focused fields. */
-  borderStrong: "rgba(255,255,255,0.12)",
-  text: "#F5F5F7",
+  background: "#070B14",
+  surface: "#0D1424",
+  surfaceRaised: "#152038",
+  border: "rgba(160,180,255,0.10)",
+  /** A hair stronger than `border`: logo tiles, focused fields, the market band. */
+  borderStrong: "rgba(160,180,255,0.16)",
+  text: "#EEF2FF",
   /** Second lines under a title (names, descriptions). 9.6:1 on the page. */
-  textSecondary: "#A4A7AE",
-  /** Captions and labels. 6.4:1 on the page. */
-  textMuted: "#8A8D94",
+  textSecondary: "#A7B2CC",
+  /** Captions and labels. 6.6:1 on the page. */
+  textMuted: "#8C97B2",
   /** Under 4.5:1: icons at rest, dividers and disabled states only, never running text. */
-  textFaint: "#5E616A",
-  /** Interactive: white. */
-  primary: "#F5F5F7",
-  primaryMuted: "rgba(245,245,247,0.10)",
-  /** Text / icons drawn on top of a primary, buy or sell fill. */
-  onPrimary: "#0C0D10",
-  brand: "#F5F5F7",
-  buy: "#30D158",
-  buyMuted: "rgba(48,209,88,0.12)",
-  sell: "#FF453A",
-  sellMuted: "rgba(255,69,58,0.12)",
-  neutral: "#8A8D94",
-  neutralMuted: "rgba(138,141,148,0.14)",
-  /** Solid fill for neutral value pills. */
-  neutralFill: "#262A31",
-  warning: "#FFD60A",
-  warningMuted: "rgba(255,214,10,0.12)",
-  overlay: "rgba(0,0,0,0.72)",
+  textFaint: "#56607A",
+  /** Tab labels at rest: quiet but still readable (4.7:1). */
+  tabInactive: "#75809B",
+  /** Interactive: paper white. */
+  primary: "#F4F6FB",
+  primaryMuted: "rgba(244,246,251,0.10)",
+  /** Text / icons drawn on top of a primary fill. */
+  onPrimary: "#070B14",
+  brand: "#F4F6FB",
+  buy: "#3BE3A5",
+  buyMuted: "rgba(59,227,165,0.12)",
+  /** Text on a solid buy (mint) fill: caption pills and value pills. */
+  onBuy: "#04140D",
+  sell: "#FF6A5C",
+  sellMuted: "rgba(255,106,92,0.12)",
+  /** Text on a solid sell (coral) fill. */
+  onSell: "#1A0503",
+  neutral: "#8C97B2",
+  neutralMuted: "rgba(140,151,178,0.14)",
+  /** Solid fill for neutral value pills and the selected thumb of a segmented control. */
+  neutralFill: "#26314B",
+  warning: "#FFC94D",
+  warningMuted: "rgba(255,201,77,0.12)",
+  overlay: "rgba(3,6,12,0.76)",
 } as const;
 
 /**
@@ -58,14 +65,33 @@ export const fonts =
         bold: inter("Inter_700Bold", "700"),
       } as const);
 
+/**
+ * The display voice: Archivo Expanded, a wide grotesk for prices, dollar
+ * amounts and screen titles, the way the financial pages set their market
+ * figures. Everything else stays in the platform face. The weight is baked
+ * into each file, so `fontWeight` stays normal (Android would otherwise fake
+ * a bolder weight on top).
+ */
+export const displayFonts = {
+  "ArchivoExpanded-Bold": require("../../assets/fonts/ArchivoExpanded-Bold.ttf"),
+  "ArchivoExpanded-ExtraBold": require("../../assets/fonts/ArchivoExpanded-ExtraBold.ttf"),
+};
+export const display = {
+  bold: { fontFamily: "ArchivoExpanded-Bold", fontWeight: "normal" },
+  heavy: { fontFamily: "ArchivoExpanded-ExtraBold", fontWeight: "normal" },
+} as const;
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
+export const radius = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
 
 /** Horizontal padding of every screen. */
 export const gutter = 20;
 
 /** Corner radius of a logo tile: a rounded square, like an app icon. */
 export const tileRadius = (size: number) => Math.round(size * 0.28);
+
+/** Motion: one curve and two durations for every state change. */
+export const motion = { fast: 180, chart: 700 } as const;
 
 export const navigationTheme: Theme = {
   ...DarkTheme,

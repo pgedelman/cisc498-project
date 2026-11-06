@@ -7,7 +7,7 @@ import { type ReactNode, useState } from "react";
 import { Image, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
-import { colors, fonts, gutter, radius, spacing, tileRadius } from "../theme";
+import { colors, display, fonts, gutter, radius, spacing, tileRadius } from "../theme";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "./AppText";
 
@@ -63,7 +63,7 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
 }
 
 /** Muted brand-like colours for companies without a logo, picked by ticker so they stay stable. */
-const MONOGRAM_COLORS = ["#2E3A5C", "#43305C", "#5C3044", "#5C4530", "#2F4F45", "#2A4858", "#4D4D2A", "#5C3333"];
+const MONOGRAM_COLORS = ["#2C3F78", "#4A3275", "#6B2F55", "#6A4A2A", "#245A4C", "#22536B", "#4E5326", "#6B3434"];
 
 export function monogramColor(ticker: string | null | undefined): string {
   let h = 0;
@@ -116,8 +116,8 @@ export function TickerAvatar({
 }
 
 const pillFill: Record<Tone, { bg: string; fg: string }> = {
-  buy: { bg: colors.buy, fg: colors.onPrimary },
-  sell: { bg: colors.sell, fg: colors.onPrimary },
+  buy: { bg: colors.buy, fg: colors.onBuy },
+  sell: { bg: colors.sell, fg: colors.onSell },
   neutral: { bg: colors.neutralFill, fg: colors.text },
 };
 
@@ -165,9 +165,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pillText: { ...fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
+  pillText: { ...display.bold, fontSize: 13, letterSpacing: -0.2 },
   changeText: { ...fonts.semibold },
-  amount: { ...fonts.bold, letterSpacing: -0.3, lineHeight: 21 },
+  amount: { ...display.heavy, letterSpacing: -0.3, lineHeight: 21 },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 64 },
   skeletonText: { flex: 1, gap: 8 },
 });
@@ -215,7 +215,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 }
 
 /** A signed amount as coloured text ("+$3.0M" green, "\u2212$450K" red), for trade lists. */
-export function AmountText({ text, tone, size = 16 }: { text: string; tone: Tone; size?: number }) {
+export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone; size?: number }) {
   const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
   return (
     <AppText tabular style={[styles.amount, { color, fontSize: size }]} numberOfLines={1}>

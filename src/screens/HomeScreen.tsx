@@ -19,9 +19,10 @@ import type { BigBuy } from "../lib/api";
 import { dayHeading, type EarningsEvent, HOUR_LABEL, localDay, pickReported, pickUpcoming } from "../lib/earnings";
 import { formatPrice } from "../lib/format";
 import { dayChange } from "../lib/prices";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, display, fonts, gutter, radius, spacing } from "../theme";
 
 const HOME_ROWS = 3;
+const REPORTING_W = 150;
 
 const MARKETS = [
   { symbol: "SPY", name: "S&P" },
@@ -35,7 +36,7 @@ function todayLabel(): string {
 }
 
 /** One index in the market strip: name, change today, a 30-day line. Rendered only when there is data. */
-function MarketTile({ symbol, name, closes }: { symbol: string; name: string; closes: number[] }) {
+function MarketTile({ symbol, name, closes, first }: { symbol: string; name: string; closes: number[]; first: boolean }) {
   const live = useLivePrice(symbol);
   const change = live.changePercent !== null ? live.changePercent / 100 : dayChange(closes);
   const price = live.price ?? (closes.length ? closes[closes.length - 1] : null);
@@ -43,14 +44,17 @@ function MarketTile({ symbol, name, closes }: { symbol: string; name: string; cl
   const up = (change ?? 0) >= 0;
   const color = change === null ? colors.textMuted : up ? colors.buy : colors.sell;
   return (
-    <View style={styles.tile} accessibilityLabel={`${name} ${formatPrice(price)}${change !== null ? `, ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}`}>
+    <View
+      style={[styles.tile, !first && styles.tileRule]}
+      accessibilityLabel={`${name} ${formatPrice(price)}${change !== null ? `, ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}`}
+    >
       <View style={styles.tileHead}>
         <AppText variant="micro" color={colors.textSecondary} numberOfLines={1} style={styles.flex}>{name}</AppText>
         {closes.length >= 2 ? <Sparkline values={closes} width={34} height={14} color={color} /> : null}
       </View>
-      <AppText variant="bodyStrong" tabular numberOfLines={1}>{formatPrice(price)}</AppText>
-      <AppText variant="micro" tabular color={color}>
-        {change !== null ? `${up ? "+" : "−"}${Math.abs(change * 100).toFixed(2)}%` : symbol}
+      <AppText style={styles.tilePrice} tabular numberOfLines={1} adjustsFontSizeToFit>{formatPrice(price)}</AppText>
+      <AppText variant="micro" tabular color={color} style={styles.tileChange}>
+        {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%` : symbol}
       </AppText>
     </View>
   );
@@ -67,10 +71,12 @@ function ReportingCard({ event, today, onPress }: { event: EarningsEvent; today:
       accessibilityRole="button"
       accessibilityLabel={`${event.ticker} reports ${day}${hour ? `, ${hour}` : ""}${event.insider_buys_30d > 0 ? ". Insiders bought in the 30 days before." : ""}`}
     >
-      <TickerAvatar ticker={event.ticker} logoUrl={event.logo_url} size={44} />
-      <AppText variant="bodyStrong" numberOfLines={1}>{event.ticker}</AppText>
-      <AppText variant="micro" numberOfLines={1} color={colors.textSecondary}>{day}</AppText>
-      {hour ? <AppText variant="micro" numberOfLines={1}>{hour}</AppText> : null}
+      <View style={styles.reportingHead}>
+        <TickerAvatar ticker={event.ticker} logoUrl={event.logo_url} size={28} />
+        <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>{event.ticker}</AppText>
+      </View>
+      <AppText style={styles.reportingDay} numberOfLines={1}>{day}</AppText>
+      <AppText variant="micro" numberOfLines={1} color={colors.textSecondary}>{hour ?? "Time not set"}</AppText>
       {event.insider_buys_30d > 0 ? (
         <View style={styles.insiderRow}>
           <View style={styles.insiderDot} />
@@ -130,7 +136,7 @@ export function HomeScreen() {
 
       {hasMarket ? (
         <View style={styles.markets}>
-          {MARKETS.map((m) => <MarketTile key={m.symbol} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
+          {MARKETS.map((m, i) => <MarketTile key={m.symbol} first={i === 0} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
         </View>
       ) : null}
 
@@ -146,7 +152,7 @@ export function HomeScreen() {
         />
         {upcoming.isPending ? (
           <View style={styles.reportingRow}>
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={104} height={132} radius={radius.lg} />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} width={REPORTING_W} height={118} radius={radius.md + 4} />)}
           </View>
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
@@ -210,23 +216,32 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter, paddingBottom: spacing.md, gap: spacing.md },
   section: { paddingTop: spacing.xl },
-  markets: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm },
-  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: spacing.md, gap: 2 },
+  markets: {
+    flexDirection: "row",
+    marginHorizontal: gutter,
+    marginTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+  },
+  tile: { flex: 1, paddingVertical: 10, paddingRight: 10, gap: 1, minWidth: 0 },
+  tileRule: { paddingLeft: 10, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.borderStrong },
+  tilePrice: { ...display.bold, fontSize: 15, lineHeight: 20, color: colors.text, letterSpacing: -0.3 },
+  tileChange: { ...fonts.semibold },
   tileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
   reportingRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter },
   reporting: {
-    width: 104,
-    alignItems: "center",
+    width: REPORTING_W,
     gap: 2,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderRadius: radius.md + 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
   insiderRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
-  insiderText: { ...fonts.semibold, fontSize: 10.5, color: colors.buy },
+  insiderText: { ...fonts.semibold, fontSize: 11.5, color: colors.buy },
+  reportingHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  reportingDay: { ...display.heavy, fontSize: 17, lineHeight: 22, color: colors.text, marginTop: spacing.sm },
 });

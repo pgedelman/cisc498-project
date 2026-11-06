@@ -19,12 +19,18 @@ import { persistOptions, queryClient, registerQueryClientListeners } from "./src
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ConfigErrorScreen } from "./src/screens/ConfigErrorScreen";
 import { useAuthStore } from "./src/store/authStore";
-import { colors } from "./src/theme";
+import { colors, displayFonts } from "./src/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    ...displayFonts,
+  });
   const initialize = useAuthStore((s) => s.initialize);
   const authReady = useAuthStore((s) => s.initialized);
   const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured);

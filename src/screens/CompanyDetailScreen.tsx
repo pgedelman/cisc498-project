@@ -4,13 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Alert, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
-import { HeroBackdrop, PriceChart } from "../components/Charts";
+import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ErrorState, LoadingView } from "../components/StateViews";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, monogramColor, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
+import { Divider, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -22,7 +22,7 @@ import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "..
 import type { TradeScope } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatDay, formatPrice, prettifyName, secFilingUrl } from "../lib/format";
-import { type ChartRange, RANGE_DAYS, rangeChange, tradeMarkers } from "../lib/prices";
+import { type ChartRange, RANGE_DAYS, rangeChange, tradeCaptions, tradeMarkers } from "../lib/prices";
 import { getPushPermission, syncPushToken } from "../lib/notifications";
 import { shortRole } from "../lib/signal";
 import { useAuthStore } from "../store/authStore";
@@ -128,6 +128,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const closes = useMemo(() => points.map((p) => p.close), [points]);
   const days = useMemo(() => points.map((p) => p.day), [points]);
   const { markers, byIndex } = useMemo(() => tradeMarkers(days, keyTrades.data ?? []), [days, keyTrades.data]);
+  const captions = useMemo(() => tradeCaptions(byIndex, 2), [byIndex]);
 
   if (company.isPending) return <LoadingView label="Loading company..." />;
   if (company.isLoadingError) return <ErrorState message={errorMessage(company.error)} onRetry={() => company.refetch()} />;
@@ -163,14 +164,13 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         />
       }
     >
-      <HeroBackdrop color={monogramColor(detail.ticker)} />
       <View style={styles.hero}>
         <View style={styles.identity}>
-          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={56} />
+          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={48} />
           <View style={styles.flex}>
-            <AppText variant="heading" numberOfLines={1}>{detail.company_name}</AppText>
+            <AppText variant="subheading" style={styles.name} numberOfLines={1}>{detail.company_name}</AppText>
             <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-              {[detail.ticker, detail.industry, detail.market_cap ? formatCompactCurrency(detail.market_cap) : null].filter(Boolean).join(" · ")}
+              {[detail.industry, detail.market_cap ? formatCompactCurrency(detail.market_cap) : null].filter(Boolean).join(" · ") || detail.ticker}
             </AppText>
           </View>
         </View>
@@ -179,7 +179,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
             <AppText variant="bodyStrong" tabular color={change === null ? colors.textMuted : up ? colors.buy : colors.sell}>
               {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%  ` : ""}
-              <AppText variant="caption">{changeLabel}</AppText>
+              <AppText variant="caption" color={colors.textMuted}>{changeLabel}</AppText>
             </AppText>
           </>
         ) : history.isPending || price.status === "loading" ? (
@@ -199,7 +199,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
       {closes.length >= 2 ? (
         <>
-          <PriceChart values={closes} markers={markers} onScrub={setScrub} />
+          <PriceChart values={closes} markers={markers} captions={captions} onScrub={setScrub} height={236} />
           <View style={styles.ranges}>
             {RANGES.map((r) => (
               <Pressable
@@ -219,7 +219,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
               <AppText variant="micro">Insider bought</AppText>
               <View style={[styles.dot, { backgroundColor: colors.sell }]} />
               <AppText variant="micro">Insider sold</AppText>
-              <AppText variant="micro" color={colors.textMuted}>{"  \u00b7  drag to read"}</AppText>
+              <AppText variant="micro" color={colors.textMuted} style={styles.legendHint}>Drag to read</AppText>
             </View>
           ) : null}
         </>
@@ -254,9 +254,10 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       </View>
 
       <View style={styles.section} onLayout={(e) => { sectionY.current.trades = e.nativeEvent.layout.y; }}>
-        <SectionHeader title="Insider trades" />
-        <View style={styles.padded}>
+        <View style={styles.tradesHeader}>
+          <AppText variant="heading" accessibilityRole="header">Insider trades</AppText>
           <SegmentedControl
+            variant="segmented"
             options={[
               { value: "key", label: "Buys & sells" },
               { value: "all", label: "All filings" },
@@ -292,6 +293,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <SectionHeader title="Buying vs. selling, 12 months" />
         <View style={[styles.padded, styles.controls]}>
           <SegmentedControl
+            variant="segmented"
             options={[
               { value: "value", label: "$ Value" },
               { value: "count", label: "Trades" },
@@ -321,17 +323,27 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
-  hero: { paddingHorizontal: gutter, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: 2 },
+  hero: { paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: 2 },
+  name: { fontSize: 18, lineHeight: 23, letterSpacing: -0.2 },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   price: { marginTop: spacing.lg },
   scrubTrades: { marginTop: 4 },
   chartPlaceholder: { height: 200 },
   ranges: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter, marginTop: spacing.md },
-  range: { minWidth: 52, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  range: { minWidth: 56, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   rangeOn: { backgroundColor: colors.primary },
   rangeText: { ...fonts.semibold, fontSize: 13, color: colors.textMuted },
   rangeTextOn: { color: colors.onPrimary },
   markerLegend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.md },
+  legendHint: { marginLeft: 6 },
+  tradesHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    paddingHorizontal: gutter,
+    marginBottom: spacing.xs,
+  },
   dot: { width: 8, height: 8, borderRadius: 4 },
   divider: { marginTop: spacing.lg },
   section: { paddingTop: spacing.xl },

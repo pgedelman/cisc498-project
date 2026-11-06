@@ -5,6 +5,8 @@
 
 import type { InsiderTransaction } from "./api";
 import { toApiError } from "./errors";
+import { formatCompactCurrency } from "./format";
+import { shortRole } from "./signal";
 import { supabase } from "./supabase";
 
 export interface PricePoint {
@@ -94,4 +96,35 @@ export function tradeMarkers(days: string[], trades: InsiderTransaction[]): { ma
     kind: list.reduce((sum, t) => sum + t.signal_direction * t.total_value, 0) >= 0 ? "buy" as const : "sell" as const,
   }));
   return { markers, byIndex };
+}
+
+export interface TradeCaption {
+  /** Index of the chart point the caption points at. */
+  index: number;
+  kind: "buy" | "sell";
+  /** "CEO bought $10.0M", "3 insiders sold $4.2M". */
+  label: string;
+  /** Size of the net trade, used to pick which dots get a caption. */
+  weight: number;
+}
+
+/**
+ * Captions for the biggest trades on a price line: the dots with the most
+ * money behind them get "who did what for how much" written next to them, the
+ * rest stay plain dots. Same-day trades by several insiders are one caption.
+ */
+export function tradeCaptions(byIndex: Map<number, InsiderTransaction[]>, max = 2): TradeCaption[] {
+  const captions: TradeCaption[] = [];
+  for (const [index, list] of byIndex) {
+    const net = list.reduce((sum, t) => sum + t.signal_direction * t.total_value, 0);
+    const kind = net >= 0 ? "buy" : "sell";
+    const side = list.filter((t) => (kind === "buy" ? t.signal_direction > 0 : t.signal_direction < 0));
+    if (side.length === 0) continue;
+    const total = side.reduce((sum, t) => sum + t.total_value, 0);
+    const verb = kind === "buy" ? "bought" : "sold";
+    const people = new Set(side.map((t) => t.reporting_owner_name)).size;
+    const who = people > 1 ? `${people} insiders` : shortRole(side[0].owner_title) ?? "Insider";
+    captions.push({ index, kind, label: `${who} ${verb} ${formatCompactCurrency(total)}`, weight: Math.abs(net) });
+  }
+  return captions.sort((a, b) => b.weight - a.weight).slice(0, max);
 }

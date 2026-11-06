@@ -21,7 +21,7 @@ const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
   Watchlist: ["star", "star-outline"],
 };
 
-/** Five tabs on true black: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
+/** Five tabs on the ink page: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
 export function MainTabs() {
   return (
     <Tab.Navigator
@@ -30,11 +30,11 @@ export function MainTabs() {
         tabBarLabelStyle: styles.label,
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopColor: colors.border,
+          borderTopColor: colors.borderStrong,
           borderTopWidth: StyleSheet.hairlineWidth,
         },
         tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.textFaint,
+        tabBarInactiveTintColor: colors.tabInactive,
         tabBarIcon: ({ focused, color }) => (
           <Ionicons name={icons[route.name][focused ? 0 : 1]} size={24} color={color} />
         ),

@@ -87,7 +87,7 @@ function WatchlistRow({
         }
         right={last !== null ? (
           <>
-            <AppText variant="bodyStrong" tabular>{formatPrice(last)}</AppText>
+            <AppText variant="figure" tabular>{formatPrice(last)}</AppText>
             <ChangePill change={dayChange(closes)} minWidth={70} />
           </>
         ) : (

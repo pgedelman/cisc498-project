@@ -1,24 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSparklines } from "../hooks/usePrices";
 import { type BigBuy, fetchBiggestBuys, queryKeys } from "../lib/api";
 import { formatCompactCurrency, prettifyName, timeAgo } from "../lib/format";
 import { changeSince, indexOnOrAfter } from "../lib/prices";
 import { shortRole } from "../lib/signal";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, display, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Sparkline } from "./Charts";
 import { SectionHeader, Skeleton, TickerAvatar } from "./ui";
 
 const DAYS = 7;
-const CARD = 248;
-const CHART_H = 64;
+const GAP = spacing.md;
+const CHART_H = 104;
 
 /**
- * The week's largest insider purchases as cards: who bought how much, and the
- * stock's last three months with the buy marked on the line.
+ * The week's largest insider purchases, one full-width card at a time: who
+ * bought how much, then the stock's last three months with the buy captioned
+ * on the line, and page dots under the row.
  */
 export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBuy) => void }) {
+  const { width: screen } = useWindowDimensions();
+  const card = Math.min(screen, 560) - gutter * 2;
+  const [page, setPage] = useState(0);
   const buys = useQuery({
     queryKey: queryKeys.biggestBuys(DAYS),
     queryFn: () => fetchBiggestBuys(DAYS),
@@ -30,19 +35,32 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
     return (
       <View style={styles.section}>
         <SectionHeader title="Biggest insider buys" />
-        <View style={styles.row}>
-          <Skeleton width={CARD} height={196} radius={radius.lg} />
-          <Skeleton width={CARD} height={196} radius={radius.lg} />
+        <View style={styles.padded}>
+          <Skeleton width={card} height={268} radius={radius.lg} />
         </View>
       </View>
     );
   }
   if (!buys.data || buys.data.length === 0) return null;
 
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.round(e.nativeEvent.contentOffset.x / (card + GAP));
+    if (next !== page) setPage(next);
+  };
+
   return (
     <View style={styles.section}>
       <SectionHeader title="Biggest insider buys" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} decelerationRate="fast" snapToInterval={CARD + spacing.md} snapToAlignment="start">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+        decelerationRate="fast"
+        snapToInterval={card + GAP}
+        snapToAlignment="start"
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+      >
         {buys.data.map((item) => {
           const role = shortRole(item.owner_title);
           const owner = prettifyName(item.reporting_owner_name);
@@ -53,7 +71,7 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
           return (
             <Pressable
               key={item.id}
-              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.card, { width: card }, pressed && styles.pressed]}
               onPress={() => onOpen(item)}
               accessibilityRole="button"
               accessibilityLabel={`${item.company?.ticker}: ${role ?? "insider"} ${owner} bought ${
@@ -71,21 +89,26 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                 </View>
                 <AppText variant="micro">{timeAgo(item.filing_date, now)}</AppText>
               </View>
-              <AppText style={styles.value} numberOfLines={1}>
-                +{formatCompactCurrency(item.total_value)}
-              </AppText>
-              <AppText variant="caption" numberOfLines={1} color={colors.textSecondary}>
-                {role ? `${role} · ${owner}` : owner}
-              </AppText>
+              <View style={styles.body}>
+                <AppText style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+                  +{formatCompactCurrency(item.total_value)}
+                </AppText>
+                <AppText variant="caption" numberOfLines={1} color={colors.textSecondary}>
+                  {role ? `${owner}, ${role}` : owner}
+                </AppText>
+              </View>
               {hasChart ? (
-                <View style={styles.chart}>
-                  <Sparkline
-                    values={line.closes}
-                    width={CARD - spacing.lg * 2}
-                    height={CHART_H}
-                    fill
-                    markers={markerAt >= 0 ? [{ index: markerAt, kind: "buy" }] : []}
-                  />
+                <>
+                  <View style={styles.chart}>
+                    <Sparkline
+                      values={line.closes}
+                      width={card - 2}
+                      height={CHART_H}
+                      fill
+                      markers={markerAt >= 0 ? [{ index: markerAt, kind: "buy" }] : []}
+                      captions={markerAt >= 0 ? [{ index: markerAt, kind: "buy", label: `${role ?? "Insider"} bought` }] : []}
+                    />
+                  </View>
                   <View style={styles.chartFooter}>
                     <AppText variant="micro">3 months</AppText>
                     {since !== null ? (
@@ -94,33 +117,53 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                       </AppText>
                     ) : null}
                   </View>
-                </View>
-              ) : null}
+                </>
+              ) : (
+                <View style={styles.noChart} />
+              )}
             </Pressable>
           );
         })}
       </ScrollView>
+      {buys.data.length > 1 ? (
+        <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {buys.data.map((item, i) => (
+            <View key={item.id} style={[styles.dot, i === page && styles.dotOn]} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: { gap: spacing.xs },
-  row: { flexDirection: "row", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 2 },
+  padded: { paddingHorizontal: gutter },
+  row: { flexDirection: "row", gap: GAP, paddingHorizontal: gutter, paddingVertical: 2 },
   card: {
-    width: CARD,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: 2,
+    overflow: "hidden",
   },
   pressed: { backgroundColor: colors.surfaceRaised },
   flex: { flex: 1, minWidth: 0 },
-  top: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   ticker: { ...fonts.bold, fontSize: 16, color: colors.text, letterSpacing: -0.1 },
-  value: { ...fonts.bold, fontSize: 30, lineHeight: 36, color: colors.buy, letterSpacing: -0.9 },
-  chart: { marginTop: spacing.md, gap: 4 },
-  chartFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  body: { paddingHorizontal: spacing.lg, paddingTop: 10, gap: 2 },
+  value: { ...display.heavy, fontSize: 40, lineHeight: 46, color: colors.buy, letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
+  chart: { marginTop: spacing.md },
+  chartFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: spacing.lg,
+    paddingTop: 10,
+    paddingBottom: 14,
+  },
+  noChart: { height: spacing.lg },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: spacing.md },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised },
+  dotOn: { width: 18, backgroundColor: colors.text },
 });

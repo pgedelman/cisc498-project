@@ -71,7 +71,7 @@ export const EarningsRow = memo(function EarningsRow({
       ) : (
         <>
           <AppText variant="micro">EPS est.</AppText>
-          <AppText variant="bodyStrong" tabular>{formatEps(event.eps_estimate)}</AppText>
+          <AppText variant="figure" tabular>{formatEps(event.eps_estimate)}</AppText>
         </>
       )}
       onPress={onPress}

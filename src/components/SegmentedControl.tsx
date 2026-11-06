@@ -10,6 +10,8 @@ export interface SegmentOption<T extends string> {
 /**
  * "tabs": text tabs with a white underline (feed filters, sections).
  * "pills": compact chips (chart ranges and toggles).
+ * "segmented": the iOS segmented control, a sunken track with a raised thumb,
+ * for a two- or three-way switch of what a section shows.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -23,11 +25,34 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
   scrollable?: boolean;
-  variant?: "tabs" | "pills";
+  variant?: "tabs" | "pills" | "segmented";
   /** Horizontal padding inside a scrollable row, so it scrolls edge to edge. */
   inset?: number;
 }) {
   const tabs = variant === "tabs";
+  if (variant === "segmented") {
+    return (
+      <View style={styles.track} accessibilityRole="tablist">
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => onChange(option.value)}
+              hitSlop={{ top: 8, bottom: 8 }}
+              style={[styles.segment, selected && styles.segmentSelected]}
+            >
+              <AppText style={[styles.segmentText, selected && styles.segmentTextSelected]} numberOfLines={1}>
+                {option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   const items = options.map((option) => {
     const selected = option.value === value;
     return (
@@ -78,4 +103,17 @@ const styles = StyleSheet.create({
   pillSelected: { backgroundColor: colors.primary },
   pillText: { ...fonts.semibold, fontSize: 13.5, color: colors.textMuted },
   pillTextSelected: { color: colors.onPrimary },
+  track: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 2,
+  },
+  segment: { height: 30, paddingHorizontal: 12, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  segmentSelected: { backgroundColor: colors.neutralFill },
+  segmentText: { ...fonts.semibold, fontSize: 13, color: colors.textSecondary },
+  segmentTextSelected: { color: colors.text },
 });
