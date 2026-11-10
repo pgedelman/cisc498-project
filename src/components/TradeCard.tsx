@@ -78,7 +78,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           {company ? company.ticker : owner}
           {!company && role ? <AppText variant="caption" color={colors.textSecondary}>{`  ${role}`}</AppText> : null}
         </AppText>
-        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.textSecondary}>
+        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.text} style={styles.line}>
           {line}
         </AppText>
         {detail ? (
@@ -103,12 +103,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: gutter,
-    paddingVertical: 12,
+    paddingVertical: 10,
     minHeight: 68,
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
+  line: { fontSize: 13.5 },
   right: { alignItems: "flex-end", gap: 3 },
 });

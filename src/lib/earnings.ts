@@ -4,7 +4,7 @@
  */
 
 import { toApiError } from "./errors";
-import { formatPercent, formatShortDay } from "./format";
+import { formatChange, formatPercent, formatShortDay } from "./format";
 import { supabase } from "./supabase";
 
 export type EarningsHour = "bmo" | "amc" | "dmh" | null;
@@ -87,6 +87,11 @@ export const formatEps = (v: number | null) => (v === null ? "\u2014" : `${v < 0
 /** " +9.41%" after Beat / Miss; empty when unknown or meaningless (a near-zero estimate). */
 export function formatSurprise(pct: number | null): string {
   return pct === null || Math.abs(pct) > 5 ? "" : ` ${formatPercent(pct * 100)}`;
+}
+
+/** The same surprise for a label next to Beat / Miss: one decimal and a true minus (" +9.4%", " −8.2%"). */
+export function formatSurpriseShort(pct: number | null): string {
+  return pct === null || Math.abs(pct) > 5 ? "" : ` ${formatChange(pct)}`;
 }
 
 export const HOUR_LABEL: Record<string, string> = { bmo: "Before open", amc: "After close", dmh: "During market" };

@@ -94,6 +94,7 @@ export function SettingsScreen() {
           tone="action"
           subtitle="Recently viewed feeds, companies and charts are saved on this device so they load instantly and work offline."
           onPress={clearCache}
+          right={<AppText variant="bodyStrong">Clear</AppText>}
         />
       </SettingsGroup>
 

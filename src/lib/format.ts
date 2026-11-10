@@ -82,6 +82,12 @@ export function formatPercent(value: number | null | undefined): string {
   return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
+/** A change given as a fraction, signed with a true minus: 0.115 → "+11.5%", -0.085 → "−8.5%". */
+export function formatChange(fraction: number | null | undefined, digits = 1): string {
+  if (!isNum(fraction)) return "—";
+  return `${fraction > 0 ? "+" : fraction < 0 ? "\u2212" : ""}${Math.abs(fraction * 100).toFixed(digits)}%`;
+}
+
 /** "just now", "5m ago", "3h ago", "2d ago", then "Sep 12" / "Sep 12, 2025". */
 export function timeAgo(iso: string | null | undefined, now: number = Date.now()): string {
   if (!iso) return "—";

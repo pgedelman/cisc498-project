@@ -10,7 +10,7 @@ import { HeaderActions } from "../components/HeaderActions";
 import { ReportFeedCard } from "../components/ReportParts";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
-import { RowDivider, ScreenHeader, SectionHeader, Skeleton, SkeletonRows, TickerAvatar } from "../components/ui";
+import { changeLabel, RowDivider, ScreenHeader, SectionHeader, Skeleton, SkeletonRows, TickerAvatar } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
@@ -39,9 +39,11 @@ function todayLabel(): string {
   return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
-const signed = (change: number) => `${change >= 0 ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%`;
-
-/** One index in the market band: name, change today, a 30-day line. Rendered only when there is data. */
+/**
+ * One index in the market band. The move is the headline, because that is what
+ * "the S&P" means to a reader; the price under it is the tracking fund's
+ * (SPY, QQQ, DIA) and is labelled with its symbol. Rendered only when there is data.
+ */
 function MarketTile({ symbol, name, closes, first }: { symbol: string; name: string; closes: number[]; first: boolean }) {
   const live = useLivePrice(symbol);
   const change = live.changePercent !== null ? live.changePercent / 100 : dayChange(closes);
@@ -52,15 +54,17 @@ function MarketTile({ symbol, name, closes, first }: { symbol: string; name: str
   return (
     <View
       style={[styles.market, !first && styles.marketRule]}
-      accessibilityLabel={`${name} ${formatPrice(price)}${change !== null ? `, ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}`}
+      accessibilityLabel={`${name}${change !== null ? ` ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}. ${symbol} ${formatPrice(price)}`}
     >
       <View style={styles.marketHead}>
         <AppText variant="micro" color={colors.textSecondary} numberOfLines={1} style={styles.flex}>{name}</AppText>
         {closes.length >= 2 ? <Sparkline values={closes} width={34} height={14} color={color} /> : null}
       </View>
-      <AppText style={styles.marketPrice} tabular numberOfLines={1} adjustsFontSizeToFit>{formatPrice(price)}</AppText>
-      <AppText variant="micro" tabular color={color} style={styles.semibold}>
-        {change !== null ? signed(change) : symbol}
+      {change !== null ? (
+        <AppText style={[styles.marketMove, { color }]} tabular numberOfLines={1} adjustsFontSizeToFit>{changeLabel(change)}</AppText>
+      ) : null}
+      <AppText variant="micro" tabular numberOfLines={1}>
+        {symbol} {formatPrice(price)}
       </AppText>
     </View>
   );
@@ -89,15 +93,15 @@ function WatchTile({ item, spark, onPress }: { item: WatchlistItem; spark?: Spar
         <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>{company.ticker}</AppText>
       </View>
       {closes.length >= 2 ? (
-        <Sparkline values={closes} width={TILE_W - spacing.md * 2} height={34} fill />
+        <Sparkline values={closes} width={TILE_W - spacing.md * 2} height={34} color={colors.textMuted} fill />
       ) : (
         <View style={styles.tileNoChart} />
       )}
       <View style={styles.tileFoot}>
-        <AppText variant="figure" tabular numberOfLines={1}>{last !== null ? formatPrice(last) : "—"}</AppText>
+        <AppText variant="figure" tabular numberOfLines={1} adjustsFontSizeToFit>{last !== null ? formatPrice(last) : "—"}</AppText>
         {change !== null ? (
           <AppText variant="micro" tabular color={color} style={styles.semibold}>
-            {change >= 0 ? "+" : "−"}{Math.abs(change * 100).toFixed(2)}%
+            {changeLabel(change)}
           </AppText>
         ) : null}
       </View>
@@ -195,7 +199,7 @@ export function HomeScreen() {
         />
         {watchlist.isPending ? (
           <View style={styles.tileRow}>
-            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={124} radius={20} />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={136} radius={20} />)}
           </View>
         ) : watched.length === 0 ? (
           <Touchable
@@ -238,7 +242,7 @@ export function HomeScreen() {
         />
         {upcoming.isPending ? (
           <View style={styles.tileRow}>
-            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={124} radius={20} />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={136} radius={20} />)}
           </View>
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
@@ -313,12 +317,12 @@ const styles = StyleSheet.create({
   market: { flex: 1, paddingVertical: 12, paddingRight: 10, gap: 1, minWidth: 0 },
   marketRule: { paddingLeft: 12, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.borderStrong },
   marketHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
-  marketPrice: { ...display.semibold, fontSize: 15, lineHeight: 21, color: colors.text, letterSpacing: -0.3 },
+  marketMove: { ...display.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.3 },
   tileRow: { flexDirection: "row", gap: 10, paddingHorizontal: gutter },
   tile: { width: TILE_W, gap: 2, padding: spacing.md, borderRadius: 20, backgroundColor: colors.surface },
   tileHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   tileNoChart: { height: 34 },
-  tileFoot: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 4, marginTop: spacing.sm },
+  tileFoot: { gap: 1, marginTop: spacing.sm },
   reportingDay: { ...display.heavy, fontSize: 17, lineHeight: 23, color: colors.text },
   insiderRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
   insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },

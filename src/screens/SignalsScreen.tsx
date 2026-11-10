@@ -35,7 +35,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         rank={index + 1}
         meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 ${formatShortDay(item.last_trade_date)}`}
         spark={sparks.data?.[item.company_id]?.closes}
-        sparkWidth={52}
+        sparkWidth={46}
         right={<AmountText text={`${buying ? "+" : "\u2212"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />}
         onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         testID={`leader-row-${item.ticker}`}

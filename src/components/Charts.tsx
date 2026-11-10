@@ -27,25 +27,39 @@ export function trendColor(values: number[]): string {
   return values[values.length - 1] >= values[0] ? colors.buy : colors.sell;
 }
 
-/** `inset` keeps the last point (and its dot) clear of the right edge. */
-function scale(values: number[], width: number, height: number, pad: number, inset = 0) {
+function scale(values: number[], width: number, height: number, pad: number) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const x = (i: number) => (values.length === 1 ? width / 2 : (i / (values.length - 1)) * (width - inset));
+  const x = (i: number) => (values.length === 1 ? width / 2 : (i / (values.length - 1)) * width);
   const y = (v: number) => pad + (1 - (v - min) / span) * (height - pad * 2);
   return { x, y };
 }
 
-function linePath(values: number[], width: number, height: number, pad: number, inset = 0) {
-  const { x, y } = scale(values, width, height, pad, inset);
+/**
+ * Where the dot for point `i` is drawn. The line runs edge to edge, so a dot
+ * on the first or last day would be cut in half; it slides along the line
+ * until it is `r` clear of the edge instead (a few pixels, under a day or two).
+ */
+function dotAt(values: number[], s: ReturnType<typeof scale>, width: number, i: number, r: number) {
+  const x = s.x(i);
+  const cx = Math.max(r, Math.min(width - r, x));
+  if (cx === x || values.length < 2 || width <= 0) return { x, y: s.y(values[i]) };
+  const f = (cx / width) * (values.length - 1);
+  const lo = Math.max(0, Math.min(values.length - 2, Math.floor(f)));
+  const v = values[lo] + (values[lo + 1] - values[lo]) * (f - lo);
+  return { x: cx, y: s.y(v) };
+}
+
+function linePath(values: number[], width: number, height: number, pad: number) {
+  const { x, y } = scale(values, width, height, pad);
   const b = Skia.PathBuilder.Make();
   values.forEach((v, i) => (i === 0 ? b.moveTo(x(i), y(v)) : b.lineTo(x(i), y(v))));
   return b.detach();
 }
 
-function areaPath(values: number[], width: number, height: number, pad: number, inset = 0) {
-  const { x, y } = scale(values, width, height, pad, inset);
+function areaPath(values: number[], width: number, height: number, pad: number) {
+  const { x, y } = scale(values, width, height, pad);
   const b = Skia.PathBuilder.Make();
   b.moveTo(x(0), height);
   values.forEach((v, i) => b.lineTo(x(i), y(v)));
@@ -76,8 +90,7 @@ function TradeDot({ cx, cy, r, kind }: { cx: number; cy: number; r: number; kind
 }
 
 const PILL_H = 22;
-const LEADER = 24;
-const EDGE = 4;
+const LEADER = 26;
 
 interface PlacedCaption extends ChartCaption {
   x: number;
@@ -99,17 +112,18 @@ function placeCaptions(
   widths: Record<string, number>,
   width: number,
   height: number,
+  edge: number,
   dots: number[] = [],
 ): PlacedCaption[] {
   const placed: PlacedCaption[] = [];
-  const DOT = 8;
+  const DOT = 11;
   const box = (left: number, top: number, w: number) => ({ l: left, r: left + w, t: top, b: top + PILL_H });
   const hits = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 4 && b.t < a.b + 4;
   for (const c of captions) {
     const w = widths[c.label];
     if (!w) continue;
     const { x, y } = point(c.index);
-    const left = Math.max(EDGE, Math.min(width - w - EDGE, x - w / 2));
+    const left = Math.max(edge, Math.min(width - w - edge, x - w / 2));
     const topFor = (above: boolean) =>
       Math.max(0, Math.min(height - PILL_H, above ? y - LEADER - PILL_H : y + LEADER));
     const prefer = y > height * 0.42;
@@ -139,6 +153,7 @@ function CaptionLayer({
   width,
   height,
   visible,
+  edge,
   dots,
 }: {
   captions: ChartCaption[];
@@ -146,12 +161,14 @@ function CaptionLayer({
   width: number;
   height: number;
   visible: boolean;
+  /** How far a pill stays from the chart's left and right edges (the page or card margin). */
+  edge: number;
   /** Indexes of every trade dot on the chart, so a caption never covers another trade. */
   dots?: number[];
 }) {
   const [widths, setWidths] = useState<Record<string, number>>({});
   const unmeasured = captions.filter((c) => !widths[c.label]);
-  const placed = useMemo(() => placeCaptions(captions, point, widths, width, height, dots), [captions, point, widths, width, height, dots]);
+  const placed = useMemo(() => placeCaptions(captions, point, widths, width, height, edge, dots), [captions, point, widths, width, height, edge, dots]);
   if (!visible) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -196,6 +213,7 @@ export function Sparkline({
   color,
   markers = [],
   captions = [],
+  captionInset = 16,
   fill = false,
 }: {
   values: number[];
@@ -204,17 +222,19 @@ export function Sparkline({
   color?: string;
   markers?: ChartMarker[];
   captions?: ChartCaption[];
+  /** How far caption pills stay from the left and right edges (the card's padding). */
+  captionInset?: number;
   fill?: boolean;
 }) {
   const stroke = color ?? trendColor(values);
   const pad = captions.length ? 8 : 3;
-  const inset = captions.length ? 10 : 0;
+  const dotR = captions.length ? 4.5 : 3.5;
   const paths = useMemo(
-    () => (values.length >= 2 ? { line: linePath(values, width, height, pad, inset), area: areaPath(values, width, height, pad, inset) } : null),
-    [values, width, height, pad, inset],
+    () => (values.length >= 2 ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) } : null),
+    [values, width, height, pad],
   );
-  const s = useMemo(() => scale(values, width, height, pad, inset), [values, width, height, pad, inset]);
-  const point = useMemo(() => (i: number) => ({ x: s.x(i), y: s.y(values[i]) }), [s, values]);
+  const s = useMemo(() => scale(values, width, height, pad), [values, width, height, pad]);
+  const point = useMemo(() => (i: number) => dotAt(values, s, width, i, dotR + 3), [s, values, width, dotR]);
   if (!paths) return <View style={{ width, height }} />;
   const shown = markers.filter((m) => m.index >= 0 && m.index < values.length);
   return (
@@ -226,9 +246,10 @@ export function Sparkline({
           </Path>
         ) : null}
         <Path path={paths.line} style="stroke" strokeWidth={captions.length ? 2 : 1.6} strokeJoin="round" strokeCap="round" color={stroke} />
-        {shown.map((m, i) => (
-          <TradeDot key={i} cx={s.x(m.index)} cy={s.y(values[m.index])} r={captions.length ? 4.5 : 3.5} kind={m.kind} />
-        ))}
+        {shown.map((m, i) => {
+          const d = point(m.index);
+          return <TradeDot key={i} cx={d.x} cy={d.y} r={dotR} kind={m.kind} />;
+        })}
       </Canvas>
       {captions.length ? (
         <CaptionLayer
@@ -237,14 +258,13 @@ export function Sparkline({
           width={width}
           height={height}
           visible
+          edge={captionInset}
         />
       ) : null}
     </View>
   );
 }
 
-/** Room kept on the right of the big chart so the end dot and its halo are never clipped. */
-const END_INSET = 10;
 /** Width of the date label that rides the crosshair while scrubbing. */
 const SCRUB_W = 104;
 const SCRUB_H = 24;
@@ -268,6 +288,7 @@ export function PriceChart({
   captions = [],
   onScrub,
   scrubLabel,
+  captionInset = 20,
   live = false,
   interactive = true,
 }: {
@@ -278,6 +299,8 @@ export function PriceChart({
   onScrub?: (index: number | null) => void;
   /** Text for the label above the crosshair (the day under the finger). */
   scrubLabel?: (index: number) => string;
+  /** How far caption pills stay from the left and right edges (the page gutter, or a card's padding). */
+  captionInset?: number;
   /** The last price is streaming: the end dot breathes. */
   live?: boolean;
   interactive?: boolean;
@@ -317,14 +340,14 @@ export function PriceChart({
 
   const paths = useMemo(
     () => (width > 0 && values.length >= 2
-      ? { line: linePath(values, width, height, pad, END_INSET), area: areaPath(values, width, height, pad, END_INSET) }
+      ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) }
       : null),
     [values, width, height],
   );
 
   const pick = (x: number) => {
     if (values.length < 2 || width <= 0) return;
-    const i = Math.max(0, Math.min(values.length - 1, Math.round((x / (width - END_INSET)) * (values.length - 1))));
+    const i = Math.max(0, Math.min(values.length - 1, Math.round((x / width) * (values.length - 1))));
     if (i !== lastIndex.current) {
       lastIndex.current = i;
       setActive(i);
@@ -338,11 +361,18 @@ export function PriceChart({
     onScrub?.(null);
   };
 
-  const s = useMemo(() => (width > 0 && values.length >= 2 ? scale(values, width, height, pad, END_INSET) : null), [values, width, height]);
-  const point = useMemo(() => (i: number) => (s ? { x: s.x(i), y: s.y(values[i]) } : { x: 0, y: 0 }), [s, values]);
+  const s = useMemo(() => (width > 0 && values.length >= 2 ? scale(values, width, height, pad) : null), [values, width, height]);
+  const point = useMemo(() => (i: number) => (s ? dotAt(values, s, width, i, 9) : { x: 0, y: 0 }), [s, values, width]);
   const shownCaptions = useMemo(() => captions.filter((c) => c.index >= 0 && c.index < values.length), [captions, values.length]);
   const dotIndexes = useMemo(() => markers.map((m) => m.index).filter((i) => i >= 0 && i < values.length), [markers, values.length]);
-  const last = values.length - 1;
+  // Captioned trades are drawn last, so their dots sit on top of a cluster.
+  const drawn = useMemo(() => {
+    const captioned = new Set(shownCaptions.map((c) => c.index));
+    return markers
+      .filter((m) => m.index >= 0 && m.index < values.length)
+      .sort((a, b) => Number(captioned.has(a.index)) - Number(captioned.has(b.index)));
+  }, [markers, shownCaptions, values.length]);
+  const end = s ? dotAt(values, s, width, values.length - 1, 6) : { x: 0, y: 0 };
   const responder = interactive
     ? {
         onStartShouldSetResponder: () => true,
@@ -378,13 +408,14 @@ export function PriceChart({
           <Group opacity={dotOpacity}>
             {live ? (
               <>
-                <Circle cx={s.x(last)} cy={s.y(values[last])} r={haloRadius} color={stroke} opacity={haloOpacity} />
-                <Circle cx={s.x(last)} cy={s.y(values[last])} r={3.5} color={stroke} />
+                <Circle cx={end.x} cy={end.y} r={haloRadius} color={stroke} opacity={haloOpacity} />
+                <Circle cx={end.x} cy={end.y} r={3.5} color={stroke} />
               </>
             ) : null}
-            {markers.filter((m) => m.index >= 0 && m.index < values.length).map((m, i) => (
-              <TradeDot key={i} cx={s.x(m.index)} cy={s.y(values[m.index])} r={5} kind={m.kind} />
-            ))}
+            {drawn.map((m) => {
+              const d = point(m.index);
+              return <TradeDot key={m.index} cx={d.x} cy={d.y} r={5} kind={m.kind} />;
+            })}
           </Group>
           {active !== null ? (
             <>
@@ -397,7 +428,7 @@ export function PriceChart({
       ) : null}
       {s && active !== null && scrubLabel ? (
         <View
-          style={[styles.scrub, { left: Math.max(EDGE, Math.min(width - SCRUB_W - EDGE, s.x(active) - SCRUB_W / 2)) }]}
+          style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(active) - SCRUB_W / 2)) }]}
           pointerEvents="none"
         >
           <Text style={styles.scrubText} numberOfLines={1}>{scrubLabel(active)}</Text>
@@ -405,7 +436,15 @@ export function PriceChart({
       ) : null}
       {s && shownCaptions.length ? (
         <Animated.View style={[StyleSheet.absoluteFill, captionStyle]} pointerEvents="none">
-          <CaptionLayer captions={shownCaptions} point={point} width={width} height={height} visible={active === null} dots={dotIndexes} />
+          <CaptionLayer
+            captions={shownCaptions}
+            point={point}
+            width={width}
+            height={height}
+            visible={active === null}
+            edge={captionInset}
+            dots={dotIndexes}
+          />
         </Animated.View>
       ) : null}
     </View>

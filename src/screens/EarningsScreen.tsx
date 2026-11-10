@@ -97,7 +97,9 @@ export function EarningsScreen() {
                   accessibilityState={{ selected }}
                   accessibilityLabel={`${dayHeading(s.day, today, tomorrow, yesterday)}: ${s.data.length} companies`}
                 >
-                  <AppText style={[styles.dayName, selected && styles.dayNameOn]}>{s.day === today ? "Today" : w.short}</AppText>
+                  <AppText style={[styles.dayName, s.day === today && styles.dayToday, selected && styles.dayNameOn]}>
+                    {s.day === today ? "Today" : w.short}
+                  </AppText>
                   <AppText style={[styles.dayNumber, selected && styles.onPrimary]}>{w.date}</AppText>
                   <View style={styles.logos}>
                     {s.data.slice(0, 3).map((e, i) => (
@@ -159,6 +161,7 @@ const styles = StyleSheet.create({
   },
   dayCardOn: { backgroundColor: colors.primary },
   dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
+  dayToday: { ...fonts.semibold, color: colors.text },
   dayNameOn: { color: "rgba(6,10,19,0.64)" },
   dayNumber: { ...display.heavy, fontSize: 20, lineHeight: 26, color: colors.text },
   dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },

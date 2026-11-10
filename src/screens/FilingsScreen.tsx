@@ -1,6 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
@@ -44,23 +45,17 @@ export function FilingsScreen() {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader
-            title="Filings"
-            right={
-              <View style={styles.headerRight}>
-                <InfoButton
-                  title="10-K and 10-Q reports"
-                  lines={[
-                    "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
-                    "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
-                  ]}
-                />
-                <HeaderActions />
-              </View>
-            }
-          />
-          <View style={styles.controls}>
-            <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+          <ScreenHeader title="Filings" right={<HeaderActions />} />
+          <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+          <View style={styles.statusRow}>
+            <AppText variant="micro">10-K and 10-Q reports, compared with the last one</AppText>
+            <InfoButton
+              title="10-K and 10-Q reports"
+              lines={[
+                "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
+                "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
+              ]}
+            />
           </View>
           <Divider />
         </View>
@@ -85,6 +80,12 @@ export function FilingsScreen() {
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  controls: { marginBottom: spacing.md },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: gutter,
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
 });

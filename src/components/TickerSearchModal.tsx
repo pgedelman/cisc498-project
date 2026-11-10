@@ -11,10 +11,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
-import { IconButton, TickerAvatar } from "./ui";
+import { Divider, IconButton, TickerAvatar } from "./ui";
 
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
@@ -120,7 +120,7 @@ export function TickerSearchModal({
             autoCapitalize="characters"
             autoCorrect={false}
             placeholder="Ticker or company name"
-            placeholderTextColor={colors.textFaint}
+            placeholderTextColor={colors.placeholder}
             style={styles.input}
             returnKeyType="search"
             accessibilityLabel="Search by ticker or company name"
@@ -139,6 +139,7 @@ export function TickerSearchModal({
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.list}
+          ItemSeparatorComponent={Separator}
           renderItem={({ item }) => {
             const watched = watchedIds.has(item.id);
             return (
@@ -156,9 +157,7 @@ export function TickerSearchModal({
                     {item.company_name}
                   </AppText>
                 </View>
-                {onOpen ? (
-                  <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-                ) : (
+                {onOpen ? null : (
                   <Ionicons
                     name={watched ? "checkmark-circle" : "add-circle"}
                     size={28}
@@ -200,6 +199,11 @@ export function TickerSearchModal({
   );
 }
 
+/** The same inset hairline as every other list: from where the text starts. */
+function Separator() {
+  return <Divider inset={avatarSize + spacing.md} />;
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: gutter, gap: spacing.md },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
@@ -219,8 +223,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     minHeight: 68,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
     gap: spacing.md,
   },
   rowPressed: { opacity: 0.6 },

@@ -7,9 +7,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { formatCompactCurrency, formatShortDay } from "../lib/format";
+import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
 import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarSize, colors, fonts, gutter, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { TickerAvatar } from "./ui";
 
@@ -44,7 +44,7 @@ export function reportChips(row: Pick<ReportFeedRow, "new_risks" | "removed_risk
     const up = row.revenue_yoy >= 0;
     chips.push({
       icon: up ? "trending-up" : "trending-down",
-      text: `Revenue ${up ? "+" : "−"}${Math.abs(row.revenue_yoy * 100).toFixed(1)}%`,
+      text: `Revenue ${formatChange(row.revenue_yoy)}`,
       color: up ? colors.buy : colors.sell,
     });
   }
@@ -93,9 +93,14 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
   );
 });
 
-const SEVERITY_COLOR = { high: colors.sell, medium: colors.warning, low: colors.textMuted } as const;
+/** Severity is a fact from the filing, not a verdict: weight of white, never mint, coral or amber. */
+const SEVERITY_COLOR = { high: colors.text, medium: colors.textSecondary, low: colors.textMuted } as const;
 
-/** One risk or positive as a card: badges, title, why it matters and the verbatim quote. */
+/**
+ * One risk or positive in the report's list: badges, title, why it matters and
+ * the verbatim quote in its own inset box. Amber is kept for a new risk, the
+ * same meaning it has in every list.
+ */
 export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpenFiling?: () => void }) {
   const change = CHANGE_LABEL[item.change];
   const positive = item.kind === "positive";
@@ -105,9 +110,19 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
         {positive ? (
           <Chip icon="arrow-up-circle" text="Positive" color={colors.buy} />
         ) : item.severity && item.change !== "removed" ? (
-          <Chip icon="alert-circle" text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={SEVERITY_COLOR[item.severity]} />
+          <Chip icon="alert-circle-outline" text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={SEVERITY_COLOR[item.severity]} />
         ) : null}
-        {change ? <Chip icon={item.change === "new" ? "sparkles-outline" : item.change === "removed" ? "remove-circle-outline" : "create-outline"} text={change} color={colors.text} /> : null}
+        {change ? (
+          item.change === "new" && !positive ? (
+            <Chip icon="warning-outline" text={change} color={colors.warning} />
+          ) : (
+            <Chip
+              icon={item.change === "new" ? "add-circle-outline" : item.change === "removed" ? "remove-circle-outline" : "create-outline"}
+              text={change}
+              color={colors.textSecondary}
+            />
+          )
+        ) : null}
         <AppText variant="micro">{item.section === "mdna" ? "MD&A" : "Risk Factors"}</AppText>
       </View>
       <AppText variant="subheading">{item.title}</AppText>
@@ -120,7 +135,7 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
           accessibilityRole={onOpenFiling ? "link" : undefined}
           accessibilityLabel={`Quote from the filing${item.page ? `, page ${item.page}` : ""}: ${item.quote}`}
         >
-          <Ionicons name="chatbox-ellipses-outline" size={14} color={colors.textFaint} />
+          <Ionicons name="chatbox-ellipses-outline" size={14} color={colors.textMuted} />
           <View style={styles.flex}>
             <AppText variant="caption" color={colors.text} style={styles.quoteText}>
               {item.quote}
@@ -141,45 +156,65 @@ export interface FinancialBar {
   netIncome: number | null;
 }
 
-/** Revenue (grey) and net income (green / red) per period, as simple bars. */
-export function FinancialBars({ bars, height = 120 }: { bars: FinancialBar[]; height?: number }) {
+/**
+ * Revenue and net income per period as paired bars on one scale (so the gap
+ * between them is the margin), with each period's two figures written out:
+ * revenue above the bars, profit or loss under the period.
+ */
+export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; height?: number }) {
   const max = Math.max(1, ...bars.flatMap((b) => [Math.abs(b.revenue ?? 0), Math.abs(b.netIncome ?? 0)]));
+  const hasProfit = bars.some((b) => (b.netIncome ?? 0) > 0);
+  const hasLoss = bars.some((b) => (b.netIncome ?? 0) < 0);
   return (
     <View>
-      <View style={[styles.bars, { height }]}>
-        {bars.map((b) => (
-          <View
-            key={b.label}
-            style={styles.barGroup}
-            accessibilityLabel={`${b.label}: revenue ${formatCompactCurrency(b.revenue)}, net income ${formatCompactCurrency(b.netIncome)}`}
-          >
-            <View style={[styles.bar, { height: (Math.abs(b.revenue ?? 0) / max) * height, backgroundColor: colors.neutralFill }]} />
+      <View style={styles.bars}>
+        {bars.map((b) => {
+          const profit = (b.netIncome ?? 0) >= 0;
+          return (
             <View
-              style={[
-                styles.bar,
-                {
-                  height: Math.max(2, (Math.abs(b.netIncome ?? 0) / max) * height),
-                  backgroundColor: (b.netIncome ?? 0) >= 0 ? colors.buy : colors.sell,
-                },
-              ]}
-            />
-          </View>
-        ))}
-      </View>
-      <View style={styles.barLabels}>
-        {bars.map((b) => (
-          <AppText key={b.label} variant="micro" style={styles.barLabel} numberOfLines={1}>
-            {b.label}
-          </AppText>
-        ))}
+              key={b.label}
+              style={styles.barCol}
+              accessibilityLabel={`${b.label}: revenue ${formatCompactCurrency(b.revenue)}, net income ${formatCompactCurrency(b.netIncome)}`}
+            >
+              <AppText style={styles.barValue} tabular numberOfLines={1} adjustsFontSizeToFit>
+                {formatCompactCurrency(b.revenue)}
+              </AppText>
+              <View style={[styles.barGroup, { height }]}>
+                <View style={[styles.bar, { height: Math.max(2, (Math.abs(b.revenue ?? 0) / max) * height), backgroundColor: colors.barNeutral }]} />
+                <View
+                  style={[
+                    styles.bar,
+                    { height: Math.max(3, (Math.abs(b.netIncome ?? 0) / max) * height), backgroundColor: profit ? colors.buy : colors.sell },
+                  ]}
+                />
+              </View>
+              <AppText variant="micro" style={styles.barLabel} numberOfLines={1}>
+                {b.label}
+              </AppText>
+              {b.netIncome !== null ? (
+                <AppText style={[styles.barValue, { color: profit ? colors.buy : colors.sell }]} tabular numberOfLines={1} adjustsFontSizeToFit>
+                  {formatCompactCurrency(b.netIncome).replace("-", "\u2212")}
+                </AppText>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
       <View style={styles.legend}>
-        <View style={[styles.swatch, { backgroundColor: colors.neutralFill }]} />
+        <View style={[styles.swatch, { backgroundColor: colors.barNeutral }]} />
         <AppText variant="micro">Revenue</AppText>
-        <View style={[styles.swatch, { backgroundColor: colors.buy }]} />
-        <AppText variant="micro">Net income</AppText>
-        <View style={[styles.swatch, { backgroundColor: colors.sell }]} />
-        <AppText variant="micro">Net loss</AppText>
+        {hasProfit ? (
+          <>
+            <View style={[styles.swatch, styles.swatchGap, { backgroundColor: colors.buy }]} />
+            <AppText variant="micro">Net income</AppText>
+          </>
+        ) : null}
+        {hasLoss ? (
+          <>
+            <View style={[styles.swatch, styles.swatchGap, { backgroundColor: colors.sell }]} />
+            <AppText variant="micro">Net loss</AppText>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -196,23 +231,18 @@ const styles = StyleSheet.create({
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6 },
-  item: {
-    marginHorizontal: gutter,
-    marginVertical: spacing.sm,
-    padding: spacing.lg,
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-  },
+  item: { paddingHorizontal: gutter, paddingVertical: 18, gap: spacing.sm },
   badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 6, flexWrap: "wrap" },
-  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surfaceRaised, borderRadius: radius.md, padding: spacing.md },
+  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginTop: 2 },
   quoteText: { fontStyle: "italic", lineHeight: 19 },
   quoteFooter: { marginTop: 4 },
-  bars: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },
-  barGroup: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 2 },
+  bars: { flexDirection: "row", gap: 6 },
+  barCol: { flex: 1, alignItems: "center", gap: 4, minWidth: 0 },
+  barGroup: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 3 },
   bar: { width: 12, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  barLabels: { flexDirection: "row", gap: 6, marginTop: 6 },
-  barLabel: { flex: 1, textAlign: "center" },
-  legend: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md },
-  swatch: { width: 8, height: 8, borderRadius: 2, marginLeft: 4 },
+  barLabel: { textAlign: "center" },
+  barValue: { ...fonts.semibold, fontSize: 11.5, lineHeight: 15, color: colors.textSecondary, textAlign: "center", alignSelf: "stretch" },
+  legend: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.lg },
+  swatch: { width: 8, height: 8, borderRadius: 2 },
+  swatchGap: { marginLeft: 8 },
 });

@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   headerTitle: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
   headerTicker: { ...fonts.semibold, fontSize: 16, color: colors.text },
   headerPrice: { ...display.semibold, fontSize: 14, color: colors.text, letterSpacing: -0.2 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginRight: Platform.OS === "web" ? gutter - 4 : 0 },
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: 2 },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   name: { fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },

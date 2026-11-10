@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { type EarningsEvent, earningsOutcome, formatEps, formatSurprise, HOUR_LABEL } from "../lib/earnings";
+import { type EarningsEvent, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL } from "../lib/earnings";
 import { formatCompactCurrency } from "../lib/format";
 import { colors, fonts, radius } from "../theme";
 import { AppText } from "./AppText";
@@ -59,7 +59,7 @@ export const EarningsRow = memo(function EarningsRow({
         <>
           <View style={[styles.tag, { backgroundColor: `${o.color}24` }]}>
             <AppText variant="micro" color={o.color} style={styles.tagText}>
-              {o.text}{formatSurprise(event.eps_surprise_pct)}
+              {o.text}{outcome === "inline" ? "" : formatSurpriseShort(event.eps_surprise_pct)}
             </AppText>
           </View>
           {move !== undefined && move !== null ? (

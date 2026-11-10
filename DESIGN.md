@@ -150,7 +150,11 @@ surfaces, circular logos, one control hierarchy, touch feedback and motion.
 - `buy` (mint) = buying / up, `sell` (coral) = selling / down. They colour amounts, % changes,
   chart lines, trade dots and caption pills. Value pills are a soft tint of the colour with the
   colour as text, never a solid block. Direction is always also carried by a sign, arrow or verb.
-- `warning` (amber) marks new risks only.
+- `warning` (amber) marks new risks only, in lists and on the report page alike. Risk severity
+  (high / medium / low) and management's tone are facts from the filing, not verdicts: they are
+  written in weights of white, never in mint, coral or amber.
+- Neutral chart bars (revenue, expected EPS) are `#5A6480`, 3.4:1 on the page, so they read as
+  data. Placeholder text is `#7D88A3`.
 - Text: `text` primary, `text-secondary` for second lines, `text-muted` for captions, `text-faint`
   only for icons at rest and dividers (under 4.5:1), `tab-inactive` for tab labels at rest.
 - Dark only.
@@ -168,8 +172,9 @@ copy 15-16. Headings carry their own weight: no eyebrow labels above them.
 20pt gutter. A section gets 28-32pt above its heading and 12 below. Lists are flat rows (68pt, logo
 44, 12 gap) separated by hairlines inset to the text. Cards are for featured content: the week's
 biggest buy (one full-width card at a time with page dots), watchlist and reporting tiles, the
-stat strip, the next earnings date, the latest filing, report items. The market strip is a banded
-row with hairline rules. Never a card inside a card. Every tappable thing is at least 44pt tall.
+stat strip, the next earnings date, the latest filing, the AI summary. A report's risks and
+positives are a flat list with hairlines; the filing's quote is the only inset box. The market
+strip is a banded row with hairline rules. Never a card inside a card. Every tappable thing is at least 44pt tall.
 
 ## Control hierarchy
 
@@ -195,6 +200,23 @@ user's initial. The one primary action on a screen (add to watchlist) is a white
 - The company chart also has a dotted rule at the period's opening price, a crosshair with a date
   label while scrubbing (captions hide), and, while the price is live, a breathing end dot.
 - The biggest-buy cards on Home and the sign-in illustration use the same captions.
+- Lines and fills run edge to edge. A dot on the first or last day slides along the line until it
+  is clear of the edge rather than being cut in half. Caption pills keep the page gutter (20) on
+  the full-bleed chart and the card padding (16) inside a card.
+
+## Numbers and small charts
+
+- **Price moves** are a triangle and a size: "▲ 1.24%", "▼ 0.76%". Two decimals for a stock's
+  move. **Dollar amounts** carry a sign instead: "+$3.0M", "−$450K". **Fundamentals and EPS
+  surprise** are signed with one decimal ("Revenue +11.5%", "Beat +9.5%"). Always a true minus.
+- Sparklines in list rows and watchlist tiles are neutral grey-blue: the number beside them
+  carries the direction and may describe a different window than the line. Only a chart whose
+  own window is the headline (the company chart, the biggest-buy card, the index strip) is
+  coloured by its direction.
+- Bar charts write their values out (revenue above the bars, profit or loss under the period, EPS
+  above each quarter), and a legend names only what is drawn.
+- The index strip leads with the move; the price under it is the tracking fund's and is labelled
+  with its symbol (SPY, QQQ, DIA).
 
 ## Motion and touch
 
@@ -204,6 +226,8 @@ user's initial. The one primary action on a screen (add to watchlist) is a white
 - **Chart:** the company price line draws in from the left (700ms, exponential ease-out) when the
   data or range changes, then dots and captions fade in.
 - **Loading:** skeletons breathe; the Live dot emits a slow ring.
+- **Switches:** on iOS an ink thumb on a paper-white track when on; on Android and the web, where
+  the thumb overhangs the track, a white thumb on a lighter track. Never mint.
 - **Haptics** (`src/lib/haptics.ts`): a selection tick for tabs, segments, chips and chart scrub; a
   soft tap for buttons; a success tap when a company is added to the watchlist.
 - Reduce Motion: everything above lands instantly; presses only dim.

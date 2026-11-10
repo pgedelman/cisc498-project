@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   },
   marker: {
     position: "absolute",
-    top: -StyleSheet.hairlineWidth,
+    top: 0,
     left: 0,
     width: INDICATOR_W,
     height: 3,

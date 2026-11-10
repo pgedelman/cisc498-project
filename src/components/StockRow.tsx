@@ -14,7 +14,11 @@ export interface StockRowProps {
   subtitleColor?: string;
   /** Third line, only when it carries information. */
   meta?: string;
-  /** Closes for the mini chart between the text and the right column. */
+  /**
+   * Closes for the mini chart between the text and the right column. Drawn in
+   * a neutral colour: the number beside it carries the direction, and may
+   * describe a different window than the line.
+   */
   spark?: number[];
   sparkWidth?: number;
   /** Right column: a value with a small caption under it. */
@@ -88,7 +92,7 @@ export const StockRow = memo(function StockRow({
           </AppText>
         ) : null}
       </View>
-      {spark && spark.length >= 2 ? <Sparkline values={spark} width={sparkWidth} height={30} /> : null}
+      {spark && spark.length >= 2 ? <Sparkline values={spark} width={sparkWidth} height={30} color={colors.textMuted} /> : null}
       {right ? <View style={styles.right}>{right}</View> : null}
     </Pressable>
   );

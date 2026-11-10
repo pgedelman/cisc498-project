@@ -9,11 +9,11 @@ import { InfoButton } from "../components/InfoButton";
 import { Chip, FinancialBars, FormTag, ReportItemCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
-import { SectionHeader, TickerAvatar } from "../components/ui";
+import { Divider, SectionHeader, TickerAvatar } from "../components/ui";
 import { useCompany } from "../hooks/useCompany";
 import { useFilingReport } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
-import { formatCompactCurrency, formatCompactNumber, formatDay, formatPercent } from "../lib/format";
+import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay } from "../lib/format";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, type ReportMetric } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
@@ -22,9 +22,9 @@ type Props = NativeStackScreenProps<AppStackParamList, "FilingReport">;
 type Tab = "risks" | "positives" | "numbers";
 
 const OUTLOOK = {
-  improving: { text: "Management sounds upbeat", icon: "trending-up", color: colors.buy },
-  stable: { text: "Management sounds steady", icon: "remove", color: colors.textMuted },
-  deteriorating: { text: "Management sounds cautious", icon: "trending-down", color: colors.sell },
+  improving: { text: "Management sounds upbeat", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
+  stable: { text: "Management sounds steady", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
+  deteriorating: { text: "Management sounds cautious", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
 } as const;
 
 function formatMetric(m: Pick<ReportMetric, "unit">, v: number | null): string {
@@ -97,7 +97,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
         {revenueChange !== null ? (
           <Chip
             icon={revenueChange >= 0 ? "trending-up" : "trending-down"}
-            text={`Revenue ${formatPercent(revenueChange * 100)}`}
+            text={`Revenue ${formatChange(revenueChange)}`}
             color={revenueChange >= 0 ? colors.buy : colors.sell}
           />
         ) : null}
@@ -152,8 +152,11 @@ export function FilingReportScreen({ route, navigation }: Props) {
         </AppText>
       ) : (
         <View style={styles.items}>
-          {(tab === "risks" ? risks : positives).map((item) => (
-            <ReportItemCard key={item.id} item={item} onOpenFiling={openFiling} />
+          {(tab === "risks" ? risks : positives).map((item, i) => (
+            <View key={item.id}>
+              {i > 0 ? <Divider inset={gutter} /> : null}
+              <ReportItemCard item={item} onOpenFiling={openFiling} />
+            </View>
           ))}
         </View>
       )}
@@ -203,7 +206,7 @@ function Numbers({ metrics }: { metrics: ReportMetric[] }) {
               <AppText variant="figure" tabular>{formatMetric(m, m.value)}</AppText>
               {change !== null ? (
                 <AppText variant="caption" tabular color={change >= 0 ? colors.buy : colors.sell}>
-                  {formatPercent(change * 100)}
+                  {formatChange(change)}
                 </AppText>
               ) : null}
             </View>
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
   summaryText: { fontSize: 16, lineHeight: 24 },
   section: { paddingTop: 32 },
   tabs: { paddingHorizontal: gutter, paddingTop: 32 },
-  items: { paddingVertical: spacing.sm },
+  items: { paddingTop: spacing.sm },
   empty: { paddingHorizontal: gutter, paddingVertical: spacing.xl },
   metricRow: {
     flexDirection: "row",

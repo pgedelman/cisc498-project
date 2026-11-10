@@ -7,12 +7,12 @@ export const LEGAL_DISCLAIMER =
 
 export function Disclaimer() {
   return (
-    <AppText variant="caption" color={colors.textFaint} style={styles.text} accessibilityRole="text">
+    <AppText variant="micro" color={colors.textMuted} style={styles.text} accessibilityRole="text">
       {LEGAL_DISCLAIMER}
     </AppText>
   );
 }
 
 const styles = StyleSheet.create({
-  text: { lineHeight: 18 },
+  text: { lineHeight: 17 },
 });

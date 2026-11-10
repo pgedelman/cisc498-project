@@ -26,6 +26,8 @@ export const colors = {
   textMuted: "#8C97B2",
   /** Under 4.5:1: icons at rest, dividers and disabled states only, never running text. */
   textFaint: "#56607A",
+  /** Placeholder text in inputs: quieter than a caption, still 5:1 on a surface. */
+  placeholder: "#7D88A3",
   /** Tab labels at rest: quiet but still readable (4.7:1). */
   tabInactive: "#75809B",
   /** Interactive: paper white. */
@@ -44,8 +46,10 @@ export const colors = {
   onSell: "#1A0503",
   neutral: "#8C97B2",
   neutralMuted: "rgba(140,151,178,0.14)",
-  /** Solid fill for neutral value pills and the selected thumb of a segmented control. */
+  /** Solid fill for the selected thumb of a segmented control and other raised neutral shapes. */
   neutralFill: "#26314B",
+  /** Neutral bars in charts (revenue, expected EPS): 3.4:1 on the page so they read as data. */
+  barNeutral: "#5A6480",
   warning: "#FFC94D",
   warningMuted: "rgba(255,201,77,0.12)",
   overlay: "rgba(3,6,12,0.76)",

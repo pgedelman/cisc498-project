@@ -22,7 +22,7 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(function FormFiel
       <View style={[styles.inputRow, focused && styles.focused, error ? styles.invalid : null]}>
         <TextInput
           ref={ref}
-          placeholderTextColor={colors.textFaint}
+          placeholderTextColor={colors.placeholder}
           selectionColor={colors.primary}
           accessibilityLabel={label}
           style={[styles.input, style]}

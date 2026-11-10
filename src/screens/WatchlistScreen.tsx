@@ -81,8 +81,8 @@ function WatchlistRow({
         spark={closes.length >= 2 ? closes : undefined}
         badges={
           <>
-            {soon ? <Ionicons name="calendar" size={13} color={colors.warning} accessibilityLabel="Earnings this week" /> : null}
-            {filing ? <Ionicons name="document-text" size={13} color={colors.primary} accessibilityLabel="New filing" /> : null}
+            {soon ? <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} accessibilityLabel="Earnings this week" /> : null}
+            {filing ? <Ionicons name="document-text-outline" size={13} color={colors.textSecondary} accessibilityLabel="New filing" /> : null}
           </>
         }
         right={last !== null ? (

@@ -9,10 +9,18 @@ import { Divider } from "./ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-/** Off: a pale thumb on a dark track. On: an ink thumb on paper white, like every selected control in the app. */
+/**
+ * Switches follow the app's rule that white means selected and mint means
+ * money. On iOS the thumb sits inside the track, so "on" is an ink thumb on a
+ * paper-white track. On Android and the web the thumb is drawn larger than
+ * the track, so it stays white and the track lightens instead.
+ */
+const INSET_THUMB = Platform.OS === "ios";
 const THUMB_OFF = "#C9D1E4";
+const THUMB_ON = INSET_THUMB ? colors.onPrimary : "#FFFFFF";
+const TRACK_ON = INSET_THUMB ? colors.primary : colors.textMuted;
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
-const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: colors.onPrimary } as object) : {};
+const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: THUMB_ON } as object) : {};
 
 export function SettingsGroup({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
@@ -114,8 +122,8 @@ export function SettingsSwitch({
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          trackColor={{ true: colors.primary, false: colors.neutralFill }}
-          thumbColor={value ? colors.onPrimary : THUMB_OFF}
+          trackColor={{ true: TRACK_ON, false: colors.neutralFill }}
+          thumbColor={value ? THUMB_ON : THUMB_OFF}
           ios_backgroundColor={colors.neutralFill}
           {...WEB_SWITCH}
           accessibilityLabel={title}

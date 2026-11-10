@@ -99,7 +99,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             yKeys={["buys", "sells", "routine"]}
             chartPressState={state}
             domain={{ y: [0] }}
-            domainPadding={{ left: 14, right: 14, top: 20 }}
+            domainPadding={{ left: 16, right: 16, top: 20 }}
             xAxis={{ font, labelColor: colors.textMuted, lineColor: "transparent", tickCount: chartData.length }}
             yAxis={[
               {
@@ -114,8 +114,8 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             {({ points, chartBounds }) => (
               <BarGroup
                 chartBounds={chartBounds}
-                betweenGroupPadding={0.35}
-                withinGroupPadding={0.12}
+                betweenGroupPadding={0.22}
+                withinGroupPadding={0.06}
                 roundedCorners={{ topLeft: 3, topRight: 3 }}
               >
                 <BarGroup.Bar points={points.buys} color={colors.buy} animate={{ type: "timing", duration: 450 }} />

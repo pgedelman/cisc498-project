@@ -206,21 +206,27 @@ export function ValuePill({ text, tone, minWidth = 72 }: { text: string; tone: T
   );
 }
 
-/** "+1.24%" on a soft mint or coral tint; a dash when unknown. */
+/**
+ * How every price move is written: a triangle for the direction, then the
+ * size ("▲ 1.24%", "▼ 0.76%"). Dollar amounts use a sign instead ("+$3.0M").
+ */
+export function changeLabel(change: number, digits = 2): string {
+  return `${change >= 0 ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(digits)}%`;
+}
+
+/** "▲ 1.24%" on a soft mint or coral tint; a dash when unknown. */
 export function ChangePill({ change, minWidth = 72 }: { change: number | null | undefined; minWidth?: number }) {
   const known = change !== null && change !== undefined && Number.isFinite(change);
   const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
-  const text = known ? `${change! > 0 ? "+" : change! < 0 ? "−" : ""}${Math.abs(change! * 100).toFixed(2)}%` : "—";
-  return <ValuePill text={text} tone={tone} minWidth={minWidth} />;
+  return <ValuePill text={known ? changeLabel(change!) : "—"} tone={tone} minWidth={minWidth} />;
 }
 
 /** "▲ 12.4%" in mint / coral text. */
 export function ChangeText({ change, style }: { change: number | null | undefined; style?: object }) {
   if (change === null || change === undefined || !Number.isFinite(change)) return null;
-  const up = change >= 0;
   return (
-    <AppText variant="caption" color={up ? colors.buy : colors.sell} style={[styles.changeText, style]} tabular>
-      {up ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%
+    <AppText variant="caption" color={change >= 0 ? colors.buy : colors.sell} style={[styles.changeText, style]} tabular>
+      {changeLabel(change, 1)}
     </AppText>
   );
 }
@@ -288,18 +294,12 @@ const styles = StyleSheet.create({
   avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   logoBox: { backgroundColor: "#FFFFFF" },
   avatarText: { ...fonts.semibold, color: colors.text, letterSpacing: -0.2, textAlign: "center" },
-  userAvatar: {
-    backgroundColor: colors.surfaceRaised,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
+  userAvatar: { backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
   userInitial: { ...fonts.semibold, color: colors.text, textAlign: "center" },
   iconButton: { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   iconButtonFilled: { backgroundColor: colors.primary },
   pill: { height: 28, paddingHorizontal: 9, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  pillText: { ...display.semibold, fontSize: 12.5, letterSpacing: -0.2 },
+  pillText: { ...display.semibold, fontSize: 12, letterSpacing: -0.2 },
   changeText: { ...fonts.semibold },
   amount: { ...display.semibold, letterSpacing: -0.3, lineHeight: 20 },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 68 },
