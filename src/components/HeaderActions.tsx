@@ -1,34 +1,31 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { colors } from "../theme";
+import { StyleSheet, View } from "react-native";
+import { useAuthStore } from "../store/authStore";
+import { spacing } from "../theme";
 import { TickerSearchModal } from "./TickerSearchModal";
+import { Touchable } from "./Touchable";
+import { IconButton, UserAvatar } from "./ui";
 
-/** Search and account buttons shown at the top right of every tab. */
+/** Search and the account disc, at the top right of every tab. */
 export function HeaderActions() {
   const navigation = useNavigation();
+  const email = useAuthStore((s) => s.user?.email);
   const [searchOpen, setSearchOpen] = useState(false);
   return (
     <View style={styles.row}>
-      <Pressable
-        onPress={() => setSearchOpen(true)}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel="Search stocks"
-        testID="header-search"
-      >
-        <Ionicons name="search" size={22} color={colors.text} />
-      </Pressable>
-      <Pressable
+      <IconButton icon="search" label="Search stocks" onPress={() => setSearchOpen(true)} testID="header-search" />
+      <Touchable
         onPress={() => navigation.navigate("Settings")}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        scale={0.92}
+        haptic="tick"
+        hitSlop={4}
         accessibilityRole="button"
         accessibilityLabel="Account and settings"
         testID="header-account"
       >
-        <Ionicons name="person-circle-outline" size={25} color={colors.text} />
-      </Pressable>
+        <UserAvatar email={email} />
+      </Touchable>
       <TickerSearchModal
         visible={searchOpen}
         onClose={() => setSearchOpen(false)}
@@ -42,8 +39,5 @@ export function HeaderActions() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  // 44 pt touch targets.
-  button: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  pressed: { opacity: 0.6 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

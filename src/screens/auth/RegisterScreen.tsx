@@ -125,7 +125,7 @@ export function RegisterScreen({ navigation }: Props) {
         <Button title="Create account" onPress={onSubmit} loading={submitting} testID="register-submit" />
       </View>
       <View style={styles.footer}>
-        <AppText variant="body" color={colors.textMuted}>
+        <AppText variant="body" color={colors.textSecondary}>
           Already have an account?
         </AppText>
         <Button title="Sign in" variant="ghost" onPress={() => navigation.navigate("Login")} />

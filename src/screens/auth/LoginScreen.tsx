@@ -39,7 +39,7 @@ export function LoginScreen({ navigation }: Props) {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Follow the money insiders move — straight from SEC Form 4 filings.">
+    <AuthLayout illustrated title="Welcome back" subtitle="Follow the money insiders move — straight from SEC Form 4 filings.">
       <View style={styles.form}>
         <FormField
           label="Email"
@@ -86,7 +86,7 @@ export function LoginScreen({ navigation }: Props) {
         <Button title="Sign in" onPress={onSubmit} loading={submitting} testID="login-submit" />
       </View>
       <View style={styles.footer}>
-        <AppText variant="body" color={colors.textMuted}>
+        <AppText variant="body" color={colors.textSecondary}>
           New to InsiderPulse?
         </AppText>
         <Button title="Create an account" variant="ghost" onPress={() => navigation.navigate("Register")} />

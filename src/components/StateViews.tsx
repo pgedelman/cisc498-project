@@ -29,7 +29,9 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.center}>
-      <Ionicons name={icon} size={32} color={colors.textFaint} />
+      <View style={styles.iconDisc}>
+        <Ionicons name={icon} size={26} color={colors.textSecondary} />
+      </View>
       <AppText variant="subheading" style={styles.centerText}>
         {title}
       </AppText>
@@ -55,7 +57,16 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
+  iconDisc: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
   centerText: { textAlign: "center" },
-  message: { maxWidth: 300 },
+  message: { maxWidth: 300, lineHeight: 19 },
   action: { marginTop: spacing.md, alignSelf: "stretch", maxWidth: 280, width: "100%" },
 });

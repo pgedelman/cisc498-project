@@ -2,16 +2,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
-import { Children, type ReactNode, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
-import { Divider } from "../components/ui";
+import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
+import { Card, UserAvatar } from "../components/ui";
 import { fetchProfile, queryKeys } from "../lib/api";
 import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
 import { useAuthStore } from "../store/authStore";
-import { colors, gutter, radius, spacing } from "../theme";
+import { colors, gutter, spacing } from "../theme";
 
 const permissionCopy: Record<PushPermission, string> = {
   granted: "Enabled on this device",
@@ -19,63 +20,6 @@ const permissionCopy: Record<PushPermission, string> = {
   undetermined: "Not enabled yet",
   unsupported: "Not available on this device",
 };
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const items = Children.toArray(children).filter(Boolean);
-  return (
-    <View style={styles.group}>
-      <AppText variant="label" style={styles.groupTitle}>
-        {title}
-      </AppText>
-      <View style={styles.groupBody}>
-        {items.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <Divider inset={spacing.lg} /> : null}
-            {child}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function Row({
-  title,
-  subtitle,
-  right,
-  onPress,
-  tone,
-  loading,
-  testID,
-}: {
-  title: string;
-  subtitle?: string;
-  right?: ReactNode;
-  onPress?: () => void;
-  tone?: "danger" | "action";
-  loading?: boolean;
-  testID?: string;
-}) {
-  const color = tone === "danger" ? colors.sell : tone === "action" ? colors.primary : colors.text;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress || loading}
-      style={({ pressed }) => [styles.row, pressed && onPress ? styles.rowPressed : null]}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={onPress ? title : undefined}
-      testID={testID}
-    >
-      <View style={styles.rowText}>
-        <AppText variant="bodyStrong" color={color}>
-          {title}
-        </AppText>
-        {subtitle ? <AppText variant="caption">{subtitle}</AppText> : null}
-      </View>
-      {loading ? <ActivityIndicator color={colors.textMuted} /> : right}
-    </Pressable>
-  );
-}
 
 export function SettingsScreen() {
   const navigation = useNavigation();
@@ -118,13 +62,17 @@ export function SettingsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
 
-      <Group title="Account">
-        <Row title={user?.email ?? "Signed in"} subtitle="Signed in with email and password" />
-        <Row title="Sign out" tone="danger" onPress={handleSignOut} loading={signingOut} testID="settings-sign-out" />
-      </Group>
+      <Card style={styles.profile}>
+        <UserAvatar email={user?.email} size={52} />
+        <View style={styles.flex}>
+          <AppText variant="subheading" numberOfLines={1}>{user?.email ?? "Signed in"}</AppText>
+          <AppText variant="caption" color={colors.textSecondary}>Signed in with email and password</AppText>
+        </View>
+      </Card>
 
-      <Group title="Notifications">
-        <Row
+      <SettingsGroup title="Notifications">
+        <SettingsRow
+          icon="notifications-outline"
           title="Alerts"
           subtitle={
             deviceRegistered
@@ -137,32 +85,41 @@ export function SettingsScreen() {
           right={<Ionicons name="chevron-forward" size={18} color={colors.textFaint} />}
           testID="settings-alerts"
         />
-      </Group>
+      </SettingsGroup>
 
-      <Group title="Offline data">
-        <Row
+      <SettingsGroup title="Offline data" footer={cacheMessage ?? undefined}>
+        <SettingsRow
+          icon="cloud-download-outline"
           title="Clear offline cache"
           tone="action"
           subtitle="Recently viewed feeds, companies and charts are saved on this device so they load instantly and work offline."
           onPress={clearCache}
         />
-      </Group>
-      {cacheMessage ? (
-        <AppText variant="caption" style={styles.note}>
-          {cacheMessage}
-        </AppText>
-      ) : null}
+      </SettingsGroup>
 
-      <Group title="About">
-        <Row
+      <SettingsGroup title="About">
+        <SettingsRow
+          icon="server-outline"
           title="Data sources"
           subtitle="Companies in the S&P 1500 and Nasdaq-100. Insider trades and 10-K / 10-Q filings: SEC EDGAR. Live prices, earnings and logos: Finnhub. Daily price history: Massive."
         />
-        <Row
+        <SettingsRow
+          icon="information-circle-outline"
           title="Version"
           right={<AppText variant="body" color={colors.textMuted}>{Constants.expoConfig?.version ?? "1.0.0"}</AppText>}
         />
-      </Group>
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsRow
+          icon="log-out-outline"
+          title="Sign out"
+          tone="danger"
+          onPress={handleSignOut}
+          loading={signingOut}
+          testID="settings-sign-out"
+        />
+      </SettingsGroup>
 
       <View style={styles.disclaimer}>
         <Disclaimer />
@@ -174,12 +131,7 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
-  group: { marginBottom: spacing.xl },
-  groupTitle: { paddingHorizontal: gutter + 4, marginBottom: spacing.sm },
-  groupBody: { marginHorizontal: gutter, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14 },
-  rowPressed: { backgroundColor: colors.surfaceRaised },
-  rowText: { flex: 1, gap: 2 },
-  note: { paddingHorizontal: gutter + 4, marginTop: -spacing.md, marginBottom: spacing.lg },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: gutter, marginBottom: spacing.xl },
   disclaimer: { paddingHorizontal: gutter + 4 },
 });

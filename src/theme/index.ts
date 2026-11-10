@@ -4,22 +4,24 @@ import { Platform } from "react-native";
 /**
  * Annotated Tape: the market-close chart from the financial pages, at night.
  *
- * The page is ink navy, not grey, and every surface is tinted from it.
- * Paper white is the only interactive colour: buttons, the active tab, links
- * and selected pills. Mint and coral are reserved for money moving (amounts,
- * changes, chart lines and the captioned trade dots); direction is always also
- * carried by a sign, arrow or word, so colour is never the only cue.
+ * The page is ink navy, not grey, and every surface is tinted from it. Cards
+ * are a step lighter than the page and carry no outline; hairlines only
+ * separate rows. Paper white is the only interactive colour: buttons, the
+ * active tab, links and selected chips. Mint and coral are reserved for money
+ * moving (amounts, changes, chart lines and the captioned trade dots);
+ * direction is always also carried by a sign, arrow or word, so colour is
+ * never the only cue.
  */
 export const colors = {
-  background: "#070B14",
-  surface: "#0D1424",
-  surfaceRaised: "#152038",
-  border: "rgba(160,180,255,0.10)",
+  background: "#060A13",
+  surface: "#0E1627",
+  surfaceRaised: "#18233A",
+  border: "rgba(160,180,255,0.09)",
   /** A hair stronger than `border`: logo tiles, focused fields, the market band. */
   borderStrong: "rgba(160,180,255,0.16)",
-  text: "#EEF2FF",
+  text: "#F1F4FC",
   /** Second lines under a title (names, descriptions). 9.6:1 on the page. */
-  textSecondary: "#A7B2CC",
+  textSecondary: "#A9B4CE",
   /** Captions and labels. 6.6:1 on the page. */
   textMuted: "#8C97B2",
   /** Under 4.5:1: icons at rest, dividers and disabled states only, never running text. */
@@ -30,14 +32,14 @@ export const colors = {
   primary: "#F4F6FB",
   primaryMuted: "rgba(244,246,251,0.10)",
   /** Text / icons drawn on top of a primary fill. */
-  onPrimary: "#070B14",
+  onPrimary: "#060A13",
   brand: "#F4F6FB",
   buy: "#3BE3A5",
-  buyMuted: "rgba(59,227,165,0.12)",
+  buyMuted: "rgba(59,227,165,0.14)",
   /** Text on a solid buy (mint) fill: caption pills and value pills. */
   onBuy: "#04140D",
   sell: "#FF6A5C",
-  sellMuted: "rgba(255,106,92,0.12)",
+  sellMuted: "rgba(255,106,92,0.15)",
   /** Text on a solid sell (coral) fill. */
   onSell: "#1A0503",
   neutral: "#8C97B2",
@@ -73,16 +75,19 @@ export const fonts =
  * a bolder weight on top).
  */
 export const displayFonts = {
+  "ArchivoExpanded-SemiBold": require("../../assets/fonts/ArchivoExpanded-SemiBold.ttf"),
   "ArchivoExpanded-Bold": require("../../assets/fonts/ArchivoExpanded-Bold.ttf"),
   "ArchivoExpanded-ExtraBold": require("../../assets/fonts/ArchivoExpanded-ExtraBold.ttf"),
 };
 export const display = {
+  /** List figures: amounts and prices in rows. */
+  semibold: { fontFamily: "ArchivoExpanded-SemiBold", fontWeight: "normal" },
   bold: { fontFamily: "ArchivoExpanded-Bold", fontWeight: "normal" },
   heavy: { fontFamily: "ArchivoExpanded-ExtraBold", fontWeight: "normal" },
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
+export const radius = { sm: 8, md: 16, lg: 24, pill: 999 } as const;
 
 /** Horizontal padding of every screen. */
 export const gutter = 20;
@@ -90,8 +95,19 @@ export const gutter = 20;
 /** Corner radius of a logo tile: a rounded square, like an app icon. */
 export const tileRadius = (size: number) => Math.round(size * 0.28);
 
-/** Motion: one curve and two durations for every state change. */
-export const motion = { fast: 180, chart: 700 } as const;
+/** Height of the tab bar above the home-indicator inset. */
+export const tabBarHeight = 58;
+
+/** Size of a company logo in a list row. */
+export const avatarSize = 44;
+
+/** Motion: two durations and one spring for every state change. */
+export const motion = {
+  fast: 180,
+  chart: 700,
+  /** Press feedback and sliding thumbs: quick, no bounce. */
+  spring: { damping: 28, stiffness: 420, mass: 0.6 },
+} as const;
 
 export const navigationTheme: Theme = {
   ...DarkTheme,

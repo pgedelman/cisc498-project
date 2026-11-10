@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { Divider, ScreenHeader, SkeletonRows, TickerAvatar } from "../components/ui";
+import { Touchable } from "../components/Touchable";
+import { Divider, RowDivider, ScreenHeader, SkeletonRows, TickerAvatar } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
@@ -72,7 +73,7 @@ export function EarningsScreen() {
           <ScreenHeader title="Earnings" right={<HeaderActions />} />
           <View style={styles.controls}>
             <SegmentedControl
-              variant="tabs"
+              stretch
               options={[
                 { value: "upcoming", label: "This week" },
                 { value: "reported", label: "Just reported" },
@@ -86,9 +87,11 @@ export function EarningsScreen() {
               const w = weekday(s.day);
               const selected = day === s.day;
               return (
-                <Pressable
+                <Touchable
                   key={s.day}
                   onPress={() => setDay(selected ? null : s.day)}
+                  haptic="tick"
+                  scale={0.95}
                   style={[styles.dayCard, selected && styles.dayCardOn]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -104,12 +107,14 @@ export function EarningsScreen() {
                     ))}
                   </View>
                   <AppText style={[styles.dayCount, selected && styles.dayNameOn]}>{s.data.length}</AppText>
-                </Pressable>
+                </Touchable>
               );
             })}
           </ScrollView>
-          <Pressable
+          <Touchable
             onPress={() => setInsidersOnly((v) => !v)}
+            haptic="tick"
+            scale={0.95}
             style={[styles.chip, insidersOnly && styles.chipOn]}
             accessibilityRole="switch"
             accessibilityState={{ checked: insidersOnly }}
@@ -118,7 +123,7 @@ export function EarningsScreen() {
           >
             <Ionicons name="person" size={13} color={insidersOnly ? colors.onPrimary : colors.buy} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
-          </Pressable>
+          </Touchable>
           <Divider />
         </View>
       }
@@ -139,29 +144,23 @@ export function EarningsScreen() {
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
-}
-
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   controls: { paddingHorizontal: gutter },
   strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.md },
   dayCard: {
-    width: 74,
+    width: 72,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: 18,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "center",
     gap: 4,
   },
-  dayCardOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  dayCardOn: { backgroundColor: colors.primary },
   dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
-  dayNameOn: { color: "rgba(7,11,20,0.62)" },
-  dayNumber: { ...display.heavy, fontSize: 20, color: colors.text },
+  dayNameOn: { color: "rgba(6,10,19,0.64)" },
+  dayNumber: { ...display.heavy, fontSize: 20, lineHeight: 26, color: colors.text },
   dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
   logos: { flexDirection: "row", height: 22, alignItems: "center" },
@@ -172,10 +171,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "baseline",
     paddingHorizontal: gutter,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.background,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   chip: {
     flexDirection: "row",
@@ -184,13 +182,11 @@ const styles = StyleSheet.create({
     gap: 6,
     marginHorizontal: gutter,
     marginVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    minHeight: 34,
+    paddingHorizontal: 14,
+    height: 36,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...fonts.semibold, fontSize: 13, color: colors.text },
+  chipOn: { backgroundColor: colors.primary },
+  chipText: { ...fonts.semibold, fontSize: 14, color: colors.textSecondary },
 });

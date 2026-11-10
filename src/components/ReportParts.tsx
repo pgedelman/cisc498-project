@@ -9,7 +9,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
 import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { TickerAvatar } from "./ui";
 
@@ -68,7 +68,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
       accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
       testID={`report-row-${row.ticker}`}
     >
-      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={40} />
+      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={avatarSize} />
       <View style={styles.feedBody}>
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong">{row.ticker}</AppText>
@@ -79,7 +79,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
           <AppText variant="micro">{formatShortDay(row.filed_at)}</AppText>
         </View>
         {row.biggest_change ? (
-          <AppText variant="body" numberOfLines={2}>
+          <AppText variant="body" numberOfLines={2} style={styles.headline}>
             {row.biggest_change}
           </AppText>
         ) : null}
@@ -111,7 +111,7 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
         <AppText variant="micro">{item.section === "mdna" ? "MD&A" : "Risk Factors"}</AppText>
       </View>
       <AppText variant="subheading">{item.title}</AppText>
-      {item.why_it_matters ? <AppText variant="body" color={colors.textMuted}>{item.why_it_matters}</AppText> : null}
+      {item.why_it_matters ? <AppText variant="body" color={colors.textSecondary}>{item.why_it_matters}</AppText> : null}
       {item.quote ? (
         <Pressable
           onPress={onOpenFiling}
@@ -190,7 +190,8 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.surface },
   chip: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 20 },
   chipText: { ...fonts.semibold, fontSize: 12.5 },
-  formTag: { borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 1, borderColor: colors.borderStrong },
+  formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
+  headline: { lineHeight: 21 },
   feedRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 14 },
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -202,16 +203,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 6, flexWrap: "wrap" },
-  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surfaceRaised, borderRadius: radius.sm, padding: spacing.md },
+  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surfaceRaised, borderRadius: radius.md, padding: spacing.md },
   quoteText: { fontStyle: "italic", lineHeight: 19 },
   quoteFooter: { marginTop: 4 },
   bars: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },
   barGroup: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 2 },
-  bar: { width: 10, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  bar: { width: 12, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   barLabels: { flexDirection: "row", gap: 6, marginTop: 6 },
   barLabel: { flex: 1, textAlign: "center" },
   legend: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md },

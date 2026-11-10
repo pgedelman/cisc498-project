@@ -1,20 +1,25 @@
 /** Grouped settings rows, iOS style: a label, a raised card, hairlines between rows. */
 
-import { Children, type ReactNode } from "react";
+import { Children, type ComponentProps, type ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { colors, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Divider } from "./ui";
 
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+/** Off: a pale thumb on a dark track. On: an ink thumb on paper white, like every selected control in the app. */
+const THUMB_OFF = "#C9D1E4";
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
-const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: "#FFFFFF" } as object) : {};
+const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: colors.onPrimary } as object) : {};
 
 export function SettingsGroup({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.group}>
       {title ? (
-        <AppText variant="label" style={styles.groupTitle}>
+        <AppText variant="label" color={colors.textSecondary} style={styles.groupTitle}>
           {title}
         </AppText>
       ) : null}
@@ -43,6 +48,7 @@ export function SettingsRow({
   tone,
   loading,
   testID,
+  icon,
 }: {
   title: string;
   subtitle?: string;
@@ -51,6 +57,8 @@ export function SettingsRow({
   tone?: "danger" | "action";
   loading?: boolean;
   testID?: string;
+  /** A small symbol in a rounded tile before the title. */
+  icon?: IconName;
 }) {
   const color = tone === "danger" ? colors.sell : colors.text;
   return (
@@ -62,11 +70,16 @@ export function SettingsRow({
       accessibilityLabel={onPress ? title : undefined}
       testID={testID}
     >
+      {icon ? (
+        <View style={styles.iconTile}>
+          <Ionicons name={icon} size={17} color={color} />
+        </View>
+      ) : null}
       <View style={styles.rowText}>
         <AppText variant="bodyStrong" color={color}>
           {title}
         </AppText>
-        {subtitle ? <AppText variant="caption">{subtitle}</AppText> : null}
+        {subtitle ? <AppText variant="caption" style={styles.subtitle}>{subtitle}</AppText> : null}
       </View>
       {loading ? <ActivityIndicator color={colors.textMuted} /> : right}
     </Pressable>
@@ -81,6 +94,7 @@ export function SettingsSwitch({
   onChange,
   disabled,
   testID,
+  icon,
 }: {
   title: string;
   subtitle?: string;
@@ -88,19 +102,21 @@ export function SettingsSwitch({
   onChange: (value: boolean) => void;
   disabled?: boolean;
   testID?: string;
+  icon?: IconName;
 }) {
   return (
     <SettingsRow
       title={title}
       subtitle={subtitle}
+      icon={icon}
       right={
         <Switch
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
-          thumbColor="#FFFFFF"
-          ios_backgroundColor={colors.surfaceRaised}
+          trackColor={{ true: colors.primary, false: colors.neutralFill }}
+          thumbColor={value ? colors.onPrimary : THUMB_OFF}
+          ios_backgroundColor={colors.neutralFill}
           {...WEB_SWITCH}
           accessibilityLabel={title}
           testID={testID}
@@ -157,14 +173,23 @@ const styles = StyleSheet.create({
     marginHorizontal: gutter,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: "hidden",
   },
   footer: { paddingHorizontal: gutter + 4, marginTop: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, minHeight: 52 },
   rowPressed: { backgroundColor: colors.surfaceRaised },
   rowText: { flex: 1, gap: 2 },
+  subtitle: { lineHeight: 18 },
+  iconTile: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
+    marginTop: 2,
+  },
   choices: { flexDirection: "row", gap: 4 },
   choice: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   choiceOn: { backgroundColor: colors.primary },

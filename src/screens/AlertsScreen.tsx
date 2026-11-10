@@ -73,6 +73,7 @@ export function AlertsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <SettingsGroup title="Watched companies" footer="Mute one company from its page with the bell next to the star.">
         <SettingsSwitch
+          icon="trending-up"
           title="Insider buys"
           subtitle="An officer or director buys on the open market, any size."
           value={p.watched_buys}
@@ -81,6 +82,7 @@ export function AlertsScreen() {
           testID="alerts-watched-buys"
         />
         <SettingsSwitch
+          icon="calendar-outline"
           title="Earnings tomorrow"
           subtitle="The evening before a company reports, with any insider buying in the 30 days before."
           value={p.earnings_tomorrow}
@@ -88,6 +90,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="stats-chart-outline"
           title="Earnings results"
           subtitle="Beat or miss, as soon as the numbers land."
           value={p.earnings_results}
@@ -95,6 +98,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="document-text-outline"
           title="Filing reports"
           subtitle="A 10-K or 10-Q is in and its report is ready."
           value={p.filing_reports}
@@ -105,6 +109,7 @@ export function AlertsScreen() {
 
       <SettingsGroup title="Market-wide">
         <SettingsSwitch
+          icon="cash-outline"
           title="Whale buys"
           subtitle="A CEO or CFO buys $1M or more of their own stock, any company."
           value={p.whale_alerts}
@@ -112,6 +117,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="people-outline"
           title="Cluster buys"
           subtitle="Three or more insiders buy the same stock within 10 days. Rare, and worth a look."
           value={p.cluster_buys}
@@ -123,6 +129,7 @@ export function AlertsScreen() {
 
       <SettingsGroup title="Limits" footer={`At most ${p.daily_cap} alerts a day. Times are ${p.timezone.replace(/_/g, " ")}.`}>
         <SettingsSwitch
+          icon="moon-outline"
           title="Quiet hours"
           subtitle={p.quiet_hours ? `Nothing between ${hourLabel(p.quiet_start)} and ${hourLabel(p.quiet_end)}.` : "Alerts can arrive at any hour."}
           value={p.quiet_hours}
@@ -135,7 +142,7 @@ export function AlertsScreen() {
       </SettingsGroup>
 
       <SettingsGroup title="This device">
-        <SettingsRow title="Push notifications" subtitle={permission ? permissionCopy[permission] : "Checking…"} />
+        <SettingsRow icon="phone-portrait-outline" title="Push notifications" subtitle={permission ? permissionCopy[permission] : "Checking…"} />
         {permission === "denied" ? (
           <SettingsRow title="Open system settings" tone="action" onPress={() => Linking.openSettings()} />
         ) : permission === "undetermined" ? (

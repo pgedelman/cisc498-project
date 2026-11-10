@@ -8,7 +8,7 @@ import { StockRow } from "../components/StockRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { ChangePill, Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { ChangePill, Divider, IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist } from "../hooks/useWatchlist";
@@ -88,7 +88,7 @@ function WatchlistRow({
         right={last !== null ? (
           <>
             <AppText variant="figure" tabular>{formatPrice(last)}</AppText>
-            <ChangePill change={dayChange(closes)} minWidth={70} />
+            <ChangePill change={dayChange(closes)} minWidth={68} />
           </>
         ) : (
           <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
@@ -162,16 +162,7 @@ export function WatchlistScreen() {
               title="Watchlist"
               right={
                 <View style={styles.headerRight}>
-                  <Pressable
-                    onPress={() => setSearchOpen(true)}
-                    style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Add a stock"
-                    hitSlop={8}
-                    testID="watchlist-add"
-                  >
-                    <Ionicons name="add" size={24} color={colors.onPrimary} />
-                  </Pressable>
+                  <IconButton icon="add" filled label="Add a stock" onPress={() => setSearchOpen(true)} testID="watchlist-add" />
                   <HeaderActions />
                 </View>
               }
@@ -228,24 +219,11 @@ export function WatchlistScreen() {
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addPressed: { opacity: 0.75 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   deleteAction: {
     width: ACTION_WIDTH,
     backgroundColor: colors.sell,
@@ -265,7 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
   toastError: { backgroundColor: colors.sellMuted },
   undo: { ...fonts.semibold, color: colors.primary, fontSize: 15 },

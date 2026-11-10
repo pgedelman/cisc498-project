@@ -74,6 +74,7 @@
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@supabase/.*|victory-native|@shopify/react-native-skia|react-native-reanimated|react-native-worklets|react-native-gesture-handler|zustand))"
-    ]
+    ],
+    "resolver": "react-native-worklets/jest/resolver"
   }
 }

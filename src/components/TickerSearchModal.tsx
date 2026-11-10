@@ -14,7 +14,7 @@ import { errorMessage } from "../lib/errors";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
-import { TickerAvatar } from "./ui";
+import { IconButton, TickerAvatar } from "./ui";
 
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
@@ -108,9 +108,7 @@ export function TickerSearchModal({
       <View style={[styles.container, { paddingTop: spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.header}>
           <AppText variant="title">{onOpen ? "Search" : "Add a stock"}</AppText>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
-            <Ionicons name="close" size={26} color={colors.textMuted} />
-          </Pressable>
+          <IconButton icon="close" label="Close" onPress={onClose} />
         </View>
 
         <View style={styles.searchBox}>
@@ -145,7 +143,7 @@ export function TickerSearchModal({
             const watched = watchedIds.has(item.id);
             return (
               <Pressable
-                style={styles.row}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 disabled={onOpen ? false : watched || add.isPending}
                 onPress={() => (onOpen ? onOpen(item) : addCompany(item))}
                 accessibilityRole="button"
@@ -159,7 +157,7 @@ export function TickerSearchModal({
                   </AppText>
                 </View>
                 {onOpen ? (
-                  <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+                  <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
                 ) : (
                   <Ionicons
                     name={watched ? "checkmark-circle" : "add-circle"}
@@ -209,23 +207,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
-  input: { flex: 1, minHeight: 48, color: colors.text, ...fonts.medium, fontSize: 16, outlineWidth: 0 },
+  input: { flex: 1, minHeight: 52, color: colors.text, ...fonts.medium, fontSize: 16, outlineWidth: 0 },
   message: { paddingHorizontal: 2 },
   list: { paddingBottom: spacing.xl },
   row: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
+    minHeight: 68,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     gap: spacing.md,
   },
+  rowPressed: { opacity: 0.6 },
   rowText: { flex: 1, gap: 2 },
-  hint: { textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.lg },
+  hint: { textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.lg, lineHeight: 19 },
   importBox: {
     marginTop: spacing.lg,
     gap: spacing.md,

@@ -4,13 +4,14 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type CompanyEarnings, earningsOutcome, formatEps, formatSurprise, HOUR_LABEL, localDay, nextEarnings } from "../lib/earnings";
 import { formatShortDay } from "../lib/format";
 import { type FilingReport, metricChange } from "../lib/reports";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Chip, FormTag } from "./ReportParts";
+import { Touchable } from "./Touchable";
 
 export function CompanyReportSection({ report, onOpen }: { report: FilingReport | null; onOpen: (reportId: string) => void }) {
   if (!report) {
@@ -25,9 +26,10 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
   const top = report.items.filter((i) => i.change !== "removed").slice(0, 3);
   return (
     <View style={styles.padded}>
-      <Pressable
+      <Touchable
         onPress={() => onOpen(report.id)}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        scale={0.985}
+        style={styles.card}
         accessibilityRole="button"
         accessibilityLabel={`Latest ${report.filing.form} report. Open the full report.`}
         testID="company-report-card"
@@ -50,7 +52,7 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
           {report.counts.new_risks > 0 ? <Chip icon="warning-outline" text={`${report.counts.new_risks} new risks`} color={colors.warning} /> : null}
           {report.risk_factors_unchanged ? <Chip icon="checkmark-circle-outline" text="Risks unchanged" color={colors.textMuted} /> : null}
         </View>
-        {report.summary ? <AppText variant="body" numberOfLines={4}>{report.summary}</AppText> : null}
+        {report.summary ? <AppText variant="body" numberOfLines={4} style={styles.summary}>{report.summary}</AppText> : null}
         {top.map((item) => (
           <View key={item.id} style={styles.bullet}>
             <Ionicons
@@ -67,7 +69,7 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
           <AppText style={styles.link}>Open report</AppText>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </View>
-      </Pressable>
+      </Touchable>
     </View>
   );
 }
@@ -92,7 +94,9 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
     <View style={[styles.padded, styles.earnings]}>
       {next ? (
         <View style={styles.next}>
-          <Ionicons name={next.hour === "bmo" ? "sunny-outline" : next.hour === "amc" ? "moon-outline" : "calendar-outline"} size={22} color={colors.text} />
+          <View style={styles.nextDisc}>
+            <Ionicons name={next.hour === "bmo" ? "sunny-outline" : next.hour === "amc" ? "moon-outline" : "calendar-outline"} size={20} color={colors.text} />
+          </View>
           <View style={styles.flex}>
             <AppText variant="micro">Next report</AppText>
             <AppText variant="subheading">
@@ -103,7 +107,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
           {next.eps_estimate !== null ? (
             <View style={styles.right}>
               <AppText variant="micro">EPS est.</AppText>
-              <AppText variant="bodyStrong" tabular>{formatEps(next.eps_estimate)}</AppText>
+              <AppText variant="figure" tabular>{formatEps(next.eps_estimate)}</AppText>
             </View>
           ) : null}
         </View>
@@ -147,20 +151,21 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: "center" },
   padded: { paddingHorizontal: gutter },
-  pressed: { opacity: 0.85 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  summary: { lineHeight: 22 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   bullet: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   link: { ...fonts.semibold, fontSize: 15, color: colors.text, letterSpacing: -0.1 },
   earnings: { gap: spacing.lg },
-  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
+  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg },
+  nextDisc: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
   right: { alignItems: "flex-end" },
   quarters: { flexDirection: "row", justifyContent: "space-between" },
   quarter: { flex: 1, alignItems: "center", gap: 4 },
   barPair: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  epsBar: { width: 14, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  epsBar: { width: 16, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   legend: { flexDirection: "row", alignItems: "center", gap: 6 },
   swatch: { width: 8, height: 8, borderRadius: 2, marginLeft: 4 },
 });

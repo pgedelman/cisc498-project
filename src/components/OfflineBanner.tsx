@@ -8,11 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
-import { colors, fonts, radius } from "../theme";
+import { colors, fonts, radius, tabBarHeight } from "../theme";
 import { AppText } from "./AppText";
 
-/** Default bottom tab bar height (49) plus a little air. */
-const TAB_BAR_CLEARANCE = 49 + 12;
+/** The tab bar plus a little air. */
+const TAB_BAR_CLEARANCE = tabBarHeight + 12;
 
 export function OfflineBanner() {
   const { isOnline, isKnown } = useNetworkStatus();

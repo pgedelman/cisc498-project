@@ -5,18 +5,20 @@
  * caption pill with a leader line ("CEO bought $10.0M"): the app's signature.
  */
 
-import { Canvas, Circle, Group, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
-import * as Haptics from "expo-haptics";
+import { Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
+  withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { tick } from "../lib/haptics";
 import { colors, fonts, motion } from "../theme";
 
 /** Green when the line ends higher than it started, red when lower. */
@@ -25,24 +27,25 @@ export function trendColor(values: number[]): string {
   return values[values.length - 1] >= values[0] ? colors.buy : colors.sell;
 }
 
-function scale(values: number[], width: number, height: number, pad: number) {
+/** `inset` keeps the last point (and its dot) clear of the right edge. */
+function scale(values: number[], width: number, height: number, pad: number, inset = 0) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const x = (i: number) => (values.length === 1 ? width / 2 : (i / (values.length - 1)) * width);
+  const x = (i: number) => (values.length === 1 ? width / 2 : (i / (values.length - 1)) * (width - inset));
   const y = (v: number) => pad + (1 - (v - min) / span) * (height - pad * 2);
   return { x, y };
 }
 
-function linePath(values: number[], width: number, height: number, pad: number) {
-  const { x, y } = scale(values, width, height, pad);
+function linePath(values: number[], width: number, height: number, pad: number, inset = 0) {
+  const { x, y } = scale(values, width, height, pad, inset);
   const b = Skia.PathBuilder.Make();
   values.forEach((v, i) => (i === 0 ? b.moveTo(x(i), y(v)) : b.lineTo(x(i), y(v))));
   return b.detach();
 }
 
-function areaPath(values: number[], width: number, height: number, pad: number) {
-  const { x, y } = scale(values, width, height, pad);
+function areaPath(values: number[], width: number, height: number, pad: number, inset = 0) {
+  const { x, y } = scale(values, width, height, pad, inset);
   const b = Skia.PathBuilder.Make();
   b.moveTo(x(0), height);
   values.forEach((v, i) => b.lineTo(x(i), y(v)));
@@ -96,8 +99,10 @@ function placeCaptions(
   widths: Record<string, number>,
   width: number,
   height: number,
+  dots: number[] = [],
 ): PlacedCaption[] {
   const placed: PlacedCaption[] = [];
+  const DOT = 8;
   const box = (left: number, top: number, w: number) => ({ l: left, r: left + w, t: top, b: top + PILL_H });
   const hits = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 4 && b.t < a.b + 4;
   for (const c of captions) {
@@ -108,7 +113,14 @@ function placeCaptions(
     const topFor = (above: boolean) =>
       Math.max(0, Math.min(height - PILL_H, above ? y - LEADER - PILL_H : y + LEADER));
     const prefer = y > height * 0.42;
-    const others = placed.map((p) => box(p.left, p.top, widths[p.label]));
+    // Keep clear of the captions already placed and of every other trade's dot.
+    const others = [
+      ...placed.map((p) => box(p.left, p.top, widths[p.label])),
+      ...dots.filter((i) => i !== c.index).map((i) => {
+        const d = point(i);
+        return { l: d.x - DOT, r: d.x + DOT, t: d.y - DOT, b: d.y + DOT };
+      }),
+    ];
     const fits = (above: boolean) => !others.some((o) => hits(o, box(left, topFor(above), w)));
     const above = fits(prefer) ? prefer : fits(!prefer) ? !prefer : null;
     if (above === null) continue;
@@ -127,16 +139,19 @@ function CaptionLayer({
   width,
   height,
   visible,
+  dots,
 }: {
   captions: ChartCaption[];
   point: (index: number) => { x: number; y: number };
   width: number;
   height: number;
   visible: boolean;
+  /** Indexes of every trade dot on the chart, so a caption never covers another trade. */
+  dots?: number[];
 }) {
   const [widths, setWidths] = useState<Record<string, number>>({});
   const unmeasured = captions.filter((c) => !widths[c.label]);
-  const placed = useMemo(() => placeCaptions(captions, point, widths, width, height), [captions, point, widths, width, height]);
+  const placed = useMemo(() => placeCaptions(captions, point, widths, width, height, dots), [captions, point, widths, width, height, dots]);
   if (!visible) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -193,11 +208,12 @@ export function Sparkline({
 }) {
   const stroke = color ?? trendColor(values);
   const pad = captions.length ? 8 : 3;
+  const inset = captions.length ? 10 : 0;
   const paths = useMemo(
-    () => (values.length >= 2 ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) } : null),
-    [values, width, height, pad],
+    () => (values.length >= 2 ? { line: linePath(values, width, height, pad, inset), area: areaPath(values, width, height, pad, inset) } : null),
+    [values, width, height, pad, inset],
   );
-  const s = useMemo(() => scale(values, width, height, pad), [values, width, height, pad]);
+  const s = useMemo(() => scale(values, width, height, pad, inset), [values, width, height, pad, inset]);
   const point = useMemo(() => (i: number) => ({ x: s.x(i), y: s.y(values[i]) }), [s, values]);
   if (!paths) return <View style={{ width, height }} />;
   const shown = markers.filter((m) => m.index >= 0 && m.index < values.length);
@@ -227,12 +243,23 @@ export function Sparkline({
   );
 }
 
+/** Room kept on the right of the big chart so the end dot and its halo are never clipped. */
+const END_INSET = 10;
+/** Width of the date label that rides the crosshair while scrubbing. */
+const SCRUB_W = 104;
+const SCRUB_H = 24;
+
 /**
  * The big chart on the company page. The line draws itself in from the left
  * when the data or range changes (instant with Reduce Motion), then the trade
- * dots and their captions appear. Drag a finger across it to read any day's
- * close (`onScrub` reports the index, or null when released); captions hide
- * while scrubbing so the crosshair reads cleanly.
+ * dots and their captions appear. A dotted rule marks where the period opened,
+ * so the line reads as above or below it, and while the price is live the last
+ * point is a dot that breathes.
+ *
+ * Drag a finger across it to read any day's close: a crosshair follows with a
+ * date label and a tick under the finger, and `onScrub` reports the index (or
+ * null when released). Captions hide while scrubbing so the crosshair reads
+ * cleanly. `interactive={false}` makes it a still illustration.
  */
 export function PriceChart({
   values,
@@ -240,20 +267,29 @@ export function PriceChart({
   markers = [],
   captions = [],
   onScrub,
+  scrubLabel,
+  live = false,
+  interactive = true,
 }: {
   values: number[];
   height?: number;
   markers?: ChartMarker[];
   captions?: ChartCaption[];
   onScrub?: (index: number | null) => void;
+  /** Text for the label above the crosshair (the day under the finger). */
+  scrubLabel?: (index: number) => string;
+  /** The last price is streaming: the end dot breathes. */
+  live?: boolean;
+  interactive?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
   const lastIndex = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
+  const pulse = useSharedValue(0);
   const stroke = trendColor(values);
-  const pad = 16;
+  const pad = 22;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -264,25 +300,36 @@ export function PriceChart({
     progress.value = withTiming(1, { duration: motion.chart, easing: Easing.out(Easing.exp) });
   }, [values, reduceMotion, progress]);
 
+  useEffect(() => {
+    if (!live || reduceMotion) {
+      pulse.value = 0;
+      return;
+    }
+    pulse.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1, false);
+    return () => cancelAnimation(pulse);
+  }, [live, reduceMotion, pulse]);
+
   const areaOpacity = useDerivedValue(() => progress.value);
   const dotOpacity = useDerivedValue(() => Math.max(0, (progress.value - 0.75) * 4));
+  const haloRadius = useDerivedValue(() => 4 + pulse.value * 9);
+  const haloOpacity = useDerivedValue(() => 0.4 * (1 - pulse.value));
   const captionStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, (progress.value - 0.8) * 5) }));
 
   const paths = useMemo(
     () => (width > 0 && values.length >= 2
-      ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) }
+      ? { line: linePath(values, width, height, pad, END_INSET), area: areaPath(values, width, height, pad, END_INSET) }
       : null),
     [values, width, height],
   );
 
   const pick = (x: number) => {
     if (values.length < 2 || width <= 0) return;
-    const i = Math.max(0, Math.min(values.length - 1, Math.round((x / width) * (values.length - 1))));
+    const i = Math.max(0, Math.min(values.length - 1, Math.round((x / (width - END_INSET)) * (values.length - 1))));
     if (i !== lastIndex.current) {
       lastIndex.current = i;
       setActive(i);
       onScrub?.(i);
-      if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+      tick();
     }
   };
   const release = () => {
@@ -291,49 +338,74 @@ export function PriceChart({
     onScrub?.(null);
   };
 
-  const s = useMemo(() => (width > 0 && values.length >= 2 ? scale(values, width, height, pad) : null), [values, width, height]);
+  const s = useMemo(() => (width > 0 && values.length >= 2 ? scale(values, width, height, pad, END_INSET) : null), [values, width, height]);
   const point = useMemo(() => (i: number) => (s ? { x: s.x(i), y: s.y(values[i]) } : { x: 0, y: 0 }), [s, values]);
   const shownCaptions = useMemo(() => captions.filter((c) => c.index >= 0 && c.index < values.length), [captions, values.length]);
+  const dotIndexes = useMemo(() => markers.map((m) => m.index).filter((i) => i >= 0 && i < values.length), [markers, values.length]);
+  const last = values.length - 1;
+  const responder = interactive
+    ? {
+        onStartShouldSetResponder: () => true,
+        onMoveShouldSetResponder: () => true,
+        onResponderTerminationRequest: () => false,
+        onResponderGrant: (e: { nativeEvent: { locationX: number } }) => pick(e.nativeEvent.locationX),
+        onResponderMove: (e: { nativeEvent: { locationX: number } }) => pick(e.nativeEvent.locationX),
+        onResponderRelease: release,
+        onResponderTerminate: release,
+      }
+    : null;
   return (
     <View
       style={[styles.chart, { height }]}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
-      onResponderMove={(e) => pick(e.nativeEvent.locationX)}
-      onResponderRelease={release}
-      onResponderTerminate={release}
-      accessibilityRole="adjustable"
+      {...responder}
+      pointerEvents={interactive ? "auto" : "none"}
+      accessibilityRole={interactive ? "adjustable" : "image"}
       accessibilityLabel={[
-        "Price chart. Drag to read a day's close.",
+        interactive ? "Price chart. Drag to read a day's close." : "Price chart.",
         ...shownCaptions.map((c) => c.label),
       ].join(" ")}
     >
       {paths && s ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Line p1={vec(0, s.y(values[0]))} p2={vec(width, s.y(values[0]))} color={colors.textFaint} strokeWidth={1} opacity={areaOpacity}>
+            <DashPathEffect intervals={[2, 5]} />
+          </Line>
           <Path path={paths.area} opacity={areaOpacity}>
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}3D`, `${stroke}00`]} />
+            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}40`, `${stroke}00`]} />
           </Path>
           <Path path={paths.line} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
           <Group opacity={dotOpacity}>
+            {live ? (
+              <>
+                <Circle cx={s.x(last)} cy={s.y(values[last])} r={haloRadius} color={stroke} opacity={haloOpacity} />
+                <Circle cx={s.x(last)} cy={s.y(values[last])} r={3.5} color={stroke} />
+              </>
+            ) : null}
             {markers.filter((m) => m.index >= 0 && m.index < values.length).map((m, i) => (
               <TradeDot key={i} cx={s.x(m.index)} cy={s.y(values[m.index])} r={5} kind={m.kind} />
             ))}
           </Group>
           {active !== null ? (
             <>
-              <Line p1={vec(s.x(active), 0)} p2={vec(s.x(active), height)} color={colors.textMuted} strokeWidth={1} />
+              <Line p1={vec(s.x(active), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(active), height)} color={colors.textMuted} strokeWidth={1} />
               <Circle cx={s.x(active)} cy={s.y(values[active])} r={7} color={colors.background} />
               <Circle cx={s.x(active)} cy={s.y(values[active])} r={5} color={colors.text} />
             </>
           ) : null}
         </Canvas>
       ) : null}
+      {s && active !== null && scrubLabel ? (
+        <View
+          style={[styles.scrub, { left: Math.max(EDGE, Math.min(width - SCRUB_W - EDGE, s.x(active) - SCRUB_W / 2)) }]}
+          pointerEvents="none"
+        >
+          <Text style={styles.scrubText} numberOfLines={1}>{scrubLabel(active)}</Text>
+        </View>
+      ) : null}
       {s && shownCaptions.length ? (
         <Animated.View style={[StyleSheet.absoluteFill, captionStyle]} pointerEvents="none">
-          <CaptionLayer captions={shownCaptions} point={point} width={width} height={height} visible={active === null} />
+          <CaptionLayer captions={shownCaptions} point={point} width={width} height={height} visible={active === null} dots={dotIndexes} />
         </Animated.View>
       ) : null}
     </View>
@@ -352,4 +424,15 @@ const styles = StyleSheet.create({
   measure: { opacity: 0, left: 0, top: 0 },
   pillText: { ...fonts.bold, fontSize: 11.5, lineHeight: 14, letterSpacing: -0.1, fontVariant: ["tabular-nums"] },
   leader: { position: "absolute", width: 1, opacity: 0.75 },
+  scrub: {
+    position: "absolute",
+    top: 0,
+    width: SCRUB_W,
+    height: SCRUB_H,
+    borderRadius: SCRUB_H / 2,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scrubText: { ...fonts.semibold, fontSize: 12, color: colors.text, fontVariant: ["tabular-nums"] },
 });

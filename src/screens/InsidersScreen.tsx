@@ -13,6 +13,7 @@ export function InsidersScreen() {
   const segment = (
     <View style={styles.segment}>
       <SegmentedControl
+        stretch
         options={[
           { value: "feed", label: "Live trades" },
           { value: "leaders", label: "Leaderboard" },
@@ -26,5 +27,5 @@ export function InsidersScreen() {
 }
 
 const styles = StyleSheet.create({
-  segment: { paddingLeft: gutter, marginBottom: spacing.md },
+  segment: { paddingHorizontal: gutter, marginBottom: spacing.md },
 });

@@ -6,7 +6,7 @@ import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
 import { type FilingsSort, sortReports } from "../lib/reports";
@@ -60,7 +60,7 @@ export function FilingsScreen() {
             }
           />
           <View style={styles.controls}>
-            <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+            <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
           </View>
           <Divider />
         </View>
@@ -82,13 +82,9 @@ export function FilingsScreen() {
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
-}
-
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  headerRight: { flexDirection: "row", alignItems: "center" },
-  controls: { marginBottom: spacing.sm },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  controls: { marginBottom: spacing.md },
 });

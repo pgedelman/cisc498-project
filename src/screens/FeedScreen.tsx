@@ -8,7 +8,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
@@ -91,13 +91,11 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View style={styles.segmentRow}>
-            <View style={styles.flex}>{segment}</View>
+          {segment}
+          <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
+          <View style={styles.statusRow}>
             <StatusPill label={live.label} tone={live.tone} />
             <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
-          </View>
-          <View style={styles.filterRow}>
-            <SegmentedControl variant="tabs" scrollable inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
           </View>
           <Divider />
         </View>
@@ -136,16 +134,17 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
-}
-
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  segmentRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, gap: spacing.md },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: gutter,
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  flex: { flex: 1 },
-  filterRow: { marginBottom: spacing.sm },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
 });

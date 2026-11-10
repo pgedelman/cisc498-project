@@ -8,7 +8,7 @@ import { InfoButton } from "../components/InfoButton";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
-import { AmountText, Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { AmountText, Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -32,14 +32,11 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         ticker={item.ticker}
         name={item.company_name}
         logoUrl={item.logo_url}
-        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 latest ${formatShortDay(item.last_trade_date)}`}
+        rank={index + 1}
+        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 ${formatShortDay(item.last_trade_date)}`}
         spark={sparks.data?.[item.company_id]?.closes}
-        right={
-          <>
-            <AmountText text={`${buying ? "+" : "\u2212"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />
-            <AppText variant="micro" tabular>#{index + 1}</AppText>
-          </>
-        }
+        sparkWidth={52}
+        right={<AmountText text={`${buying ? "+" : "\u2212"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />}
         onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         testID={`leader-row-${item.ticker}`}
       />
@@ -60,10 +57,11 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View style={styles.segmentRow}>{segment}</View>
-          <View style={styles.controls}>
+          {segment}
+          <View>
             <SegmentedControl
-              variant="tabs"
+              variant="chips"
+              inset={gutter}
               options={[
                 { value: "buying", label: "Most bought" },
                 { value: "selling", label: "Most sold" },
@@ -98,14 +96,15 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
-}
-
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  segmentRow: { paddingRight: gutter },
-  controls: { paddingHorizontal: gutter },
-  window: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  window: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: gutter,
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
 });

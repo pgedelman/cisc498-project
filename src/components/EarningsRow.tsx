@@ -57,7 +57,7 @@ export const EarningsRow = memo(function EarningsRow({
       }
       right={reported ? (
         <>
-          <View style={[styles.tag, { backgroundColor: `${o.color}22` }]}>
+          <View style={[styles.tag, { backgroundColor: `${o.color}24` }]}>
             <AppText variant="micro" color={o.color} style={styles.tagText}>
               {o.text}{formatSurprise(event.eps_surprise_pct)}
             </AppText>
@@ -86,7 +86,7 @@ export const EarningsRow = memo(function EarningsRow({
 });
 
 const styles = StyleSheet.create({
-  tag: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  tag: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   tagText: { ...fonts.semibold },
   insiderBadge: { flexDirection: "row", alignItems: "center", gap: 4 },
   insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },

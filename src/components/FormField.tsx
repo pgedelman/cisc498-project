@@ -18,7 +18,7 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(function FormFiel
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.container}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="label" color={colors.textSecondary}>{label}</AppText>
       <View style={[styles.inputRow, focused && styles.focused, error ? styles.invalid : null]}>
         <TextInput
           ref={ref}
@@ -54,17 +54,17 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: "transparent",
-    paddingRight: spacing.sm,
+    borderColor: colors.border,
+    paddingRight: spacing.md,
   },
   focused: { borderColor: colors.primary },
   invalid: { borderColor: colors.sell },
   input: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 54,
     paddingHorizontal: spacing.lg,
     color: colors.text,
     ...fonts.regular,
