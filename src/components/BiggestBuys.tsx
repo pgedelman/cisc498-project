@@ -5,7 +5,8 @@ import { formatCompactCurrency, prettifyName, timeAgo } from "../lib/format";
 import { describeTrade, shortRole } from "../lib/signal";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
-import { SectionHeader, TickerAvatar } from "./ui";
+import { Panel } from "./PageLayout";
+import { TickerAvatar } from "./ui";
 
 const DAYS = 7;
 
@@ -19,8 +20,7 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
   if (!buys.data || buys.data.length === 0) return null;
 
   return (
-    <View style={styles.section}>
-      <SectionHeader title="Biggest insider buys this week" />
+    <Panel title="Biggest insider buys this week">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {buys.data.map((item) => {
           const role = shortRole(item.owner_title);
@@ -56,21 +56,20 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
           );
         })}
       </ScrollView>
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.xs },
-  row: { gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 2 },
+  row: { gap: spacing.md, paddingHorizontal: gutter, paddingBottom: spacing.lg },
   card: {
     width: 168,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: 3,
   },
-  pressed: { backgroundColor: colors.surfaceRaised },
+  pressed: { backgroundColor: colors.neutralFill },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   ticker: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, flex: 1 },
   value: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30, color: colors.buy, letterSpacing: -0.6 },

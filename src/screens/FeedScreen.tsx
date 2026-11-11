@@ -3,11 +3,12 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
+import { PanelBottom, PanelSlice, PanelTop, pageContent, SecondaryBar } from "../components/PageLayout";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, ScreenHeader, SectionHeader } from "../components/ui";
+import { Divider } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { BigBuy, FeedFilter, FeedItem } from "../lib/api";
@@ -60,14 +61,16 @@ export function FeedScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: FeedItem & { relatedFilers: number } }) => (
-      <TradeCard
-        trade={item}
-        company={item.company}
-        now={now}
-        highlighted={freshIds.has(item.id)}
-        relatedFilers={item.relatedFilers}
-        onPress={() => openCompany(item)}
-      />
+      <PanelSlice>
+        <TradeCard
+          trade={item}
+          company={item.company}
+          now={now}
+          highlighted={freshIds.has(item.id)}
+          relatedFilers={item.relatedFilers}
+          onPress={() => openCompany(item)}
+        />
+      </PanelSlice>
     ),
     [now, freshIds, openCompany],
   );
@@ -85,26 +88,19 @@ export function FeedScreen() {
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={pageContent}
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Insider Feed" right={<StatusPill label={live.label} tone={live.tone} />} />
+          <SecondaryBar right={<StatusPill label={live.label} tone={live.tone} />}>
+            <SegmentedControl variant="pills" scrollable options={FILTERS} value={filter} onChange={setFilter} />
+          </SecondaryBar>
           <BiggestBuys now={now} onOpen={openCompany} />
-          <SectionHeader title="Latest filings" style={styles.latest} />
-          <View style={styles.filters}>
-            <SegmentedControl
-              variant="tabs"
-              scrollable
-              inset={gutter}
-              options={FILTERS}
-              value={filter}
-              onChange={setFilter}
-            />
-          </View>
-          <AppText variant="caption" style={styles.note}>
-            {FILTER_NOTES[filter]}
-          </AppText>
-          <Divider />
+          <PanelTop title="Latest filings">
+            <AppText variant="caption" style={styles.note}>
+              {FILTER_NOTES[filter]}
+            </AppText>
+            <Divider />
+          </PanelTop>
         </View>
       }
       onEndReached={loadMore}
@@ -117,22 +113,26 @@ export function FeedScreen() {
         />
       }
       ListFooterComponent={
-        feed.isFetchingNextPage ? (
-          <ActivityIndicator color={colors.textMuted} style={styles.footer} />
-        ) : feed.items.length > 0 && !feed.hasNextPage ? (
-          <AppText variant="caption" style={styles.end}>
-            You're all caught up.
-          </AppText>
-        ) : null
+        <PanelBottom>
+          {feed.isFetchingNextPage ? (
+            <ActivityIndicator color={colors.textMuted} style={styles.footer} />
+          ) : feed.items.length > 0 && !feed.hasNextPage ? (
+            <AppText variant="caption" style={styles.end}>
+              You're all caught up.
+            </AppText>
+          ) : null}
+        </PanelBottom>
       }
       ListEmptyComponent={
-        feed.isPending ? (
-          <LoadingView label="Loading insider trades…" />
-        ) : feed.isError ? (
-          <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
-        ) : (
-          <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
-        )
+        <PanelSlice>
+          {feed.isPending ? (
+            <LoadingView label="Loading insider trades…" />
+          ) : feed.isError ? (
+            <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
+          ) : (
+            <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
+          )}
+        </PanelSlice>
       }
       initialNumToRender={10}
       windowSize={9}
@@ -142,15 +142,16 @@ export function FeedScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return (
+    <PanelSlice>
+      <Divider inset={gutter + 40 + spacing.md} />
+    </PanelSlice>
+  );
 }
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  latest: { marginTop: spacing.xl },
-  filters: { marginTop: spacing.xs },
-  note: { paddingHorizontal: gutter, marginTop: spacing.md, marginBottom: spacing.md },
+  note: { paddingHorizontal: gutter, marginBottom: spacing.md },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
 });

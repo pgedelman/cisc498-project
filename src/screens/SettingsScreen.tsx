@@ -4,13 +4,14 @@ import { Children, type ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
-import { Divider, ScreenHeader } from "../components/ui";
+import { Panel, pageContent, SecondaryBar } from "../components/PageLayout";
+import { Divider } from "../components/ui";
 import { fetchProfile, type Profile, queryKeys, updateProfile } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { getPushPermission, type PushPermission, syncPushToken } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
 import { useAuthStore } from "../store/authStore";
-import { colors, gutter, radius, spacing } from "../theme";
+import { colors, gutter, spacing } from "../theme";
 
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
 const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: "#FFFFFF" } as object) : {};
@@ -25,19 +26,14 @@ const permissionCopy: Record<PushPermission, string> = {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <View style={styles.group}>
-      <AppText variant="label" style={styles.groupTitle}>
-        {title}
-      </AppText>
-      <View style={styles.groupBody}>
-        {items.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <Divider inset={spacing.lg} /> : null}
-            {child}
-          </View>
-        ))}
-      </View>
-    </View>
+    <Panel title={title}>
+      {items.map((child, i) => (
+        <View key={i}>
+          <Divider inset={i > 0 ? gutter : 0} />
+          {child}
+        </View>
+      ))}
+    </Panel>
   );
 }
 
@@ -154,8 +150,10 @@ export function SettingsScreen() {
   const deviceRegistered = !!profile.data?.expo_push_token && permission === "granted";
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <ScreenHeader title="Settings" />
+    <ScrollView style={styles.screen} contentContainerStyle={pageContent}>
+      <SecondaryBar>
+        <AppText variant="subheading">Account & settings</AppText>
+      </SecondaryBar>
 
       <Group title="Account">
         <Row title={user?.email ?? "Signed in"} subtitle="Signed in with email and password" />
@@ -241,13 +239,9 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
-  content: { paddingBottom: spacing.xxl },
-  group: { marginBottom: spacing.xl },
-  groupTitle: { paddingHorizontal: gutter + 4, marginBottom: spacing.sm },
-  groupBody: { marginHorizontal: gutter, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 14 },
   rowPressed: { backgroundColor: colors.surfaceRaised },
   rowText: { flex: 1, gap: 2 },
-  note: { paddingHorizontal: gutter + 4, marginTop: -spacing.md, marginBottom: spacing.lg },
-  disclaimer: { paddingHorizontal: gutter + 4 },
+  note: { paddingHorizontal: spacing.xs, marginTop: -spacing.sm, marginBottom: spacing.lg },
+  disclaimer: { paddingHorizontal: spacing.xs },
 });
