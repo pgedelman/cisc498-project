@@ -40,3 +40,14 @@ from (values
 ) as t(ticker, accession, filed_ago, owner, title, code, shares, price, post_shares, is_10b5_1, sell_to_cover)
 join public.companies c on c.ticker = t.ticker
 on conflict do nothing;
+
+-- The app only lists index members (companies.indexes → in_universe). In
+-- production scripts/update-index-members.mjs sets these; locally, tag the
+-- seeded companies so their trades show up. All are S&P 500 members.
+update public.companies
+set indexes = case
+  when ticker in ('AAPL','AMD','AMZN','AVGO','COIN','GOOGL','INTC','META','MSFT','NFLX','NVDA','PLTR','TSLA')
+    then array['SP500', 'NDX']
+  else array['SP500']
+end
+where cardinality(indexes) = 0;
