@@ -53,7 +53,7 @@ export function SectionHeader({
   );
 }
 
-/** A raised panel: surface, faint border, 20pt corners. For featured things, not list rows. */
+/** A raised panel: one step lighter than the page, 20pt corners, no outline. For featured things, not list rows. */
 export function Card({ children, style, padded = true }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; padded?: boolean }) {
   return <View style={[styles.card, padded && styles.cardPadded, style]}>{children}</View>;
 }
@@ -72,7 +72,7 @@ export function monogramColor(ticker: string | null | undefined): string {
 }
 
 /**
- * A company's logo (when the backend has one) in a circle; otherwise a quiet
+ * A company's logo (when the backend has one) filling a rounded tile, like an app icon; otherwise a quiet
  * monogram with the ticker's first letters. A logo that fails to load falls
  * back to the monogram.
  */
@@ -96,10 +96,11 @@ export function TickerAvatar({
       >
         <Image
           source={{ uri: logoUrl }}
-          style={{ width: size * 0.72, height: size * 0.72 }}
-          resizeMode="contain"
+          style={{ width: size, height: size }}
+          resizeMode="cover"
           onError={() => setFailed(true)}
         />
+        <View pointerEvents="none" style={[styles.logoEdge, { borderRadius: tileRadius(size) }]} />
       </View>
     );
   }
@@ -142,21 +143,19 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
     paddingHorizontal: gutter,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  action: { ...fonts.semibold, fontSize: 15, color: colors.text, letterSpacing: -0.1 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  action: { ...fonts.medium, fontSize: 15, color: colors.textSecondary, letterSpacing: -0.1 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg },
   cardPadded: { padding: spacing.lg },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  avatar: {
-    backgroundColor: colors.surfaceRaised,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
+  avatar: { backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
   logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden" },
+  /** A hairline inside the tile so white logos don't bleed into nothing and dark ones keep an edge. */
+  logoEdge: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.16)" },
+  chip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", height: 26, paddingHorizontal: 8, borderRadius: 8 },
+  chipText: { ...fonts.semibold, fontSize: 14, letterSpacing: -0.1 },
   avatarText: { ...fonts.semibold, color: colors.text, letterSpacing: -0.2 },
   pill: {
     height: 30,
@@ -167,8 +166,8 @@ const styles = StyleSheet.create({
   },
   pillText: { ...fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
   changeText: { ...fonts.semibold },
-  amount: { ...fonts.bold, letterSpacing: -0.3, lineHeight: 21 },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 64 },
+  amount: { ...fonts.semibold, letterSpacing: -0.4, lineHeight: 22 },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 68 },
   skeletonText: { flex: 1, gap: 8 },
 });
 
@@ -178,6 +177,19 @@ export function ChangePill({ change, minWidth = 72 }: { change: number | null | 
   const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
   const text = known ? `${change! > 0 ? "+" : change! < 0 ? "\u2212" : ""}${Math.abs(change! * 100).toFixed(2)}%` : "\u2014";
   return <ValuePill text={text} tone={tone} minWidth={minWidth} />;
+}
+
+/** "▲ 1.24%" on a soft green or red tint: the change beside a big price. */
+export function ChangeChip({ change, digits = 2, suffix }: { change: number | null | undefined; digits?: number; suffix?: string }) {
+  if (change === null || change === undefined || !Number.isFinite(change)) return null;
+  const up = change >= 0;
+  return (
+    <View style={[styles.chip, { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}>
+      <AppText style={[styles.chipText, { color: up ? colors.buy : colors.sell }]} tabular numberOfLines={1}>
+        {up ? "\u25b2" : "\u25bc"} {Math.abs(change * 100).toFixed(digits)}%{suffix ? ` ${suffix}` : ""}
+      </AppText>
+    </View>
+  );
 }
 
 /** "+12.4%" in green / red text. */
@@ -215,7 +227,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 }
 
 /** A signed amount as coloured text ("+$3.0M" green, "\u2212$450K" red), for trade lists. */
-export function AmountText({ text, tone, size = 16 }: { text: string; tone: Tone; size?: number }) {
+export function AmountText({ text, tone, size = 17 }: { text: string; tone: Tone; size?: number }) {
   const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
   return (
     <AppText tabular style={[styles.amount, { color, fontSize: size }]} numberOfLines={1}>

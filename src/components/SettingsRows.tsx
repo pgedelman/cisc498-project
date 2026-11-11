@@ -157,8 +157,6 @@ const styles = StyleSheet.create({
     marginHorizontal: gutter,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: "hidden",
   },
   footer: { paddingHorizontal: gutter + 4, marginTop: spacing.sm },

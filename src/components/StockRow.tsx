@@ -59,7 +59,7 @@ export const StockRow = memo(function StockRow({
       accessibilityHint={accessibilityHint}
       testID={testID}
     >
-      <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={40} />
+      <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={44} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.ticker}>
@@ -78,7 +78,7 @@ export const StockRow = memo(function StockRow({
           </AppText>
         ) : null}
       </View>
-      {spark && spark.length >= 2 ? <Sparkline values={spark} width={60} height={28} /> : null}
+      {spark && spark.length >= 2 ? <Sparkline values={spark} width={56} height={28} ringColor={colors.background} /> : null}
       {right ? <View style={styles.right}>{right}</View> : null}
     </Pressable>
   );
@@ -91,11 +91,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: gutter,
     paddingVertical: 12,
-    minHeight: 64,
+    minHeight: 68,
   },
   highlighted: { backgroundColor: colors.primaryMuted },
   pressed: { backgroundColor: colors.surface },
-  body: { flex: 1, gap: 1, minWidth: 0 },
+  body: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   ticker: { flexShrink: 1 },
   right: { alignItems: "flex-end", gap: 2 },

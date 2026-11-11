@@ -140,7 +140,7 @@ export function EarningsScreen() {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 44 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({
@@ -153,8 +153,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "center",
     gap: 4,
   },
@@ -188,8 +186,6 @@ const styles = StyleSheet.create({
     minHeight: 34,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...fonts.semibold, fontSize: 13, color: colors.text },

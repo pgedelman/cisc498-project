@@ -32,7 +32,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         ticker={item.ticker}
         name={item.company_name}
         logoUrl={item.logo_url}
-        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 latest ${formatShortDay(item.last_trade_date)}`}
+        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 ${formatShortDay(item.last_trade_date)}`}
         spark={sparks.data?.[item.company_id]?.closes}
         right={
           <>
@@ -99,7 +99,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 44 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({

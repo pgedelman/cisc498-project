@@ -9,7 +9,6 @@ jest.mock("./src/components/Charts", () => {
   const { View } = require("react-native");
   return {
     trendColor: () => "#30D158",
-    HeroBackdrop: () => require("react").createElement(View, { testID: "hero-backdrop" }),
     Sparkline: () => require("react").createElement(View, { testID: "sparkline" }),
     PriceChart: () => require("react").createElement(View, { testID: "price-chart" }),
   };

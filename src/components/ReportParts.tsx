@@ -68,7 +68,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
       accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
       testID={`report-row-${row.ticker}`}
     >
-      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={40} />
+      <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={44} />
       <View style={styles.feedBody}>
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong">{row.ticker}</AppText>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.surface },
   chip: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 20 },
   chipText: { ...fonts.semibold, fontSize: 12.5 },
-  formTag: { borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 1, borderColor: colors.borderStrong },
+  formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   feedRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 14 },
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -202,8 +202,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 6, flexWrap: "wrap" },
   quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surfaceRaised, borderRadius: radius.sm, padding: spacing.md },

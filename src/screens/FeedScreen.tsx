@@ -137,7 +137,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 }
 
 function RowDivider() {
-  return <Divider inset={gutter + 40 + spacing.md} />;
+  return <Divider inset={gutter + 44 + spacing.md} />;
 }
 
 const styles = StyleSheet.create({

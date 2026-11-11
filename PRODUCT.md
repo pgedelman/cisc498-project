@@ -59,11 +59,14 @@ Massive free tier (daily prices), Claude Haiku for filing summaries. Data arrive
 
 ## Brand Commitments
 
-- True-black background; mint (#21CE99) for buys / up, orange-red (#F45531) for sells / down.
+- Graphite page (#0B0C0F), cards one quiet step lighter with no outline. White is the only
+  interactive colour. Green (#30D158) and red (#FF453A) mean money moving and nothing else.
   Direction is always also carried by a sign, arrow or word, never colour alone.
-- Inter as the single UI face.
+- The platform face: SF Pro on iOS, Inter elsewhere.
+- Company logos fill a rounded tile, like an app icon.
 - Plain English everywhere ("bought", "sold", "new risk"), no finance jargon in labels.
 - Tone: calm and factual. The product never hypes a trade.
+- Craft bar: Robinhood, Apple Stocks, Copilot Money.
 
 ## Evidence on Hand
 

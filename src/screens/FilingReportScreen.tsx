@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingTop: spacing.md },
   heroMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: gutter, paddingTop: spacing.lg },
-  summary: { marginHorizontal: gutter, marginTop: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  summary: { marginHorizontal: gutter, marginTop: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.lg },
   section: { paddingTop: spacing.xl },
   tabs: { paddingHorizontal: gutter, paddingTop: spacing.xl },
   items: { paddingVertical: spacing.sm },

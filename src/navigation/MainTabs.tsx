@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { ComponentProps } from "react";
-import { StyleSheet } from "react-native";
+import * as Haptics from "expo-haptics";
+import { Platform, StyleSheet } from "react-native";
 import { EarningsScreen } from "../screens/EarningsScreen";
 import { FilingsScreen } from "../screens/FilingsScreen";
 import { HomeScreen } from "../screens/HomeScreen";
@@ -25,6 +26,11 @@ const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
 export function MainTabs() {
   return (
     <Tab.Navigator
+      screenListeners={{
+        tabPress: () => {
+          if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+        },
+      }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarLabelStyle: styles.label,

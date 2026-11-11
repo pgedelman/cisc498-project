@@ -72,7 +72,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       accessibilityLabel={a11y}
       style={({ pressed }) => [styles.row, highlighted && styles.highlighted, pressed && styles.pressed]}
     >
-      {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={40} /> : null}
+      {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={44} /> : null}
       <View style={styles.body}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {company ? company.ticker : owner}
@@ -104,11 +104,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: gutter,
     paddingVertical: 12,
-    minHeight: 64,
+    minHeight: 68,
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
-  body: { flex: 1, gap: 1, minWidth: 0 },
+  body: { flex: 1, gap: 2, minWidth: 0 },
   right: { alignItems: "flex-end", gap: 2 },
 });

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Alert, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
-import { HeroBackdrop, PriceChart } from "../components/Charts";
+import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ErrorState, LoadingView } from "../components/StateViews";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, monogramColor, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
+import { ChangeChip, Divider, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -47,6 +47,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
   const company = useCompany(companyId);
   const history = usePriceHistory(companyId, RANGE_DAYS[range]);
+  const year = usePriceHistory(companyId, RANGE_DAYS["1Y"]);
   const keyTrades = useCompanyTransactions(companyId, "key", 200);
   const transactions = useCompanyTransactions(companyId, scope, 15);
   const activity = useInsiderActivity(companyId, 12);
@@ -139,6 +140,25 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const changeLabel = scrubbed ? formatDay(days[scrub!]) : price.changePercent !== null ? "Today" : `Past ${range}`;
   const up = (change ?? 0) >= 0;
   const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
+  // Key numbers from data the page already has: the year's closes and the 12-month insider totals.
+  const yearCloses = (year.data ?? []).map((p) => p.close);
+  const bought = (activity.data ?? []).reduce((sum, m) => sum + m.buys, 0);
+  const sold = (activity.data ?? []).reduce((sum, m) => sum + m.sells, 0);
+  const net = bought - sold;
+  type Stat = { label: string; value: string; color?: string };
+  const statList: (Stat | null)[] = [
+    detail.market_cap ? { label: "Market cap", value: formatCompactCurrency(detail.market_cap) } : null,
+    activity.data && (bought > 0 || sold > 0)
+      ? {
+          label: "Insiders, 12 months",
+          value: `${net >= 0 ? "+" : "\u2212"}${formatCompactCurrency(Math.abs(net))} net`,
+          color: net >= 0 ? colors.buy : colors.sell,
+        }
+      : null,
+    yearCloses.length >= 2 ? { label: "52-week high", value: formatPrice(Math.max(...yearCloses)) } : null,
+    yearCloses.length >= 2 ? { label: "52-week low", value: formatPrice(Math.min(...yearCloses)) } : null,
+  ];
+  const stats = statList.filter((s): s is Stat => s !== null);
   const refreshing = company.isRefetching || transactions.isRefetching || history.isRefetching || report.isRefetching;
 
   return (
@@ -163,27 +183,26 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         />
       }
     >
-      <HeroBackdrop color={monogramColor(detail.ticker)} />
       <View style={styles.hero}>
         <View style={styles.identity}>
-          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={56} />
+          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={48} />
           <View style={styles.flex}>
-            <AppText variant="heading" numberOfLines={1}>{detail.company_name}</AppText>
+            <AppText variant="subheading" numberOfLines={1}>{detail.company_name}</AppText>
             <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-              {[detail.ticker, detail.industry, detail.market_cap ? formatCompactCurrency(detail.market_cap) : null].filter(Boolean).join(" · ")}
+              {[detail.ticker, detail.industry].filter(Boolean).join(" · ")}
             </AppText>
           </View>
         </View>
         {shownPrice !== null ? (
           <>
             <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
-            <AppText variant="bodyStrong" tabular color={change === null ? colors.textMuted : up ? colors.buy : colors.sell}>
-              {change !== null ? `${up ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(2)}%  ` : ""}
+            <View style={styles.changeRow}>
+              <ChangeChip change={change} />
               <AppText variant="caption">{changeLabel}</AppText>
-            </AppText>
+            </View>
           </>
         ) : history.isPending || price.status === "loading" ? (
-          <Skeleton width={160} height={44} style={styles.price} />
+          <Skeleton width={180} height={48} style={styles.price} />
         ) : null}
         {scrubTrades.length ? (
           <View style={styles.scrubTrades}>
@@ -201,17 +220,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <>
           <PriceChart values={closes} markers={markers} onScrub={setScrub} />
           <View style={styles.ranges}>
-            {RANGES.map((r) => (
-              <Pressable
-                key={r}
-                onPress={() => setRange(r)}
-                style={[styles.range, r === range && styles.rangeOn]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: r === range }}
-              >
-                <AppText style={[styles.rangeText, r === range && styles.rangeTextOn]}>{r}</AppText>
-              </Pressable>
-            ))}
+            <SegmentedControl fill options={RANGES.map((r) => ({ value: r, label: r }))} value={range} onChange={setRange} />
           </View>
           {markers.length ? (
             <View style={styles.markerLegend}>
@@ -224,10 +233,19 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           ) : null}
         </>
       ) : history.isPending ? (
-        <View style={styles.chartPlaceholder}><Skeleton width="100%" height={200} radius={0} /></View>
+        <View style={styles.chartPlaceholder}><Skeleton width="100%" height={240} radius={0} /></View>
       ) : null}
 
-      <Divider style={styles.divider} />
+      {stats.length ? (
+        <View style={styles.stats} accessibilityRole="summary">
+          {stats.map((s) => (
+            <View key={s.label} style={styles.stat}>
+              <AppText variant="label">{s.label}</AppText>
+              <AppText variant="bodyStrong" tabular color={s.color ?? colors.text} numberOfLines={1}>{s.value}</AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <View
         style={[styles.section, highlight === "earnings" && styles.sectionHighlighted]}
@@ -255,8 +273,9 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
       <View style={styles.section} onLayout={(e) => { sectionY.current.trades = e.nativeEvent.layout.y; }}>
         <SectionHeader title="Insider trades" />
-        <View style={styles.padded}>
+        <View style={[styles.padded, styles.scopeControl]}>
           <SegmentedControl
+            fill
             options={[
               { value: "key", label: "Buys & sells" },
               { value: "all", label: "All filings" },
@@ -292,6 +311,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <SectionHeader title="Buying vs. selling, 12 months" />
         <View style={[styles.padded, styles.controls]}>
           <SegmentedControl
+            fill
             options={[
               { value: "value", label: "$ Value" },
               { value: "count", label: "Trades" },
@@ -321,23 +341,23 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
-  hero: { paddingHorizontal: gutter, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: 2 },
+  hero: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.xs, gap: 2 },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  price: { marginTop: spacing.lg },
+  price: { marginTop: spacing.xl },
+  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 4 },
+  stats: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: gutter, marginTop: spacing.xl, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: spacing.sm },
+  stat: { width: "50%", paddingHorizontal: spacing.lg, paddingVertical: 10, gap: 2 },
   scrubTrades: { marginTop: 4 },
-  chartPlaceholder: { height: 200 },
-  ranges: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter, marginTop: spacing.md },
-  range: { minWidth: 52, minHeight: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  rangeOn: { backgroundColor: colors.primary },
-  rangeText: { ...fonts.semibold, fontSize: 13, color: colors.textMuted },
-  rangeTextOn: { color: colors.onPrimary },
+  chartPlaceholder: { height: 240 },
+  ranges: { paddingHorizontal: gutter, marginTop: spacing.sm },
   markerLegend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.md },
   dot: { width: 8, height: 8, borderRadius: 4 },
   divider: { marginTop: spacing.lg },
-  section: { paddingTop: spacing.xl },
+  section: { paddingTop: 36 },
   sectionHighlighted: { backgroundColor: colors.buyMuted, paddingBottom: spacing.sm },
   headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   controls: { marginBottom: spacing.lg },
+  scopeControl: { marginBottom: spacing.xs },
   rows: { marginTop: spacing.sm },
   empty: { marginTop: spacing.md },
   disclaimer: { paddingTop: spacing.xl },

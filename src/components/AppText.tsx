@@ -30,14 +30,14 @@ export function AppText({ variant = "body", color, tabular, style, ...rest }: Ap
 }
 
 const styles = StyleSheet.create({
-  hero: { ...fonts.bold, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -1.2 },
-  display: { ...fonts.bold, fontSize: 32, lineHeight: 36, color: colors.text, letterSpacing: -0.8 },
-  title: { ...fonts.bold, fontSize: 30, lineHeight: 34, color: colors.text, letterSpacing: -0.75 },
-  heading: { ...fonts.semibold, fontSize: 20, lineHeight: 25, color: colors.text, letterSpacing: -0.3 },
-  subheading: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  body: { ...fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
-  bodyStrong: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  caption: { ...fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  hero: { ...fonts.bold, fontSize: 44, lineHeight: 48, color: colors.text, letterSpacing: -1.4 },
+  display: { ...fonts.bold, fontSize: 34, lineHeight: 40, color: colors.text, letterSpacing: -0.9 },
+  title: { ...fonts.bold, fontSize: 34, lineHeight: 40, color: colors.text, letterSpacing: -0.9 },
+  heading: { ...fonts.bold, fontSize: 22, lineHeight: 27, color: colors.text, letterSpacing: -0.45 },
+  subheading: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.25 },
+  body: { ...fonts.regular, fontSize: 16, lineHeight: 22, color: colors.text, letterSpacing: -0.1 },
+  bodyStrong: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.25 },
+  caption: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.textMuted, letterSpacing: -0.05 },
   label: { ...fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
   micro: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   tabular: { fontVariant: ["tabular-nums"] },

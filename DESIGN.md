@@ -1,170 +1,107 @@
 ---
 name: InsiderPulse
-description: Graphite trading-app surface. The platform sans, white for everything interactive, green and red only for money moving, bordered cards on a near-black page, the price line as the hero.
+description: Graphite finance app. One hero number and one glowing line per screen, logos as app-icon tiles, flat rows, borderless cards, white controls, green and red only for money.
 colors:
-  background: "#0C0D10"
-  surface: "#15171B"
-  surface-raised: "#1E2127"
-  border: "rgba(255,255,255,0.07)"
-  border-strong: "rgba(255,255,255,0.12)"
+  background: "#0B0C0F"
+  surface: "#16181D"
+  surface-raised: "#22252C"
+  hairline: "rgba(255,255,255,0.07)"
   text: "#F5F5F7"
   text-secondary: "#A4A7AE"
   text-muted: "#8A8D94"
   text-faint: "#5E616A"
   primary: "#F5F5F7"
-  on-primary: "#0C0D10"
+  on-primary: "#0B0C0F"
   green: "#30D158"
   green-muted: "rgba(48,209,88,0.12)"
   red: "#FF453A"
   red-muted: "rgba(255,69,58,0.12)"
   yellow: "#FFD60A"
 typography:
-  hero:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "40px"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.03em"
-  title:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "30px"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
-  heading:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "-0.015em"
-  subheading:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "16px"
-    fontWeight: 600
-    lineHeight: 1.3
-  body:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.4
-  caption:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.38
-  micro:
-    fontFamily: "SF Pro / Inter"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.33
-rounded:
-  sm: "8px"
-  md: "14px"
-  lg: "20px"
-  pill: "999px"
-spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  xxl: "32px"
-  gutter: "20px"
-components:
-  row:
-    height: "64px"
-    padding: "12px 20px"
-  card:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
-    padding: "16px"
-  value-pill-up:
-    backgroundColor: "{colors.mint}"
-    textColor: "{colors.on-signal}"
-    rounded: "{rounded.sm}"
-    height: "30px"
-    padding: "0 10px"
-  value-pill-down:
-    backgroundColor: "{colors.orange-red}"
-    textColor: "{colors.on-signal}"
-    rounded: "{rounded.sm}"
-    height: "30px"
-    padding: "0 10px"
-  chip:
-    rounded: "{rounded.pill}"
-    padding: "3px 8px"
-    typography: "{typography.micro}"
+  hero: { fontFamily: "SF Pro / Inter", fontSize: "44px", fontWeight: 700, lineHeight: 1.09, letterSpacing: "-0.032em" }
+  title: { fontFamily: "SF Pro / Inter", fontSize: "34px", fontWeight: 700, lineHeight: 1.18, letterSpacing: "-0.026em" }
+  heading: { fontFamily: "SF Pro / Inter", fontSize: "22px", fontWeight: 700, lineHeight: 1.23 }
+  row-title: { fontFamily: "SF Pro / Inter", fontSize: "17px", fontWeight: 600, lineHeight: 1.29 }
+  body: { fontFamily: "SF Pro / Inter", fontSize: "16px", fontWeight: 400, lineHeight: 1.38 }
+  caption: { fontFamily: "SF Pro / Inter", fontSize: "14px", fontWeight: 400, lineHeight: 1.36 }
+  micro: { fontFamily: "SF Pro / Inter", fontSize: "12px", fontWeight: 500, lineHeight: 1.33 }
+rounded: { sm: "10px", md: "14px", lg: "20px", tile: "30% of size" }
+spacing: { gutter: "20px", row: "68px", section: "36px" }
 ---
 
 ## Overview
 
-InsiderPulse is an Operate surface: a retail investor on a phone wants the fact, fast. The world
-lends four things only — the platform face (SF Pro on iOS, Inter elsewhere), a graphite palette
-where white is the only interactive colour and green / red mean money, a dense-but-airy
-list rhythm, and one signature move: **insider trades drawn as dots on the stock's price line**.
-Navigation and controls stay native (tab bar, pushed screens, segmented controls, sheets).
+InsiderPulse is an Operate surface: a retail investor on a phone wants the fact, fast. The craft bar
+is Robinhood, Apple Stocks and Copilot Money. Every screen leads with one thing: a big number and a
+line (Home, Company), or a list whose right column is the number that matters (Insiders, Earnings).
+The signature is unchanged: **insider trades drawn as dots on the stock's price line**.
 
 ## Colors
 
-- `background` is graphite, not black; `surface` cards sit on it with a 1px `border` so they read
-  as objects; `surface-raised` is for controls on a card, quotes and monogram fallbacks.
-- `primary` is white. Buttons, the active tab, selected pills, links and the watchlist "+" are
-  white on dark or dark on white. There is no brand accent colour.
-- `green` = buying / up, `red` = selling / down (the iOS system pair). They colour amounts, %
-  changes, chart lines, trade dots and the two value pills. They never colour buttons, links,
-  headings, decoration or icons at rest.
-- `yellow` marks warnings only (new risk factors). No other accent exists.
-- The company page is the one rich moment: a soft wash of the ticker's monogram colour fades from
-  the top of the page behind the logo and price (`HeroBackdrop`).
-- Text: `text` for primary, `text-secondary` for second lines, `text-muted` for captions,
-  `text-faint` only for dividers, icons at rest and disabled states (it is under 4.5:1 on black).
-- Dark only. The app ships in Dark Mode; a light theme is not a goal.
+- The page is graphite. Cards are one step lighter and have **no outline**; hairlines only separate
+  rows inside a list. A third step (`surface-raised`) is for things on a card: the segmented thumb,
+  the form tag, a quote.
+- White (`primary`) is the only interactive colour: buttons, the active tab, links, the tab underline.
+- Green and red mean money moving: amounts, changes, chart lines, trade dots, beat / miss. They sit
+  as text, as a line, or as a 12% tint behind a change chip. Never on a button, link or heading.
+- Yellow marks warnings only (new risk factors). There is no brand accent.
+- Dark only.
 
 ## Typography
 
-SF Pro on iOS (the system face) and Inter elsewhere, weights 400 / 500 / 600 / 700. Numbers are tabular everywhere they sit in a
-column or update live. Scale steps are obvious: 40 / 30 / 20 / 16 / 15 / 13 / 12; nothing under 12.
-Tickers are bold 16 in rows; company names are 13 secondary under them, never beside them.
-Headings carry their own weight: no eyebrow labels above them.
+SF Pro on iOS, Inter elsewhere; weights 400 / 500 / 600 / 700. Steps are far apart on purpose:
+44 hero price, 34 screen title, 22 section heading, 17 row title, 16 body, 14 secondary, 12 micro.
+Numbers are tabular wherever they sit in a column or update live. No eyebrow labels above headings.
 
 ## Layout
 
-20pt gutter. Lists are flat rows (64pt, logo 40, 12 gap) separated by hairlines inset to the text.
-Cards are reserved for featured content: a big insider buy, the market strip, the next earnings
-date, the latest filing. Never a card inside a card. Sections are separated by 24pt above the
-heading and 8pt below it. Every tappable thing is at least 44pt tall.
+20pt gutters. Sections are 36pt apart with the heading 12pt above its content. Rows are 68pt with a
+44pt logo tile, a 17pt title over a 14pt secondary line (a third 12pt line only when it carries
+information), an optional 56pt sparkline, and a right column of number over caption. Dividers are
+inset to the text edge. Cards are for featured things only (insider-buy cards, key stats, the latest
+filing, the next earnings date); never a card inside a card. Touch targets are at least 44pt.
 
-## Elevation & Depth
+## Charts
 
-Near flat. Depth is a surface step plus a 1px `border` on cards; `surface-raised` on `surface`
-for things inside a card. No shadows, no glows, no blur.
-
-## Shapes
-
-Logos and monograms are rounded squares (radius 28% of size, like an app icon). Cards 20pt radius,
-small cards 14, value pills 8, selected pills full pill.
-Charts: 2pt lines, round caps, a soft vertical gradient under the line, 5pt dots for trades.
+One look everywhere (`src/components/Charts.tsx`): a 2.25pt line through every close with soft
+corners (monotone cubic, low tension, never overshooting a real high or low), a blurred glow under
+it, a fill that fades out by two thirds of the height, a dot with a halo on the latest close, and a
+dashed line at the range's first close. Insider trades are 5pt dots ringed in the page colour.
+The line is green when the range ends higher than it began and red when lower. Sparklines are the
+same line at 1.75pt without glow. On the web, sparklines draw on 2D canvases because a page allows
+only a few WebGL canvases; the big chart stays on Skia.
 
 ## Components
 
-- **StockRow** — logo · ticker (bold) + name (secondary) · optional third line only when it carries
-  information · right column: primary number bold, small caption under it.
-- **TradeCard** — a StockRow whose right column is the amount in green / red text with the time
-  under it. Pills are not used in trade lists.
-- **ValuePill / ChangePill** — solid green or red pill, 30pt tall, used for % change in the
-  watchlist and market strip only.
-- **Chip** — a quiet fact: 13pt icon + 12.5 semibold text in its colour, no tinted box, 14pt apart
-  (new risks, revenue change, dropped risks).
-- **Card** — surface + 1px border + 20pt radius, 16pt padding; featured content only.
-- **Sparkline / PriceChart** — Skia; colour follows the range's direction; dots for insider trades.
+- **TickerAvatar** — the logo filling a rounded tile (radius 30% of size) with a hairline inside
+  edge; a muted monogram tile when there is no logo.
+- **ChangeChip** — "▲ 1.24%" in green or red on a 12% tint, beside a hero price or on a card.
+- **SegmentedControl** — "pills": the iOS segmented control (surface track, raised thumb, 14pt
+  labels; `fill` for equal full-width segments). "tabs": text with a white underline for filters.
+- **Market hero** (Home) — fund name, hero price, change chip, three-month change, a 168pt chart,
+  and three selector tiles (S&P 500, Nasdaq 100, Dow 30) with their last-session change.
+- **Insider-buy card** — logo, ticker, name, the amount at 34pt in green, who bought, a
+  "since the buy" chip, and three months of price along the bottom edge with the buy marked.
+- **Reporting tile** — a 60pt logo tile, ticker and day; a green ring means insiders bought in the
+  30 days before, explained by one legend line under the row.
+- **Key stats** (Company) — a two-column card: market cap, insiders net 12 months, 52-week high
+  and low.
+- **StockRow / TradeCard** — the one list row described under Layout.
+- **Chip** — a quiet fact: small icon and 12.5pt semibold text in its colour, no box.
 - **Skeleton** — surface-raised blocks shaped like the final content; never a spinner mid-content.
-- **InfoButton** — ⓘ that opens a bottom sheet; explanations live there, not on the screen.
+- **SettingsGroup / SettingsRow / SettingsSwitch / SettingsChoice** — inset grouped lists.
+
+## Motion and touch
+
+Rows and cards answer a press by stepping one surface lighter (or dimming to 70% for tiles).
+A selection haptic fires on tab change, segment change, market switch and each step of a chart
+scrub. Screens use the system push and sheet transitions; nothing custom fights them.
 
 ## Do's and Don'ts
 
-- Do hide a section that has no data; don't show an empty box or a dash in a hero slot.
-- Do put time on the right under the number; don't make a third grey line for it.
-- Do keep one chart style across the app; don't mix bar styles or line weights.
+- Do hide a section that has no data; never show an empty box or a dash in a hero slot.
+- Do keep one chart style across the app.
+- Do put time on the right under the number.
+- Don't outline cards, colour a button green, or put a logo inside a white frame.
 - Don't add scores, ratings, gauges or labels like Bullish / Strong — removed on purpose.
-- Don't use coloured left borders, gradient text, emoji icons or glass effects.
-- Don't colour a button, link or tab green: green is money, white is interactive.
+- Don't use coloured side borders, gradient text, emoji icons or glass effects.
