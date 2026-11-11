@@ -1,14 +1,14 @@
 import { useNavigation } from "@react-navigation/native";
 import { type ReactNode, useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from "react-native";
 import { AppText } from "../components/AppText";
-import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { PanelSlice, panelList } from "../components/PageLayout";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { Divider, SkeletonRows } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
@@ -62,14 +62,16 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 
   const renderItem = useCallback(
     ({ item }: { item: FeedItem & { relatedFilers: number } }) => (
-      <TradeCard
-        trade={item}
-        company={item.company}
-        now={now}
-        highlighted={freshIds.has(item.id)}
-        relatedFilers={item.relatedFilers}
-        onPress={() => openCompany(item)}
-      />
+      <PanelSlice>
+        <TradeCard
+          trade={item}
+          company={item.company}
+          now={now}
+          highlighted={freshIds.has(item.id)}
+          relatedFilers={item.relatedFilers}
+          onPress={() => openCompany(item)}
+        />
+      </PanelSlice>
     ),
     [now, freshIds, openCompany],
   );
@@ -86,22 +88,32 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       data={feed.items}
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
-      ItemSeparatorComponent={RowDivider}
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={
-        <View>
-          <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View style={styles.segmentRow}>
-            <View style={styles.flex}>{segment}</View>
-            <StatusPill label={live.label} tone={live.tone} />
-            <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
-          </View>
-          <View style={styles.filterRow}>
-            <SegmentedControl variant="tabs" scrollable inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
-          </View>
-          <Divider />
-        </View>
-      }
+      {...panelList({
+        secondary: (
+          <>
+            {segment}
+            <SegmentedControl variant="tabs" scrollable options={FILTERS} value={filter} onChange={setFilter} />
+          </>
+        ),
+        secondaryRight: <StatusPill label={live.label} tone={live.tone} />,
+        title: "Latest trades",
+        right: <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />,
+        separator: RowDivider,
+        footer: feed.isFetchingNextPage ? (
+          <ActivityIndicator color={colors.textMuted} style={styles.footer} />
+        ) : feed.items.length > 0 && !feed.hasNextPage ? (
+          <AppText variant="caption" style={styles.end}>
+            You're all caught up.
+          </AppText>
+        ) : null,
+        empty: feed.isPending ? (
+          <SkeletonRows />
+        ) : feed.isError ? (
+          <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
+        ) : (
+          <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
+        ),
+      })}
       onEndReached={loadMore}
       onEndReachedThreshold={0.6}
       refreshControl={
@@ -110,24 +122,6 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
           onRefresh={() => feed.refetch()}
           tintColor={colors.textMuted}
         />
-      }
-      ListFooterComponent={
-        feed.isFetchingNextPage ? (
-          <ActivityIndicator color={colors.textMuted} style={styles.footer} />
-        ) : feed.items.length > 0 && !feed.hasNextPage ? (
-          <AppText variant="caption" style={styles.end}>
-            You're all caught up.
-          </AppText>
-        ) : null
-      }
-      ListEmptyComponent={
-        feed.isPending ? (
-          <SkeletonRows />
-        ) : feed.isError ? (
-          <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
-        ) : (
-          <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
-        )
       }
       initialNumToRender={10}
       windowSize={9}
@@ -142,10 +136,6 @@ function RowDivider() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  segmentRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, gap: spacing.md },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  flex: { flex: 1 },
-  filterRow: { marginBottom: spacing.sm },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
 });

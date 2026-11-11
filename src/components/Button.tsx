@@ -21,7 +21,7 @@ export interface ButtonProps {
 const palette: Record<Variant, { bg: string; fg: string }> = {
   primary: { bg: colors.primary, fg: colors.onPrimary },
   secondary: { bg: colors.surfaceRaised, fg: colors.text },
-  ghost: { bg: "transparent", fg: colors.text },
+  ghost: { bg: "transparent", fg: colors.primary },
   danger: { bg: colors.surfaceRaised, fg: colors.sell },
 };
 

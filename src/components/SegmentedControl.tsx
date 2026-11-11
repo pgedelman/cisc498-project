@@ -8,7 +8,7 @@ export interface SegmentOption<T extends string> {
 }
 
 /**
- * "tabs": text tabs with a white underline (feed filters, sections).
+ * "tabs": text tabs with a mint underline (feed filters, sections).
  * "pills": compact chips (chart ranges and toggles).
  */
 export function SegmentedControl<T extends string>({
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   underline: { height: 2, borderRadius: 1, backgroundColor: "transparent" },
   underlineSelected: { backgroundColor: colors.primary },
   pill: { paddingHorizontal: 14, minHeight: 34, justifyContent: "center", borderRadius: radius.pill },
-  pillSelected: { backgroundColor: colors.primary },
+  pillSelected: { backgroundColor: colors.primaryMuted },
   pillText: { ...fonts.semibold, fontSize: 13.5, color: colors.textMuted },
-  pillTextSelected: { color: colors.onPrimary },
+  pillTextSelected: { color: colors.primary },
 });

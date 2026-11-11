@@ -1,45 +1,30 @@
-import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import type { ComponentProps } from "react";
-import { StyleSheet } from "react-native";
+import { TopBar } from "../components/PageLayout";
 import { EarningsScreen } from "../screens/EarningsScreen";
 import { FilingsScreen } from "../screens/FilingsScreen";
 import { HomeScreen } from "../screens/HomeScreen";
 import { InsidersScreen } from "../screens/InsidersScreen";
 import { WatchlistScreen } from "../screens/WatchlistScreen";
-import { colors, fonts } from "../theme";
+import { colors } from "../theme";
 import type { MainTabParamList } from "./types";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
-const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
-  Home: ["home", "home-outline"],
-  Insiders: ["pulse", "pulse-outline"],
-  Filings: ["document-text", "document-text-outline"],
-  Earnings: ["calendar", "calendar-outline"],
-  Watchlist: ["star", "star-outline"],
-};
-
-/** Five tabs on true black: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
+/**
+ * Top navigation: brand on the left, the five main options in the middle
+ * (the three pillars, insiders, filings and earnings, plus Home and
+ * Watchlist), search and the profile circle (Settings) on the right. Each
+ * screen draws its own secondary options and panels below it.
+ */
 export function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <TopBar {...props} />}
+      screenOptions={{
         headerShown: false,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-        },
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarIcon: ({ focused, color }) => (
-          <Ionicons name={icons[route.name][focused ? 0 : 1]} size={24} color={color} />
-        ),
+        tabBarPosition: "top",
         sceneStyle: { backgroundColor: colors.background },
-      })}
+      }}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Home" }} />
       <Tab.Screen name="Insiders" component={InsidersScreen} options={{ title: "Insiders" }} />
@@ -49,7 +34,3 @@ export function MainTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  label: { ...fonts.medium, fontSize: 11, lineHeight: 14, height: 15, overflow: "visible" },
-});

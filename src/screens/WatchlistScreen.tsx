@@ -5,10 +5,10 @@ import { Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View 
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AppText } from "../components/AppText";
 import { StockRow } from "../components/StockRow";
-import { HeaderActions } from "../components/HeaderActions";
+import { PanelSlice, panelList } from "../components/PageLayout";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { ChangePill, Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { ChangePill, Divider, SkeletonRows } from "../components/ui";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist } from "../hooks/useWatchlist";
@@ -143,8 +143,6 @@ export function WatchlistScreen() {
         style={styles.list}
         data={data}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
-        ItemSeparatorComponent={RowDivider}
         refreshControl={
           <RefreshControl
             refreshing={watchlist.isRefetching}
@@ -156,43 +154,28 @@ export function WatchlistScreen() {
             tintColor={colors.textMuted}
           />
         }
-        ListHeaderComponent={
-          <View>
-            <ScreenHeader
-              title="Watchlist"
-              right={
-                <View style={styles.headerRight}>
-                  <Pressable
-                    onPress={() => setSearchOpen(true)}
-                    style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Add a stock"
-                    hitSlop={8}
-                    testID="watchlist-add"
-                  >
-                    <Ionicons name="add" size={24} color={colors.onPrimary} />
-                  </Pressable>
-                  <HeaderActions />
-                </View>
-              }
-            />
-            {data.length > 0 ? <Divider /> : null}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <WatchlistRow
-            item={item}
-            extras={extras.data}
-            spark={item.company ? sparks.data?.[item.company.id] : undefined}
-            onOpen={() =>
-              item.company &&
-              navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker })
-            }
-            onRemove={() => removeItem(item)}
-          />
-        )}
-        ListEmptyComponent={
-          watchlist.isPending ? (
+        {...panelList({
+          secondary: (
+            <Pressable
+              onPress={() => setSearchOpen(true)}
+              style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Add a stock"
+              testID="watchlist-add"
+            >
+              <Ionicons name="add" size={18} color={colors.onPrimary} />
+              <AppText style={styles.addText}>Add a stock</AppText>
+            </Pressable>
+          ),
+          title: "Your watchlist",
+          intro:
+            data.length > 0 ? (
+              <AppText variant="caption" style={styles.hint}>
+                Swipe left or long-press a stock to remove it.
+              </AppText>
+            ) : null,
+          separator: RowDivider,
+          empty: watchlist.isPending ? (
             <SkeletonRows />
           ) : watchlist.isError ? (
             <ErrorState message={errorMessage(watchlist.error)} onRetry={() => watchlist.refetch()} />
@@ -204,8 +187,22 @@ export function WatchlistScreen() {
               actionLabel="Add a stock"
               onAction={() => setSearchOpen(true)}
             />
-          )
-        }
+          ),
+        })}
+        renderItem={({ item }) => (
+          <PanelSlice>
+            <WatchlistRow
+              item={item}
+              extras={extras.data}
+              spark={item.company ? sparks.data?.[item.company.id] : undefined}
+              onOpen={() =>
+                item.company &&
+                navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker })
+              }
+              onRemove={() => removeItem(item)}
+            />
+          </PanelSlice>
+        )}
       />
 
       {actionError ? (
@@ -235,17 +232,19 @@ function RowDivider() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   list: { backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
   addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
   },
   addPressed: { opacity: 0.75 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  addText: { ...fonts.semibold, fontSize: 14, color: colors.onPrimary },
+  hint: { paddingHorizontal: gutter, marginBottom: spacing.md },
   deleteAction: {
     width: ACTION_WIDTH,
     backgroundColor: colors.sell,

@@ -1,15 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useCallback } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
 import { Sparkline } from "../components/Charts";
 import { EarningsRow } from "../components/EarningsRow";
-import { HeaderActions } from "../components/HeaderActions";
+import { Panel, pageContent, SecondaryBar } from "../components/PageLayout";
 import { ReportFeedCard } from "../components/ReportParts";
-import { Divider, SectionHeader, Skeleton, SkeletonRows, TickerAvatar } from "../components/ui";
+import { Divider, Skeleton, SkeletonRows, TickerAvatar } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
@@ -84,7 +82,6 @@ function ReportingCard({ event, today, onPress }: { event: EarningsEvent; today:
 /** Home: the market, the week's insider buys, who reports next, and new filings. */
 export function HomeScreen() {
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
   const now = useNow();
   const markets = useMarketHistory(30);
   const reports = useReportFeed();
@@ -106,7 +103,7 @@ export function HomeScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={pageContent}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -120,13 +117,11 @@ export function HomeScreen() {
         />
       }
     >
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <View style={styles.flex}>
-          <AppText variant="title" accessibilityRole="header">Today</AppText>
-          <AppText variant="caption" color={colors.textSecondary}>{todayLabel()}</AppText>
-        </View>
-        <HeaderActions />
-      </View>
+      <SecondaryBar>
+        <AppText variant="subheading" accessibilityRole="header">
+          Today <AppText variant="body" color={colors.textSecondary}>· {todayLabel()}</AppText>
+        </AppText>
+      </SecondaryBar>
 
       {hasMarket ? (
         <View style={styles.markets}>
@@ -134,16 +129,13 @@ export function HomeScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
-        <BiggestBuys now={now} onOpen={openTrade} />
-      </View>
+      <BiggestBuys now={now} onOpen={openTrade} />
 
-      <View style={styles.section}>
-        <SectionHeader
-          title="Reporting this week"
-          actionLabel="Calendar"
-          onAction={() => navigation.navigate("MainTabs", { screen: "Earnings" })}
-        />
+      <Panel
+        title="Reporting this week"
+        actionLabel="Calendar"
+        onAction={() => navigation.navigate("MainTabs", { screen: "Earnings" })}
+      >
         {upcoming.isPending ? (
           <View style={styles.reportingRow}>
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={104} height={132} radius={radius.lg} />)}
@@ -162,14 +154,13 @@ export function HomeScreen() {
             ))}
           </ScrollView>
         )}
-      </View>
+      </Panel>
 
-      <View style={styles.section}>
-        <SectionHeader
-          title="New filings"
-          actionLabel="See all"
-          onAction={() => navigation.navigate("MainTabs", { screen: "Filings" })}
-        />
+      <Panel
+        title="New filings"
+        actionLabel="See all"
+        onAction={() => navigation.navigate("MainTabs", { screen: "Filings" })}
+      >
         {reports.isPending ? (
           <SkeletonRows rows={3} />
         ) : (reports.data ?? []).length === 0 ? (
@@ -185,18 +176,17 @@ export function HomeScreen() {
             </View>
           ))
         )}
-      </View>
+      </Panel>
 
       {results.length ? (
-        <View style={styles.section}>
-          <SectionHeader title="Just reported" />
+        <Panel title="Just reported">
           {results.map((e, i) => (
             <View key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}>
               {i > 0 ? <Divider inset={gutter + 40 + spacing.md} /> : null}
               <EarningsRow event={e} onPress={() => openCompany(e.company_id, e.ticker)} />
             </View>
           ))}
-        </View>
+        </Panel>
       ) : null}
     </ScrollView>
   );
@@ -204,16 +194,13 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
-  content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
-  padded: { paddingHorizontal: gutter },
+  padded: { paddingHorizontal: gutter, paddingBottom: spacing.lg },
   pressed: { opacity: 0.75 },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter, paddingBottom: spacing.md, gap: spacing.md },
-  section: { paddingTop: spacing.xl },
-  markets: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm },
+  markets: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
   tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: spacing.md, gap: 2 },
   tileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
-  reportingRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter },
+  reportingRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingBottom: spacing.lg },
   reporting: {
     width: 104,
     alignItems: "center",
@@ -222,7 +209,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
     borderColor: colors.border,
   },

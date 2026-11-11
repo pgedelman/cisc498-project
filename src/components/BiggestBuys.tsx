@@ -8,7 +8,8 @@ import { shortRole } from "../lib/signal";
 import { colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Sparkline } from "./Charts";
-import { SectionHeader, Skeleton, TickerAvatar } from "./ui";
+import { Panel } from "./PageLayout";
+import { Skeleton, TickerAvatar } from "./ui";
 
 const DAYS = 7;
 const CARD = 248;
@@ -28,20 +29,18 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
 
   if (buys.isPending) {
     return (
-      <View style={styles.section}>
-        <SectionHeader title="Biggest insider buys" />
+      <Panel title="Biggest insider buys">
         <View style={styles.row}>
           <Skeleton width={CARD} height={196} radius={radius.lg} />
           <Skeleton width={CARD} height={196} radius={radius.lg} />
         </View>
-      </View>
+      </Panel>
     );
   }
   if (!buys.data || buys.data.length === 0) return null;
 
   return (
-    <View style={styles.section}>
-      <SectionHeader title="Biggest insider buys" />
+    <Panel title="Biggest insider buys">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} decelerationRate="fast" snapToInterval={CARD + spacing.md} snapToAlignment="start">
         {buys.data.map((item) => {
           const role = shortRole(item.owner_title);
@@ -100,23 +99,22 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
           );
         })}
       </ScrollView>
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.xs },
-  row: { flexDirection: "row", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 2 },
+  row: { flexDirection: "row", gap: spacing.md, paddingHorizontal: gutter, paddingBottom: spacing.lg },
   card: {
     width: CARD,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
     gap: 2,
   },
-  pressed: { backgroundColor: colors.surfaceRaised },
+  pressed: { backgroundColor: colors.neutralFill },
   flex: { flex: 1, minWidth: 0 },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   ticker: { ...fonts.bold, fontSize: 16, color: colors.text, letterSpacing: -0.1 },

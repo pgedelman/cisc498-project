@@ -1,65 +1,56 @@
 import { DarkTheme, type Theme } from "@react-navigation/native";
-import { Platform } from "react-native";
 
 /**
- * Graphite, not black. Cards sit on a near-black page with a faint border so
- * they read as objects, not holes. White is the only interactive colour:
- * buttons, the active tab, links and selected pills. Green and red are
- * reserved for money moving (amounts, changes, chart lines) and are the iOS
- * system pair, which stays distinguishable for red–green colour-blind readers;
- * direction is always also carried by a sign, arrow or word.
+ * True-black, Robinhood-inspired palette. Mint is the interactive colour
+ * (active tab, links, selected pills) and also means buying; orange-red means
+ * selling. That pair stays distinguishable for red-green colour-blind readers
+ * (ΔE 12.7 deutan), and direction is always also carried by a sign, arrow or
+ * word, never by colour alone.
  */
 export const colors = {
-  background: "#0C0D10",
-  surface: "#15171B",
-  surfaceRaised: "#1E2127",
-  border: "rgba(255,255,255,0.07)",
+  background: "#000000",
+  surface: "#0E0E10",
+  surfaceRaised: "#1A1A1D",
+  border: "#1F1F23",
   /** A hair stronger than `border`: logo tiles, focused fields. */
-  borderStrong: "rgba(255,255,255,0.12)",
-  text: "#F5F5F7",
-  /** Second lines under a title (names, descriptions). 9.6:1 on the page. */
-  textSecondary: "#A4A7AE",
-  /** Captions and labels. 6.4:1 on the page. */
-  textMuted: "#8A8D94",
+  borderStrong: "#2A2A2F",
+  text: "#FFFFFF",
+  /** Second lines under a title (names, descriptions). */
+  textSecondary: "#AEAEB2",
+  /** Captions and labels. */
+  textMuted: "#8E8E93",
   /** Under 4.5:1: icons at rest, dividers and disabled states only, never running text. */
-  textFaint: "#5E616A",
-  /** Interactive: white. */
-  primary: "#F5F5F7",
-  primaryMuted: "rgba(245,245,247,0.10)",
+  textFaint: "#5C5C62",
+  /** Interactive: mint. */
+  primary: "#21CE99",
+  primaryMuted: "rgba(33,206,153,0.14)",
   /** Text / icons drawn on top of a primary, buy or sell fill. */
-  onPrimary: "#0C0D10",
-  brand: "#F5F5F7",
-  buy: "#30D158",
-  buyMuted: "rgba(48,209,88,0.12)",
-  sell: "#FF453A",
-  sellMuted: "rgba(255,69,58,0.12)",
-  neutral: "#8A8D94",
-  neutralMuted: "rgba(138,141,148,0.14)",
+  onPrimary: "#000000",
+  brand: "#21CE99",
+  buy: "#21CE99",
+  buyMuted: "rgba(33,206,153,0.14)",
+  sell: "#F45531",
+  sellMuted: "rgba(244,85,49,0.14)",
+  neutral: "#8E8E93",
+  neutralMuted: "rgba(142,142,147,0.16)",
   /** Solid fill for neutral value pills. */
-  neutralFill: "#262A31",
-  warning: "#FFD60A",
-  warningMuted: "rgba(255,214,10,0.12)",
+  neutralFill: "#2C2C2E",
+  warning: "#FFB020",
+  warningMuted: "rgba(255,176,32,0.14)",
   overlay: "rgba(0,0,0,0.72)",
 } as const;
 
-/**
- * Type: the platform face on iOS (SF Pro, with real weights and tabular
- * figures), Inter everywhere else. Spread one of these into a text style.
- */
-const sf = (weight: "400" | "500" | "600" | "700") => ({ fontFamily: "System", fontWeight: weight }) as const;
+/** Inter on every platform. Spread one of these into a text style. */
 const inter = (name: string, weight: "400" | "500" | "600" | "700") => ({ fontFamily: name, fontWeight: weight }) as const;
-export const fonts =
-  Platform.OS === "ios"
-    ? ({ regular: sf("400"), medium: sf("500"), semibold: sf("600"), bold: sf("700") } as const)
-    : ({
-        regular: inter("Inter_400Regular", "400"),
-        medium: inter("Inter_500Medium", "500"),
-        semibold: inter("Inter_600SemiBold", "600"),
-        bold: inter("Inter_700Bold", "700"),
-      } as const);
+export const fonts = {
+  regular: inter("Inter_400Regular", "400"),
+  medium: inter("Inter_500Medium", "500"),
+  semibold: inter("Inter_600SemiBold", "600"),
+  bold: inter("Inter_700Bold", "700"),
+} as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 
 /** Horizontal padding of every screen. */
 export const gutter = 20;

@@ -1,14 +1,14 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet } from "react-native";
 import { AppText } from "../components/AppText";
-import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { PanelSlice, panelList } from "../components/PageLayout";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
-import { AmountText, Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { AmountText, Divider, SkeletonRows } from "../components/ui";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -28,7 +28,8 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
     const value = buying ? item.buy_value : item.sell_value;
     const people = buying ? item.buyers : item.sellers;
     return (
-      <StockRow
+      <PanelSlice>
+        <StockRow
         ticker={item.ticker}
         name={item.company_name}
         logoUrl={item.logo_url}
@@ -42,7 +43,8 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         }
         onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         testID={`leader-row-${item.ticker}`}
-      />
+        />
+      </PanelSlice>
     );
   };
 
@@ -52,16 +54,13 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
       data={rows}
       keyExtractor={(item) => item.company_id}
       renderItem={renderItem}
-      ItemSeparatorComponent={RowDivider}
-      contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={board.isRefetching} onRefresh={() => board.refetch()} tintColor={colors.textMuted} />
       }
-      ListHeaderComponent={
-        <View>
-          <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View style={styles.segmentRow}>{segment}</View>
-          <View style={styles.controls}>
+      {...panelList({
+        secondary: (
+          <>
+            {segment}
             <SegmentedControl
               variant="tabs"
               options={[
@@ -71,9 +70,11 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               value={direction}
               onChange={setDirection}
             />
-          </View>
-          <View style={styles.window}>
-            <AppText variant="micro">Open-market trades, last 90 days</AppText>
+          </>
+        ),
+        title: buying ? "Most bought by insiders" : "Most sold by insiders",
+        intro: <AppText variant="caption" style={styles.window}>Open-market trades, last 90 days</AppText>,
+        right: (
             <InfoButton
               title="Insider leaderboard"
               lines={[
@@ -81,19 +82,16 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
                 "Pre-planned 10b5-1 sales, tax sales, option cash-outs, stock awards and trades under $10K are left out.",
               ]}
             />
-          </View>
-          <Divider />
-        </View>
-      }
-      ListEmptyComponent={
-        board.isPending ? (
+        ),
+        separator: RowDivider,
+        empty: board.isPending ? (
           <SkeletonRows />
         ) : board.isError ? (
           <ErrorState message={errorMessage(board.error)} onRetry={() => board.refetch()} />
         ) : (
           <EmptyState icon="stats-chart-outline" title="Nothing yet" message="No open-market insider trades in 90 days." />
-        )
-      }
+        ),
+      })}
     />
   );
 }
@@ -104,8 +102,5 @@ function RowDivider() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  segmentRow: { paddingRight: gutter },
-  controls: { paddingHorizontal: gutter },
-  window: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  window: { paddingHorizontal: gutter, paddingBottom: spacing.md },
 });

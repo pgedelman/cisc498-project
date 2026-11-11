@@ -1,12 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { HeaderActions } from "../components/HeaderActions";
+import { FlatList, RefreshControl, StyleSheet } from "react-native";
 import { InfoButton } from "../components/InfoButton";
+import { PanelSlice, panelList } from "../components/PageLayout";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { Divider, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
 import { type FilingsSort, sortReports } from "../lib/reports";
@@ -32,41 +32,30 @@ export function FilingsScreen() {
       data={rows}
       keyExtractor={(r) => r.report_id}
       renderItem={({ item }) => (
-        <ReportFeedCard
-          row={item}
-          onPress={() => navigation.navigate("FilingReport", { reportId: item.report_id, ticker: item.ticker })}
-        />
+        <PanelSlice>
+          <ReportFeedCard
+            row={item}
+            onPress={() => navigation.navigate("FilingReport", { reportId: item.report_id, ticker: item.ticker })}
+          />
+        </PanelSlice>
       )}
-      ItemSeparatorComponent={RowDivider}
-      contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={feed.isRefetching} onRefresh={() => feed.refetch()} tintColor={colors.textMuted} />
       }
-      ListHeaderComponent={
-        <View>
-          <ScreenHeader
-            title="Filings"
-            right={
-              <View style={styles.headerRight}>
-                <InfoButton
-                  title="10-K and 10-Q reports"
-                  lines={[
-                    "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
-                    "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
-                  ]}
-                />
-                <HeaderActions />
-              </View>
-            }
+      {...panelList({
+        secondary: <SegmentedControl variant="tabs" scrollable options={SORTS} value={sort} onChange={setSort} />,
+        title: "10-K and 10-Q reports",
+        right: (
+          <InfoButton
+            title="10-K and 10-Q reports"
+            lines={[
+              "Every annual (10-K) and quarterly (10-Q) report from the S&P 1500 and Nasdaq-100, compared with the company's previous one of the same kind.",
+              "New and dropped risks are counted by code; revenue comes from the company's own XBRL data. The summaries are written by AI and every quote is checked word for word against the filing.",
+            ]}
           />
-          <View style={styles.controls}>
-            <SegmentedControl variant="tabs" scrollable inset={gutter} options={SORTS} value={sort} onChange={setSort} />
-          </View>
-          <Divider />
-        </View>
-      }
-      ListEmptyComponent={
-        feed.isPending ? (
+        ),
+        separator: RowDivider,
+        empty: feed.isPending ? (
           <SkeletonRows />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
@@ -76,8 +65,8 @@ export function FilingsScreen() {
             title={sort === "newest" ? "No reports yet" : "Nothing matches"}
             message={sort === "newest" ? "Reports appear as companies file their 10-K and 10-Q." : "None of the latest reports match this filter."}
           />
-        )
-      }
+        ),
+      })}
     />
   );
 }
@@ -88,7 +77,4 @@ function RowDivider() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  headerRight: { flexDirection: "row", alignItems: "center" },
-  controls: { marginBottom: spacing.sm },
 });

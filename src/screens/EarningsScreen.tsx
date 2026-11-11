@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { EarningsRow } from "../components/EarningsRow";
-import { HeaderActions } from "../components/HeaderActions";
+import { Panel, PanelSlice, panelList } from "../components/PageLayout";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { Divider, ScreenHeader, SkeletonRows, TickerAvatar } from "../components/ui";
+import { Divider, SkeletonRows, TickerAvatar } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
@@ -47,40 +47,54 @@ export function EarningsScreen() {
       sections={sections}
       keyExtractor={(e) => `${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}
       renderItem={({ item }) => (
-        <EarningsRow
-          event={item}
-          move={view === "reported" ? earningsMove(sparks.data?.[item.company_id], item.report_date, item.hour) : undefined}
-          onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
-        />
+        <PanelSlice>
+          <EarningsRow
+            event={item}
+            move={view === "reported" ? earningsMove(sparks.data?.[item.company_id], item.report_date, item.hour) : undefined}
+            onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
+          />
+        </PanelSlice>
       )}
       renderSectionHeader={({ section }) => (
-        <View style={styles.dayHeader}>
-          <AppText variant="subheading">{dayHeading(section.day, today, tomorrow, yesterday)}</AppText>
-          <AppText variant="caption">{section.data.length}</AppText>
-        </View>
+        <PanelSlice>
+          <View style={styles.dayHeader}>
+            <AppText variant="subheading">{dayHeading(section.day, today, tomorrow, yesterday)}</AppText>
+            <AppText variant="caption">{section.data.length}</AppText>
+          </View>
+        </PanelSlice>
       )}
-      stickySectionHeadersEnabled
-      ItemSeparatorComponent={RowDivider}
-      contentContainerStyle={styles.content}
       initialNumToRender={15}
       windowSize={9}
       refreshControl={
         <RefreshControl refreshing={calendar.isRefetching} onRefresh={() => calendar.refetch()} tintColor={colors.textMuted} />
       }
-      ListHeaderComponent={
-        <View>
-          <ScreenHeader title="Earnings" right={<HeaderActions />} />
-          <View style={styles.controls}>
-            <SegmentedControl
-              variant="tabs"
-              options={[
-                { value: "upcoming", label: "This week" },
-                { value: "reported", label: "Just reported" },
-              ]}
-              value={view}
-              onChange={changeView}
-            />
-          </View>
+      {...panelList({
+        secondary: (
+          <SegmentedControl
+            variant="tabs"
+            options={[
+              { value: "upcoming", label: "This week" },
+              { value: "reported", label: "Just reported" },
+            ]}
+            value={view}
+            onChange={changeView}
+          />
+        ),
+        secondaryRight: (
+          <Pressable
+            onPress={() => setInsidersOnly((v) => !v)}
+            style={[styles.chip, insidersOnly && styles.chipOn]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: insidersOnly }}
+            accessibilityLabel="Only companies where insiders bought in the 30 days before"
+            testID="earnings-insiders-only"
+          >
+            <Ionicons name="person" size={13} color={insidersOnly ? colors.onPrimary : colors.buy} />
+            <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
+          </Pressable>
+        ),
+        before: all.length ? (
+          <Panel title={view === "upcoming" ? "Pick a day" : "Last 7 days"}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {all.map((s) => {
               const w = weekday(s.day);
@@ -108,22 +122,11 @@ export function EarningsScreen() {
               );
             })}
           </ScrollView>
-          <Pressable
-            onPress={() => setInsidersOnly((v) => !v)}
-            style={[styles.chip, insidersOnly && styles.chipOn]}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: insidersOnly }}
-            accessibilityLabel="Only companies where insiders bought in the 30 days before"
-            testID="earnings-insiders-only"
-          >
-            <Ionicons name="person" size={13} color={insidersOnly ? colors.onPrimary : colors.buy} />
-            <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
-          </Pressable>
-          <Divider />
-        </View>
-      }
-      ListEmptyComponent={
-        calendar.isPending ? (
+          </Panel>
+        ) : null,
+        title: view === "upcoming" ? "Reporting this week" : "Just reported",
+        separator: RowDivider,
+        empty: calendar.isPending ? (
           <SkeletonRows />
         ) : calendar.isError ? (
           <ErrorState message={errorMessage(calendar.error)} onRetry={() => calendar.refetch()} />
@@ -133,8 +136,8 @@ export function EarningsScreen() {
             title={insidersOnly ? "No insider buying before these reports" : "Nothing on the calendar"}
             message={view === "upcoming" ? "No company reports in the next 7 days." : "No company reported in the last 7 days."}
           />
-        )
-      }
+        ),
+      })}
     />
   );
 }
@@ -145,14 +148,12 @@ function RowDivider() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  controls: { paddingHorizontal: gutter },
-  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.md },
+  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingBottom: spacing.lg },
   dayCard: {
     width: 74,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: "center",
@@ -160,12 +161,12 @@ const styles = StyleSheet.create({
   },
   dayCardOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
-  dayNameOn: { color: "rgba(12,13,16,0.6)" },
+  dayNameOn: { color: "rgba(0,0,0,0.6)" },
   dayNumber: { ...fonts.bold, fontSize: 20, color: colors.text },
   dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
   logos: { flexDirection: "row", height: 22, alignItems: "center" },
-  logoWrap: { borderRadius: 11, borderWidth: 1, borderColor: colors.surface },
+  logoWrap: { borderRadius: 11, borderWidth: 1, borderColor: colors.surfaceRaised },
   logoOverlap: { marginLeft: -7 },
   dayHeader: {
     flexDirection: "row",
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     paddingHorizontal: gutter,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
@@ -182,8 +183,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 6,
-    marginHorizontal: gutter,
-    marginVertical: spacing.md,
     paddingHorizontal: spacing.md,
     minHeight: 34,
     borderRadius: radius.pill,

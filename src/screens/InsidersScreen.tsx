@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { gutter, spacing } from "../theme";
 import { FeedScreen } from "./FeedScreen";
 import { SignalsScreen } from "./SignalsScreen";
 
@@ -11,20 +9,14 @@ type InsidersView = "feed" | "leaders";
 export function InsidersScreen() {
   const [view, setView] = useState<InsidersView>("feed");
   const segment = (
-    <View style={styles.segment}>
-      <SegmentedControl
-        options={[
-          { value: "feed", label: "Live trades" },
-          { value: "leaders", label: "Leaderboard" },
-        ]}
-        value={view}
-        onChange={setView}
-      />
-    </View>
+    <SegmentedControl
+      options={[
+        { value: "feed", label: "Live trades" },
+        { value: "leaders", label: "Leaderboard" },
+      ]}
+      value={view}
+      onChange={setView}
+    />
   );
   return view === "feed" ? <FeedScreen segment={segment} /> : <SignalsScreen segment={segment} />;
 }
-
-const styles = StyleSheet.create({
-  segment: { paddingLeft: gutter, marginBottom: spacing.md },
-});
