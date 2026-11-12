@@ -1,12 +1,12 @@
 /**
- * Small layout primitives shared by every screen: large screen titles,
- * section headers, hairline dividers, company logos, value pills, round icon
- * buttons and loading skeletons.
+ * Small layout primitives shared by every screen: screen titles, section
+ * headings, hairlines, company logos, icon buttons, coloured figures and
+ * loading skeletons.
  */
 
 import { Ionicons } from "@expo/vector-icons";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
-import { Image, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -18,26 +18,21 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
-import { avatarSize, colors, display, fonts, gutter, radius, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-/** Large left-aligned title at the top of a tab (scrolls with the content). */
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+/** The large title at the top of a tab (scrolls with the content). */
+export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.sm }]}>
-      <View style={styles.screenHeaderRow}>
-        <View style={styles.flex}>
-          <AppText variant="title" accessibilityRole="header" numberOfLines={1}>
-            {title}
-          </AppText>
-          {subtitle ? <AppText variant="caption" color={colors.textSecondary}>{subtitle}</AppText> : null}
-        </View>
-        {right}
-      </View>
+    <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.md }]}>
+      <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
+        {title}
+      </AppText>
+      {right}
     </View>
   );
 }
@@ -52,7 +47,7 @@ export function SectionHeader({
   title: string;
   actionLabel?: string;
   onAction?: () => void;
-  /** Anything else on the heading's right: a segmented control, a caption. */
+  /** Anything else on the heading's right: a compact control, a caption. */
   right?: ReactNode;
   style?: ViewStyle;
 }) {
@@ -62,9 +57,8 @@ export function SectionHeader({
         {title}
       </AppText>
       {actionLabel && onAction ? (
-        <Touchable onPress={onAction} hitSlop={12} accessibilityRole="button" style={styles.actionRow} haptic="tick">
+        <Touchable onPress={onAction} hitSlop={14} accessibilityRole="button" haptic="tick">
           <AppText style={styles.action}>{actionLabel}</AppText>
-          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
         </Touchable>
       ) : (
         right
@@ -73,7 +67,7 @@ export function SectionHeader({
   );
 }
 
-/** A raised panel: one step lighter than the page, 24pt corners, no outline. For featured things, not list rows. */
+/** A raised group. Rare: content normally sits on the page with hairlines between rows. */
 export function Card({ children, style, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   return <View style={[styles.card, padded && styles.cardPadded, style]}>{children}</View>;
 }
@@ -82,24 +76,15 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
   return <View style={[styles.divider, { marginLeft: inset }, style]} />;
 }
 
-/** The hairline between two list rows, inset to where the row's text starts. */
+/** The hairline between two list rows, from where the row's text starts to the gutter. */
 export function RowDivider() {
-  return <Divider inset={gutter + avatarSize + spacing.md} />;
-}
-
-/** Deep brand-like colours for companies without a logo, picked by ticker so they stay stable. */
-const MONOGRAM_COLORS = ["#2C3F78", "#4A3275", "#6B2F55", "#6A4A2A", "#245A4C", "#22536B", "#4E5326", "#6B3434"];
-
-export function monogramColor(ticker: string | null | undefined): string {
-  let h = 0;
-  for (const ch of ticker ?? "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return MONOGRAM_COLORS[h % MONOGRAM_COLORS.length];
+  return <View style={[styles.divider, { marginLeft: gutter + avatarSize + avatarGap, marginRight: gutter }]} />;
 }
 
 /**
- * A company's logo (when the backend has one) on a white disc; otherwise a
- * quiet monogram with the ticker's first letters. A logo that fails to load
- * falls back to the monogram.
+ * A company's logo (when the backend has one) on a white disc; otherwise the
+ * ticker's first letters on a quiet dark disc. A logo that fails to load falls
+ * back to the letters.
  */
 export function TickerAvatar({
   ticker,
@@ -127,12 +112,8 @@ export function TickerAvatar({
     );
   }
   return (
-    <View
-      style={[styles.avatar, shape, { backgroundColor: monogramColor(ticker) }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <AppText style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.34 : 0.4), lineHeight: size * 0.5 }]}>
+    <View style={[styles.avatar, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <AppText style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.33 : 0.38), lineHeight: size * 0.5 }]}>
         {letters || "?"}
       </AppText>
     </View>
@@ -140,12 +121,12 @@ export function TickerAvatar({
 }
 
 /** The signed-in person as a disc with their initial; opens the account screen. */
-export function UserAvatar({ email, size = 40 }: { email?: string | null; size?: number }) {
+export function UserAvatar({ email, size = 34 }: { email?: string | null; size?: number }) {
   const initial = (email ?? "").trim().charAt(0).toUpperCase();
   return (
-    <View style={[styles.userAvatar, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
       {initial ? (
-        <AppText style={[styles.userInitial, { fontSize: size * 0.4, lineHeight: size * 0.52 }]}>{initial}</AppText>
+        <AppText style={[styles.avatarText, { fontSize: size * 0.4, lineHeight: size * 0.54 }]}>{initial}</AppText>
       ) : (
         <Ionicons name="person" size={size * 0.45} color={colors.text} />
       )}
@@ -153,21 +134,24 @@ export function UserAvatar({ email, size = 40 }: { email?: string | null; size?:
   );
 }
 
-/** A round 40pt button holding one icon, on a soft fill (search, add, close). */
+/**
+ * One icon in a 44pt touch target. Plain by default; `filled` puts a dark
+ * icon on a white disc for the screen's one primary action.
+ */
 export function IconButton({
   icon,
   onPress,
   label,
   filled = false,
-  size = 40,
+  size = 24,
   color,
   testID,
 }: {
   icon: IconName;
   onPress: () => void;
   label: string;
-  /** White fill with a dark icon: the screen's one primary action. */
   filled?: boolean;
+  /** The icon's size (the touch target is always 44). */
   size?: number;
   color?: string;
   testID?: string;
@@ -175,34 +159,21 @@ export function IconButton({
   return (
     <Touchable
       onPress={onPress}
-      scale={0.92}
+      scale={0.9}
       haptic="tick"
-      hitSlop={4}
-      style={[styles.iconButton, { width: size, height: size, borderRadius: size / 2 }, filled && styles.iconButtonFilled]}
+      style={styles.iconButton}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
     >
-      <Ionicons name={icon} size={size * 0.5} color={color ?? (filled ? colors.onPrimary : colors.text)} />
+      {filled ? (
+        <View style={styles.iconDisc}>
+          <Ionicons name={icon} size={size - 2} color={color ?? colors.onPrimary} />
+        </View>
+      ) : (
+        <Ionicons name={icon} size={size} color={color ?? colors.text} />
+      )}
     </Touchable>
-  );
-}
-
-const pillTone: Record<Tone, { bg: string; fg: string }> = {
-  buy: { bg: colors.buyMuted, fg: colors.buy },
-  sell: { bg: colors.sellMuted, fg: colors.sell },
-  neutral: { bg: colors.neutralMuted, fg: colors.textSecondary },
-};
-
-/** A value on a soft tint of its own colour: mint for up, coral for down. */
-export function ValuePill({ text, tone, minWidth = 72 }: { text: string; tone: Tone; minWidth?: number }) {
-  const t = pillTone[tone];
-  return (
-    <View style={[styles.pill, { backgroundColor: t.bg, minWidth }]}>
-      <AppText style={[styles.pillText, { color: t.fg }]} tabular numberOfLines={1}>
-        {text}
-      </AppText>
-    </View>
   );
 }
 
@@ -214,28 +185,21 @@ export function changeLabel(change: number, digits = 2): string {
   return `${change >= 0 ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(digits)}%`;
 }
 
-/** "▲ 1.24%" on a soft mint or coral tint; a dash when unknown. */
-export function ChangePill({ change, minWidth = 72 }: { change: number | null | undefined; minWidth?: number }) {
-  const known = change !== null && change !== undefined && Number.isFinite(change);
-  const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
-  return <ValuePill text={known ? changeLabel(change!) : "—"} tone={tone} minWidth={minWidth} />;
-}
-
-/** "▲ 12.4%" in mint / coral text. */
-export function ChangeText({ change, style }: { change: number | null | undefined; style?: object }) {
+/** A price move in green or red text; nothing when the move is unknown. */
+export function ChangeText({ change, digits = 2, style }: { change: number | null | undefined; digits?: number; style?: StyleProp<TextStyle> }) {
   if (change === null || change === undefined || !Number.isFinite(change)) return null;
   return (
-    <AppText variant="caption" color={change >= 0 ? colors.buy : colors.sell} style={[styles.changeText, style]} tabular>
-      {changeLabel(change, 1)}
+    <AppText variant="caption" color={change >= 0 ? colors.buy : colors.sell} style={style} tabular numberOfLines={1}>
+      {changeLabel(change, digits)}
     </AppText>
   );
 }
 
-/** A signed amount as coloured text ("+$3.0M" mint, "−$450K" coral), for trade lists. */
-export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone; size?: number }) {
+/** A signed amount as coloured text ("+$3.0M" green, "−$450K" red), for trade lists. */
+export function AmountText({ text, tone, size = 17 }: { text: string; tone: Tone; size?: number }) {
   const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
   return (
-    <AppText tabular style={[styles.amount, { color, fontSize: size }]} numberOfLines={1}>
+    <AppText variant="figure" tabular style={{ color, fontSize: size }} numberOfLines={1}>
       {text}
     </AppText>
   );
@@ -262,10 +226,10 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
         <View key={i} style={styles.skeletonRow}>
           <Skeleton width={avatarSize} height={avatarSize} radius={avatarSize / 2} />
           <View style={styles.skeletonText}>
-            <Skeleton width="38%" height={13} />
-            <Skeleton width="64%" height={11} />
+            <Skeleton width="34%" height={14} />
+            <Skeleton width="58%" height={12} />
           </View>
-          <Skeleton width={68} height={26} />
+          <Skeleton width={64} height={16} />
         </View>
       ))}
     </View>
@@ -275,33 +239,33 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexShrink: { flexShrink: 1 },
-  screenHeader: { paddingHorizontal: gutter, paddingBottom: spacing.md },
-  screenHeaderRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+  screenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingLeft: gutter,
+    paddingRight: gutter - 10,
+    paddingBottom: spacing.sm,
+    minHeight: 44,
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
     paddingHorizontal: gutter,
-    marginBottom: spacing.md,
-    minHeight: 28,
+    marginBottom: spacing.sm,
+    minHeight: 32,
   },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  action: { ...fonts.semibold, fontSize: 14, color: colors.textSecondary },
+  action: { ...fonts.regular, fontSize: 15, color: colors.textSecondary },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg },
   cardPadded: { padding: spacing.lg },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: colors.surfaceRaised },
   logoBox: { backgroundColor: "#FFFFFF" },
-  avatarText: { ...fonts.semibold, color: colors.text, letterSpacing: -0.2, textAlign: "center" },
-  userAvatar: { backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
-  userInitial: { ...fonts.semibold, color: colors.text, textAlign: "center" },
-  iconButton: { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  iconButtonFilled: { backgroundColor: colors.primary },
-  pill: { height: 28, paddingHorizontal: 9, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  pillText: { ...display.semibold, fontSize: 12, letterSpacing: -0.2 },
-  changeText: { ...fonts.semibold },
-  amount: { ...display.semibold, letterSpacing: -0.3, lineHeight: 20 },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 68 },
+  avatarText: { ...fonts.semibold, color: colors.text, textAlign: "center" },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconDisc: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, height: 72 },
   skeletonText: { flex: 1, gap: 8 },
 });

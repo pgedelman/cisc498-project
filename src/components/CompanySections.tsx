@@ -1,14 +1,15 @@
 /**
- * The Company screen's filing and earnings cards: the latest 10-K / 10-Q in a
- * few lines, the next report date, and EPS against the estimate for recent quarters.
+ * The Company screen's filing and earnings sections: the latest 10-K / 10-Q in
+ * a few lines, the next report date, and EPS against the estimate for recent
+ * quarters. Both sit straight on the page.
  */
 
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 import { type CompanyEarnings, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL, localDay, nextEarnings, type Outcome } from "../lib/earnings";
-import { formatShortDay } from "../lib/format";
+import { formatChange, formatShortDay } from "../lib/format";
 import { type FilingReport, metricChange } from "../lib/reports";
-import { colors, display, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Chip, FormTag } from "./ReportParts";
 import { Touchable } from "./Touchable";
@@ -25,52 +26,50 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
   const revenueChange = revenue ? metricChange(revenue) : null;
   const top = report.items.filter((i) => i.change !== "removed").slice(0, 3);
   return (
-    <View style={styles.padded}>
-      <Touchable
-        onPress={() => onOpen(report.id)}
-        scale={0.985}
-        style={styles.card}
-        accessibilityRole="button"
-        accessibilityLabel={`Latest ${report.filing.form} report. Open the full report.`}
-        testID="company-report-card"
-      >
-        <View style={styles.cardHeader}>
-          <FormTag form={report.filing.form} />
-          <AppText variant="subheading" style={styles.flex}>
-            {[report.filing.fiscal_period, report.filing.fiscal_year].filter(Boolean).join(" ")}
-          </AppText>
-          <AppText variant="micro">Filed {formatShortDay(report.filing.filed_at)}</AppText>
+    <Touchable
+      onPress={() => onOpen(report.id)}
+      scale={0.99}
+      style={styles.report}
+      accessibilityRole="button"
+      accessibilityLabel={`Latest ${report.filing.form} report. Open the full report.`}
+      testID="company-report-card"
+    >
+      <View style={styles.reportHeader}>
+        <FormTag form={report.filing.form} />
+        <AppText variant="subheading" style={styles.flex}>
+          {[report.filing.fiscal_period, report.filing.fiscal_year].filter(Boolean).join(" ")}
+        </AppText>
+        <AppText variant="micro">Filed {formatShortDay(report.filing.filed_at)}</AppText>
+      </View>
+      <View style={styles.chips}>
+        {revenueChange !== null ? (
+          <Chip text={`Revenue ${formatChange(revenueChange)}`} color={revenueChange >= 0 ? colors.buy : colors.sell} />
+        ) : null}
+        {report.counts.new_risks > 0 ? <Chip text={`${report.counts.new_risks} new risks`} color={colors.warning} /> : null}
+        {report.risk_factors_unchanged ? <Chip text="Risks unchanged" color={colors.textMuted} /> : null}
+      </View>
+      {report.summary ? (
+        <AppText variant="body" color={colors.textSecondary} numberOfLines={4} style={styles.summary}>
+          {report.summary}
+        </AppText>
+      ) : null}
+      {top.length ? (
+        <View style={styles.items}>
+          {top.map((item) => (
+            <View key={item.id} style={styles.bullet}>
+              <View style={[styles.bulletDot, item.kind === "positive" && styles.bulletPositive]} />
+              <AppText variant="caption" color={colors.text} style={styles.flex}>
+                {item.title}
+              </AppText>
+            </View>
+          ))}
         </View>
-        <View style={styles.chips}>
-          {revenueChange !== null ? (
-            <Chip
-              icon={revenueChange >= 0 ? "trending-up" : "trending-down"}
-              text={`Revenue ${revenueChange >= 0 ? "+" : "−"}${Math.abs(revenueChange * 100).toFixed(1)}%`}
-              color={revenueChange >= 0 ? colors.buy : colors.sell}
-            />
-          ) : null}
-          {report.counts.new_risks > 0 ? <Chip icon="warning-outline" text={`${report.counts.new_risks} new risks`} color={colors.warning} /> : null}
-          {report.risk_factors_unchanged ? <Chip icon="checkmark-circle-outline" text="Risks unchanged" color={colors.textMuted} /> : null}
-        </View>
-        {report.summary ? <AppText variant="body" numberOfLines={4} style={styles.summary}>{report.summary}</AppText> : null}
-        {top.map((item) => (
-          <View key={item.id} style={styles.bullet}>
-            <Ionicons
-              name={item.kind === "positive" ? "arrow-up-circle" : "alert-circle"}
-              size={15}
-              color={item.kind === "positive" ? colors.buy : colors.sell}
-            />
-            <AppText variant="caption" color={colors.text} style={styles.flex}>
-              {item.title}
-            </AppText>
-          </View>
-        ))}
-        <View style={styles.linkRow}>
-          <AppText style={styles.link}>Open report</AppText>
-          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-        </View>
-      </Touchable>
-    </View>
+      ) : null}
+      <View style={styles.linkRow}>
+        <AppText style={styles.link}>Open report</AppText>
+        <Ionicons name="chevron-forward" size={16} color={colors.text} />
+      </View>
+    </Touchable>
   );
 }
 
@@ -97,11 +96,8 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
     <View style={[styles.padded, styles.earnings]}>
       {next ? (
         <View style={styles.next}>
-          <View style={styles.nextDisc}>
-            <Ionicons name={next.hour === "bmo" ? "sunny-outline" : next.hour === "amc" ? "moon-outline" : "calendar-outline"} size={20} color={colors.text} />
-          </View>
           <View style={styles.flex}>
-            <AppText variant="micro">Next report</AppText>
+            <AppText variant="caption">Next report</AppText>
             <AppText variant="subheading">
               {formatShortDay(next.report_date)}
               {next.hour && HOUR_LABEL[next.hour] ? ` · ${HOUR_LABEL[next.hour]}` : ""}
@@ -109,7 +105,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
           </View>
           {next.eps_estimate !== null ? (
             <View style={styles.right}>
-              <AppText variant="micro">EPS est.</AppText>
+              <AppText variant="caption">EPS estimate</AppText>
               <AppText variant="figure" tabular>{formatEps(next.eps_estimate)}</AppText>
             </View>
           ) : null}
@@ -125,7 +121,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
                 style={styles.quarter}
                 accessibilityLabel={`Q${r.fiscal_quarter} ${r.fiscal_year}: EPS ${formatEps(r.eps_actual)} versus ${formatEps(r.eps_estimate)} expected, ${OUTCOME_TEXT[outcome]}`}
               >
-                <AppText style={styles.epsValue} tabular numberOfLines={1}>{formatEps(r.eps_actual).replace("-", "\u2212")}</AppText>
+                <AppText style={styles.epsValue} tabular numberOfLines={1}>{formatEps(r.eps_actual).replace("-", "−")}</AppText>
                 <View style={[styles.barPair, { height: H }]}>
                   <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_estimate ?? 0) / max) * H), backgroundColor: colors.barNeutral }]} />
                   <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_actual ?? 0) / max) * H), backgroundColor: OUTCOME_COLOR[outcome] }]} />
@@ -156,24 +152,26 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
   padded: { paddingHorizontal: gutter },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  summary: { lineHeight: 22 },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  bullet: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  link: { ...fonts.semibold, fontSize: 15, color: colors.text, letterSpacing: -0.1 },
-  earnings: { gap: spacing.lg },
-  next: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg },
-  nextDisc: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
+  report: { paddingHorizontal: gutter, gap: spacing.md },
+  reportHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
+  summary: { lineHeight: 24 },
+  items: { gap: spacing.sm },
+  bullet: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, backgroundColor: colors.textFaint },
+  bulletPositive: { backgroundColor: colors.buy },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32 },
+  link: { ...fonts.semibold, fontSize: 16, color: colors.text },
+  earnings: { gap: spacing.xl },
+  next: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   right: { alignItems: "flex-end" },
   quarters: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   quarter: { flex: 1, alignItems: "center", gap: 4, minWidth: 0 },
-  epsValue: { ...display.semibold, fontSize: 12.5, lineHeight: 17, color: colors.text, letterSpacing: -0.2 },
-  outcome: { ...fonts.semibold, alignSelf: "stretch" },
+  epsValue: { ...fonts.medium, fontSize: 14, lineHeight: 19, color: colors.text },
+  outcome: { ...fonts.medium, alignSelf: "stretch" },
   barPair: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   epsBar: { width: 16, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   legend: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, rowGap: 4 },

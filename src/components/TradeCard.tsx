@@ -11,7 +11,7 @@ import {
   timeAgo,
 } from "../lib/format";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
-import { avatarSize, colors, gutter, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, gutter } from "../theme";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
 
@@ -76,9 +76,9 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       <View style={styles.body}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {company ? company.ticker : owner}
-          {!company && role ? <AppText variant="caption" color={colors.textSecondary}>{`  ${role}`}</AppText> : null}
+          {!company && role ? <AppText variant="caption" color={colors.textMuted}>{`  ${role}`}</AppText> : null}
         </AppText>
-        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.text} style={styles.line}>
+        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.textSecondary}>
           {line}
         </AppText>
         {detail ? (
@@ -101,15 +101,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: avatarGap,
     paddingHorizontal: gutter,
-    paddingVertical: 10,
-    minHeight: 68,
+    paddingVertical: 14,
+    minHeight: 72,
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
-  line: { fontSize: 13.5 },
-  right: { alignItems: "flex-end", gap: 3 },
+  right: { alignItems: "flex-end", gap: 2 },
 });

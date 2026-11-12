@@ -1,13 +1,14 @@
 /**
- * Price charts drawn with Skia: a small sparkline for list rows and cards, and
- * the large company chart with a finger-scrub crosshair. Insider trades sit on
- * the line as dots (mint = bought, coral = sold), and the biggest ones carry a
- * caption pill with a leader line ("CEO bought $10.0M"): the app's signature.
+ * Price charts: a small sparkline for rows and the hero, and the large company
+ * chart with a finger-scrub crosshair. One look everywhere: a thin line on
+ * black, nothing under it. Insider trades sit on the line as dots (green =
+ * bought, red = sold), and the biggest carry a small caption on a leader
+ * ("CEO bought $10.0M"): the app's signature.
  */
 
-import { Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { Canvas, Circle, DashPathEffect, Group, Line, Path, Skia, vec } from "@shopify/react-native-skia";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { type LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -58,16 +59,6 @@ function linePath(values: number[], width: number, height: number, pad: number) 
   return b.detach();
 }
 
-function areaPath(values: number[], width: number, height: number, pad: number) {
-  const { x, y } = scale(values, width, height, pad);
-  const b = Skia.PathBuilder.Make();
-  b.moveTo(x(0), height);
-  values.forEach((v, i) => b.lineTo(x(i), y(v)));
-  b.lineTo(x(values.length - 1), height);
-  b.close();
-  return b.detach();
-}
-
 export interface ChartMarker {
   /** Index of the point the marker sits on. */
   index: number;
@@ -79,17 +70,17 @@ export interface ChartCaption extends ChartMarker {
   label: string;
 }
 
-/** A trade dot with a ring of page colour around it, so it reads on top of the line. */
+/** A trade dot with a ring of black around it, so it reads on top of the line. */
 function TradeDot({ cx, cy, r, kind }: { cx: number; cy: number; r: number; kind: "buy" | "sell" }) {
   return (
     <Group>
-      <Circle cx={cx} cy={cy} r={r + 2} color={colors.background} />
+      <Circle cx={cx} cy={cy} r={r + 2.5} color={colors.background} />
       <Circle cx={cx} cy={cy} r={r} color={kind === "buy" ? colors.buy : colors.sell} />
     </Group>
   );
 }
 
-const PILL_H = 22;
+const PILL_H = 24;
 const LEADER = 26;
 
 interface PlacedCaption extends ChartCaption {
@@ -102,9 +93,9 @@ interface PlacedCaption extends ChartCaption {
 
 /**
  * Where each caption goes: above its dot when the dot sits low on the chart,
- * below when it sits high, nudged inside the chart's edges. A second caption
- * that would overlap the first flips to the other side, and is dropped if it
- * still collides.
+ * below when it sits high, kept inside the chart's margins. A caption never
+ * covers another caption or another trade's dot: it flips to the other side,
+ * and is dropped if it still collides.
  */
 function placeCaptions(
   captions: ChartCaption[],
@@ -127,7 +118,6 @@ function placeCaptions(
     const topFor = (above: boolean) =>
       Math.max(0, Math.min(height - PILL_H, above ? y - LEADER - PILL_H : y + LEADER));
     const prefer = y > height * 0.42;
-    // Keep clear of the captions already placed and of every other trade's dot.
     const others = [
       ...placed.map((p) => box(p.left, p.top, widths[p.label])),
       ...dots.filter((i) => i !== c.index).map((i) => {
@@ -144,8 +134,8 @@ function placeCaptions(
 }
 
 /**
- * The caption pills and their leader lines, laid over a chart canvas. Pills
- * are measured once (invisibly) so they can be centred on their dot.
+ * The captions and their leaders, laid over a chart. Each is measured once
+ * (invisibly) so it can be centred on its dot.
  */
 function CaptionLayer({
   captions,
@@ -161,7 +151,7 @@ function CaptionLayer({
   width: number;
   height: number;
   visible: boolean;
-  /** How far a pill stays from the chart's left and right edges (the page or card margin). */
+  /** How far a caption stays from the chart's left and right edges (the page gutter). */
   edge: number;
   /** Indexes of every trade dot on the chart, so a caption never covers another trade. */
   dots?: number[];
@@ -185,16 +175,13 @@ function CaptionLayer({
         </View>
       ))}
       {placed.map((c) => {
-        const tint = c.kind === "buy" ? colors.buy : colors.sell;
-        const lineTop = c.above ? c.top + PILL_H : c.y + 7;
-        const lineBottom = c.above ? c.y - 7 : c.top;
+        const lineTop = c.above ? c.top + PILL_H : c.y + 8;
+        const lineBottom = c.above ? c.y - 8 : c.top;
         return (
           <View key={`${c.index}-${c.label}`} style={StyleSheet.absoluteFill}>
-            {lineBottom > lineTop ? (
-              <View style={[styles.leader, { left: c.x - 0.5, top: lineTop, height: lineBottom - lineTop, backgroundColor: tint }]} />
-            ) : null}
-            <View style={[styles.pill, { left: c.left, top: c.top, backgroundColor: tint }]}>
-              <Text style={[styles.pillText, { color: c.kind === "buy" ? colors.onBuy : colors.onSell }]} numberOfLines={1}>
+            {lineBottom > lineTop ? <View style={[styles.leader, { left: c.x - 0.5, top: lineTop, height: lineBottom - lineTop }]} /> : null}
+            <View style={[styles.pill, { left: c.left, top: c.top }]}>
+              <Text style={styles.pillText} numberOfLines={1}>
                 {c.label}
               </Text>
             </View>
@@ -205,7 +192,64 @@ function CaptionLayer({
   );
 }
 
-/** A small trend line; `markers` adds dots (e.g. the day an insider bought), `captions` labels the biggest. */
+/**
+ * The line and dots on a plain 2D canvas (web only). A browser allows only a
+ * handful of WebGL canvases per page and lists hold dozens of sparklines.
+ */
+function WebLine({
+  values,
+  width,
+  height,
+  pad,
+  stroke,
+  strokeWidth,
+  dots,
+}: {
+  values: number[];
+  width: number;
+  height: number;
+  pad: number;
+  stroke: string;
+  strokeWidth: number;
+  dots: { x: number; y: number; r: number; color: string }[];
+}) {
+  const ref = useRef<unknown>(null);
+  const dotKey = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)},${d.color}`).join("|");
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const canvas = ref.current as any;
+    const ctx = canvas?.getContext?.("2d");
+    if (!ctx) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ratio = Math.min(3, (globalThis as any).devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = scale(values, width, height, pad);
+    ctx.beginPath();
+    values.forEach((v, i) => (i === 0 ? ctx.moveTo(s.x(i), s.y(v)) : ctx.lineTo(s.x(i), s.y(v))));
+    ctx.lineWidth = strokeWidth;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+    const disc = (cx: number, cy: number, r: number, color: string) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    for (const d of dots) {
+      disc(d.x, d.y, d.r + 2.5, colors.background);
+      disc(d.x, d.y, d.r, d.color);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values, width, height, pad, stroke, strokeWidth, dotKey]);
+  return createElement("canvas", { ref, style: { width, height, display: "block", pointerEvents: "none" } });
+}
+
+/** A small trend line; `markers` adds dots (e.g. the day an insider bought), `captions` labels them. */
 export function Sparkline({
   values,
   width,
@@ -213,8 +257,8 @@ export function Sparkline({
   color,
   markers = [],
   captions = [],
-  captionInset = 16,
-  fill = false,
+  captionInset = 24,
+  strokeWidth,
 }: {
   values: number[];
   width: number;
@@ -222,36 +266,43 @@ export function Sparkline({
   color?: string;
   markers?: ChartMarker[];
   captions?: ChartCaption[];
-  /** How far caption pills stay from the left and right edges (the card's padding). */
+  /** How far captions stay from the left and right edges (the page gutter). */
   captionInset?: number;
-  fill?: boolean;
+  strokeWidth?: number;
 }) {
   const stroke = color ?? trendColor(values);
-  const pad = captions.length ? 8 : 3;
-  const dotR = captions.length ? 4.5 : 3.5;
-  const paths = useMemo(
-    () => (values.length >= 2 ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) } : null),
-    [values, width, height, pad],
-  );
+  const big = captions.length > 0;
+  const pad = big ? 10 : 3;
+  const dotR = big ? 5 : 3.5;
+  const lineW = strokeWidth ?? (big ? 2 : 1.5);
+  const web = Platform.OS === "web";
+  const path = useMemo(() => (!web && values.length >= 2 ? linePath(values, width, height, pad) : null), [web, values, width, height, pad]);
   const s = useMemo(() => scale(values, width, height, pad), [values, width, height, pad]);
-  const point = useMemo(() => (i: number) => dotAt(values, s, width, i, dotR + 3), [s, values, width, dotR]);
-  if (!paths) return <View style={{ width, height }} />;
+  const point = useMemo(() => (i: number) => dotAt(values, s, width, i, dotR + 4), [s, values, width, dotR]);
+  if (values.length < 2) return <View style={{ width, height }} />;
   const shown = markers.filter((m) => m.index >= 0 && m.index < values.length);
   return (
     <View style={{ width, height }} pointerEvents="none">
-      <Canvas style={{ width, height }}>
-        {fill ? (
-          <Path path={paths.area}>
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}48`, `${stroke}00`]} />
-          </Path>
-        ) : null}
-        <Path path={paths.line} style="stroke" strokeWidth={captions.length ? 2 : 1.6} strokeJoin="round" strokeCap="round" color={stroke} />
-        {shown.map((m, i) => {
-          const d = point(m.index);
-          return <TradeDot key={i} cx={d.x} cy={d.y} r={dotR} kind={m.kind} />;
-        })}
-      </Canvas>
-      {captions.length ? (
+      {web ? (
+        <WebLine
+          values={values}
+          width={width}
+          height={height}
+          pad={pad}
+          stroke={stroke}
+          strokeWidth={lineW}
+          dots={shown.map((m) => ({ ...point(m.index), r: dotR, color: m.kind === "buy" ? colors.buy : colors.sell }))}
+        />
+      ) : path ? (
+        <Canvas style={{ width, height }}>
+          <Path path={path} style="stroke" strokeWidth={lineW} strokeJoin="round" strokeCap="round" color={stroke} />
+          {shown.map((m, i) => {
+            const d = point(m.index);
+            return <TradeDot key={i} cx={d.x} cy={d.y} r={dotR} kind={m.kind} />;
+          })}
+        </Canvas>
+      ) : null}
+      {big ? (
         <CaptionLayer
           captions={captions.filter((c) => c.index >= 0 && c.index < values.length)}
           point={point}
@@ -266,20 +317,20 @@ export function Sparkline({
 }
 
 /** Width of the date label that rides the crosshair while scrubbing. */
-const SCRUB_W = 104;
+const SCRUB_W = 108;
 const SCRUB_H = 24;
 
 /**
- * The big chart on the company page. The line draws itself in from the left
- * when the data or range changes (instant with Reduce Motion), then the trade
- * dots and their captions appear. A dotted rule marks where the period opened,
- * so the line reads as above or below it, and while the price is live the last
- * point is a dot that breathes.
+ * The big chart on the company page: one thin line, edge to edge. It draws
+ * itself in from the left when the data or range changes (instant with Reduce
+ * Motion), then the trade dots and their captions appear. A dotted rule marks
+ * where the period opened, and while the price is live the last point is a
+ * dot that breathes.
  *
  * Drag a finger across it to read any day's close: a crosshair follows with a
  * date label and a tick under the finger, and `onScrub` reports the index (or
- * null when released). Captions hide while scrubbing so the crosshair reads
- * cleanly. `interactive={false}` makes it a still illustration.
+ * null when released). Captions hide while scrubbing. `interactive={false}`
+ * makes it a still illustration.
  */
 export function PriceChart({
   values,
@@ -288,7 +339,7 @@ export function PriceChart({
   captions = [],
   onScrub,
   scrubLabel,
-  captionInset = 20,
+  captionInset = 24,
   live = false,
   interactive = true,
 }: {
@@ -299,7 +350,7 @@ export function PriceChart({
   onScrub?: (index: number | null) => void;
   /** Text for the label above the crosshair (the day under the finger). */
   scrubLabel?: (index: number) => string;
-  /** How far caption pills stay from the left and right edges (the page gutter, or a card's padding). */
+  /** How far captions stay from the left and right edges (the page gutter). */
   captionInset?: number;
   /** The last price is streaming: the end dot breathes. */
   live?: boolean;
@@ -312,7 +363,7 @@ export function PriceChart({
   const progress = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(0);
   const stroke = trendColor(values);
-  const pad = 22;
+  const pad = 26;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -332,18 +383,13 @@ export function PriceChart({
     return () => cancelAnimation(pulse);
   }, [live, reduceMotion, pulse]);
 
-  const areaOpacity = useDerivedValue(() => progress.value);
+  const ruleOpacity = useDerivedValue(() => progress.value);
   const dotOpacity = useDerivedValue(() => Math.max(0, (progress.value - 0.75) * 4));
   const haloRadius = useDerivedValue(() => 4 + pulse.value * 9);
   const haloOpacity = useDerivedValue(() => 0.4 * (1 - pulse.value));
   const captionStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, (progress.value - 0.8) * 5) }));
 
-  const paths = useMemo(
-    () => (width > 0 && values.length >= 2
-      ? { line: linePath(values, width, height, pad), area: areaPath(values, width, height, pad) }
-      : null),
-    [values, width, height],
-  );
+  const path = useMemo(() => (width > 0 && values.length >= 2 ? linePath(values, width, height, pad) : null), [values, width, height]);
 
   const pick = (x: number) => {
     if (values.length < 2 || width <= 0) return;
@@ -396,15 +442,12 @@ export function PriceChart({
         ...shownCaptions.map((c) => c.label),
       ].join(" ")}
     >
-      {paths && s ? (
+      {path && s ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Line p1={vec(0, s.y(values[0]))} p2={vec(width, s.y(values[0]))} color={colors.textFaint} strokeWidth={1} opacity={areaOpacity}>
-            <DashPathEffect intervals={[2, 5]} />
+          <Line p1={vec(0, s.y(values[0]))} p2={vec(width, s.y(values[0]))} color={colors.borderStrong} strokeWidth={1.5} strokeCap="round" opacity={ruleOpacity}>
+            <DashPathEffect intervals={[0.5, 6]} />
           </Line>
-          <Path path={paths.area} opacity={areaOpacity}>
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}40`, `${stroke}00`]} />
-          </Path>
-          <Path path={paths.line} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
+          <Path path={path} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
           <Group opacity={dotOpacity}>
             {live ? (
               <>
@@ -419,18 +462,15 @@ export function PriceChart({
           </Group>
           {active !== null ? (
             <>
-              <Line p1={vec(s.x(active), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(active), height)} color={colors.textMuted} strokeWidth={1} />
-              <Circle cx={s.x(active)} cy={s.y(values[active])} r={7} color={colors.background} />
+              <Line p1={vec(s.x(active), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(active), height)} color={colors.textFaint} strokeWidth={1} />
+              <Circle cx={s.x(active)} cy={s.y(values[active])} r={7.5} color={colors.background} />
               <Circle cx={s.x(active)} cy={s.y(values[active])} r={5} color={colors.text} />
             </>
           ) : null}
         </Canvas>
       ) : null}
       {s && active !== null && scrubLabel ? (
-        <View
-          style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(active) - SCRUB_W / 2)) }]}
-          pointerEvents="none"
-        >
+        <View style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(active) - SCRUB_W / 2)) }]} pointerEvents="none">
           <Text style={styles.scrubText} numberOfLines={1}>{scrubLabel(active)}</Text>
         </View>
       ) : null}
@@ -457,12 +497,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     height: PILL_H,
     borderRadius: PILL_H / 2,
-    paddingHorizontal: 9,
+    paddingHorizontal: 11,
     justifyContent: "center",
+    backgroundColor: colors.surfaceRaised,
   },
   measure: { opacity: 0, left: 0, top: 0 },
-  pillText: { ...fonts.bold, fontSize: 11.5, lineHeight: 14, letterSpacing: -0.1, fontVariant: ["tabular-nums"] },
-  leader: { position: "absolute", width: 1, opacity: 0.75 },
+  pillText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.text, fontVariant: ["tabular-nums"] },
+  leader: { position: "absolute", width: 1, backgroundColor: colors.textFaint },
   scrub: {
     position: "absolute",
     top: 0,
@@ -473,5 +514,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scrubText: { ...fonts.semibold, fontSize: 12, color: colors.text, fontVariant: ["tabular-nums"] },
+  scrubText: { ...fonts.medium, fontSize: 12, color: colors.text, fontVariant: ["tabular-nums"] },
 });

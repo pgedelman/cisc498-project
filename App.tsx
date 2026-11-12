@@ -1,10 +1,4 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from "@expo-google-fonts/inter";
+import { useFonts } from "expo-font";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -19,18 +13,12 @@ import { persistOptions, queryClient, registerQueryClientListeners } from "./src
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ConfigErrorScreen } from "./src/screens/ConfigErrorScreen";
 import { useAuthStore } from "./src/store/authStore";
-import { colors, displayFonts } from "./src/theme";
+import { colors, fontFiles } from "./src/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    ...displayFonts,
-  });
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
   const initialize = useAuthStore((s) => s.initialize);
   const authReady = useAuthStore((s) => s.initialized);
   const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured);

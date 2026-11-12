@@ -1,12 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { type ComponentProps, useEffect, useState } from "react";
+import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { tick } from "../lib/haptics";
-import { colors, fonts, motion, tabBarHeight } from "../theme";
+import { colors, fonts, tabBarHeight } from "../theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -19,35 +18,15 @@ const ICONS: Record<string, [IconName, IconName]> = {
   Watchlist: ["star", "star-outline"],
 };
 
-const INDICATOR_W = 28;
-
 /**
- * The tab bar: five labelled tabs on the ink page, with one white marker on
- * the top edge that slides to the selected tab and a selection tick under the
- * finger. Structure and behaviour are the platform's; only the marker is ours.
+ * The tab bar: five labelled tabs on black under one hairline. The current
+ * tab is white with a filled icon, the rest are grey outlines, and changing
+ * tab gives a selection tick.
  */
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const tabWidth = width / state.routes.length;
-  const x = useSharedValue(0);
-
-  useEffect(() => {
-    if (!tabWidth) return;
-    const target = tabWidth * state.index + (tabWidth - INDICATOR_W) / 2;
-    x.value = reduceMotion ? target : withSpring(target, motion.spring);
-  }, [state.index, tabWidth, reduceMotion, x]);
-
-  const marker = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-
   return (
-    <View
-      style={[styles.bar, { paddingBottom: insets.bottom, height: tabBarHeight + insets.bottom }]}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      accessibilityRole="tablist"
-    >
-      {tabWidth ? <Animated.View style={[styles.marker, marker]} pointerEvents="none" /> : null}
+    <View style={[styles.bar, { paddingBottom: insets.bottom, height: tabBarHeight + insets.bottom }]} accessibilityRole="tablist">
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const { options } = descriptors[route.key];
@@ -90,18 +69,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: colors.background,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderStrong,
+    borderTopColor: colors.border,
   },
-  marker: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: INDICATOR_W,
-    height: 3,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
-    backgroundColor: colors.primary,
-  },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingTop: 6 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingTop: 6 },
   label: { ...fonts.medium, fontSize: 10.5, lineHeight: 13 },
 });

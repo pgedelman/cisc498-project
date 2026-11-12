@@ -59,14 +59,15 @@ Massive free tier (daily prices), Claude Haiku for filing summaries. Data arrive
 
 ## Brand Commitments
 
-- Graphite page (#0B0C0F), cards one quiet step lighter with no outline. White is the only
-  interactive colour. Green (#30D158) and red (#FF453A) mean money moving and nothing else.
-  Direction is always also carried by a sign, arrow or word, never colour alone.
-- The platform face: SF Pro on iOS, Inter elsewhere.
-- Company logos fill a rounded tile, like an app icon.
+- Simple first. The bar is Robinhood, Uber, Airbnb and Tesla: one focal thing per screen, lots of
+  space, almost no boxes. When in doubt, take something away.
+- True black page (#000000) with content straight on it. White is the only interactive colour.
+  Green (#00C873) and red (#FF5A3C) mean money moving and nothing else. Direction is always also
+  carried by a sign, arrow or word, never colour alone.
+- One typeface everywhere: Geist (bundled), mostly Medium and Regular.
+- Company logos are circles.
 - Plain English everywhere ("bought", "sold", "new risk"), no finance jargon in labels.
 - Tone: calm and factual. The product never hypes a trade.
-- Craft bar: Robinhood, Apple Stocks, Copilot Money.
 
 ## Evidence on Hand
 

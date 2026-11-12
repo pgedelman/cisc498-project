@@ -57,7 +57,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 54,
+    minHeight: 56,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
   ghost: { minHeight: 44 },
   inactive: { opacity: 0.45 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  title: { ...fonts.semibold, fontSize: 16, letterSpacing: -0.2 },
+  title: { ...fonts.semibold, fontSize: 17, letterSpacing: -0.2 },
 });

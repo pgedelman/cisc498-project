@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
@@ -8,13 +7,13 @@ import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { Touchable } from "../components/Touchable";
-import { Divider, RowDivider, ScreenHeader, SkeletonRows, TickerAvatar } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
-import { colors, display, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing } from "../theme";
 
 const weekday = (day: string) => {
   const [y, m, d] = day.split("-").map(Number);
@@ -73,7 +72,7 @@ export function EarningsScreen() {
           <ScreenHeader title="Earnings" right={<HeaderActions />} />
           <View style={styles.controls}>
             <SegmentedControl
-              stretch
+              variant="tabs"
               options={[
                 { value: "upcoming", label: "This week" },
                 { value: "reported", label: "Just reported" },
@@ -101,14 +100,9 @@ export function EarningsScreen() {
                     {s.day === today ? "Today" : w.short}
                   </AppText>
                   <AppText style={[styles.dayNumber, selected && styles.onPrimary]}>{w.date}</AppText>
-                  <View style={styles.logos}>
-                    {s.data.slice(0, 3).map((e, i) => (
-                      <View key={e.company_id} style={[styles.logoWrap, i > 0 && styles.logoOverlap]}>
-                        <TickerAvatar ticker={e.ticker} logoUrl={e.logo_url} size={20} />
-                      </View>
-                    ))}
-                  </View>
-                  <AppText style={[styles.dayCount, selected && styles.dayNameOn]}>{s.data.length}</AppText>
+                  <AppText style={[styles.dayCount, selected && styles.dayNameOn]}>
+                    {s.data.length} {s.data.length === 1 ? "report" : "reports"}
+                  </AppText>
                 </Touchable>
               );
             })}
@@ -123,10 +117,9 @@ export function EarningsScreen() {
             accessibilityLabel="Only companies where insiders bought in the 30 days before"
             testID="earnings-insiders-only"
           >
-            <Ionicons name="person" size={13} color={insidersOnly ? colors.onPrimary : colors.buy} />
+            <View style={[styles.chipDot, insidersOnly && styles.chipDotOn]} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
           </Touchable>
-          <Divider />
         </View>
       }
       ListEmptyComponent={
@@ -149,47 +142,47 @@ export function EarningsScreen() {
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  controls: { paddingHorizontal: gutter },
-  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.md },
+  controls: { paddingHorizontal: gutter, marginTop: spacing.xs },
+  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg },
   dayCard: {
-    width: 72,
+    minWidth: 84,
     paddingVertical: spacing.md,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    gap: 4,
+    paddingHorizontal: spacing.md,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceRaised,
+    gap: 2,
   },
   dayCardOn: { backgroundColor: colors.primary },
-  dayName: { ...fonts.medium, fontSize: 12, color: colors.textMuted },
-  dayToday: { ...fonts.semibold, color: colors.text },
-  dayNameOn: { color: "rgba(6,10,19,0.64)" },
-  dayNumber: { ...display.heavy, fontSize: 20, lineHeight: 26, color: colors.text },
-  dayCount: { ...fonts.semibold, fontSize: 11, color: colors.textMuted },
+  dayName: { ...fonts.regular, fontSize: 13, lineHeight: 17, color: colors.textMuted },
+  dayToday: { ...fonts.medium, color: colors.text },
+  dayNameOn: { color: "rgba(0,0,0,0.6)" },
+  dayNumber: { ...fonts.medium, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.text },
+  dayCount: { ...fonts.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
-  logos: { flexDirection: "row", height: 22, alignItems: "center" },
-  logoWrap: { borderRadius: 11, borderWidth: 1, borderColor: colors.surface },
-  logoOverlap: { marginLeft: -7 },
   dayHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
     paddingHorizontal: gutter,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
     backgroundColor: colors.background,
   },
   chip: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 6,
+    gap: spacing.sm,
     marginHorizontal: gutter,
-    marginVertical: spacing.md,
-    paddingHorizontal: 14,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: 16,
     height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
   },
   chipOn: { backgroundColor: colors.primary },
-  chipText: { ...fonts.semibold, fontSize: 14, color: colors.textSecondary },
+  chipDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.buy },
+  chipDotOn: { backgroundColor: colors.onPrimary },
+  chipText: { ...fonts.medium, fontSize: 14, color: colors.text },
 });

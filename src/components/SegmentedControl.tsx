@@ -16,19 +16,18 @@ interface Props<T extends string> {
   value: T;
   onChange: (value: T) => void;
   /**
-   * "segmented": the iOS segmented control, a sunken track whose raised thumb
-   * slides to the choice. Switches what a screen or section shows.
-   * "pills": the same sliding thumb as a white pill with no track (chart ranges).
+   * "tabs": plain text tabs with a short white rule under the current one.
+   * Switches what a screen shows.
    * "chips": a scrolling row of filter chips; the selected one is white.
+   * "pills": chart ranges; one white pill slides to the selection.
+   * "segmented": a compact two- or three-way toggle beside a section heading.
    */
-  variant?: "segmented" | "pills" | "chips";
-  /** Fill the available width (segments share it equally). */
-  stretch?: boolean;
+  variant?: "tabs" | "chips" | "pills" | "segmented";
   /** Horizontal padding inside a chips row, so it scrolls edge to edge. */
   inset?: number;
 }
 
-export function SegmentedControl<T extends string>({ options, value, onChange, variant = "segmented", stretch = false, inset = 0 }: Props<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, variant = "segmented", inset = 0 }: Props<T>) {
   const select = (next: T) => {
     if (next === value) return;
     tick();
@@ -62,22 +61,20 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
       </ScrollView>
     );
   }
-  return <Sliding options={options} value={value} onSelect={select} pills={variant === "pills"} stretch={stretch} />;
+  return <Sliding options={options} value={value} onSelect={select} variant={variant} />;
 }
 
-/** A row of segments with one thumb that slides (and resizes) to the selected segment. */
+/** A row of labels with one indicator that slides (and resizes) to the selected label. */
 function Sliding<T extends string>({
   options,
   value,
   onSelect,
-  pills,
-  stretch,
+  variant,
 }: {
   options: SegmentOption<T>[];
   value: T;
   onSelect: (value: T) => void;
-  pills: boolean;
-  stretch: boolean;
+  variant: "tabs" | "pills" | "segmented";
 }) {
   const [layouts, setLayouts] = useState<Record<string, { x: number; w: number }>>({});
   const reduceMotion = useReducedMotion();
@@ -100,11 +97,12 @@ function Sliding<T extends string>({
     }
   }, [tx, tw, reduceMotion, x, w]);
 
-  const thumb = useAnimatedStyle(() => ({ width: w.value, opacity: w.value > 0 ? 1 : 0, transform: [{ translateX: x.value }] }));
+  const indicator = useAnimatedStyle(() => ({ width: w.value, opacity: w.value > 0 ? 1 : 0, transform: [{ translateX: x.value }] }));
+  const look = LOOK[variant];
 
   return (
-    <View style={[pills ? styles.pillsRow : styles.track, stretch && styles.stretch]} accessibilityRole="tablist">
-      <Animated.View style={[pills ? styles.pillThumb : styles.thumb, thumb]} pointerEvents="none" />
+    <View style={look.row} accessibilityRole="tablist">
+      <Animated.View style={[look.indicator, indicator]} pointerEvents="none" />
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -113,20 +111,14 @@ function Sliding<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onSelect(option.value)}
-            hitSlop={{ top: 6, bottom: 6 }}
+            hitSlop={{ top: 8, bottom: 8 }}
             onLayout={(e) => {
               const { x: lx, width } = e.nativeEvent.layout;
               setLayouts((prev) => (prev[option.value]?.x === lx && prev[option.value]?.w === width ? prev : { ...prev, [option.value]: { x: lx, w: width } }));
             }}
-            style={[pills ? styles.pill : styles.segment, stretch && !pills && styles.flex]}
+            style={look.item}
           >
-            <AppText
-              numberOfLines={1}
-              style={[
-                pills ? styles.pillText : styles.segmentText,
-                selected ? (pills ? styles.pillTextSelected : styles.segmentTextSelected) : null,
-              ]}
-            >
+            <AppText numberOfLines={1} style={[look.text, selected ? look.textSelected : null]}>
               {option.label}
             </AppText>
           </Pressable>
@@ -136,24 +128,37 @@ function Sliding<T extends string>({
   );
 }
 
-const SEGMENT_H = 34;
+const PILL_H = 32;
+const SEGMENT_H = 30;
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  stretch: { alignSelf: "stretch" },
   chips: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: "center", backgroundColor: colors.surface },
+  chip: { height: 36, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: "center", backgroundColor: colors.surfaceRaised },
   chipSelected: { backgroundColor: colors.primary },
-  chipText: { ...fonts.semibold, fontSize: 14, color: colors.textSecondary },
+  chipText: { ...fonts.medium, fontSize: 14, color: colors.text },
   chipTextSelected: { color: colors.onPrimary },
-  track: { flexDirection: "row", alignSelf: "flex-start", backgroundColor: colors.surface, borderRadius: 12, padding: 3 },
-  thumb: { position: "absolute", left: 0, top: 3, height: SEGMENT_H, borderRadius: 9, backgroundColor: colors.neutralFill },
-  segment: { height: SEGMENT_H, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
-  segmentText: { ...fonts.semibold, fontSize: 13.5, color: colors.textSecondary },
-  segmentTextSelected: { color: colors.text },
+
+  tabsRow: { flexDirection: "row", gap: 24, alignItems: "flex-start" },
+  tabsIndicator: { position: "absolute", left: 0, bottom: 0, height: 2, borderRadius: 1, backgroundColor: colors.primary },
+  tab: { height: 40, justifyContent: "flex-start" },
+  tabText: { ...fonts.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: colors.tabInactive },
+  tabTextSelected: { color: colors.text },
+
   pillsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pillThumb: { position: "absolute", left: 0, top: 0, height: SEGMENT_H, borderRadius: SEGMENT_H / 2, backgroundColor: colors.primary },
-  pill: { minWidth: 54, height: SEGMENT_H, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
-  pillText: { ...fonts.semibold, fontSize: 13.5, color: colors.textMuted },
+  pillsIndicator: { position: "absolute", left: 0, top: 0, height: PILL_H, borderRadius: PILL_H / 2, backgroundColor: colors.primary },
+  pill: { minWidth: 52, height: PILL_H, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  pillText: { ...fonts.semibold, fontSize: 14, color: colors.textMuted },
   pillTextSelected: { color: colors.onPrimary },
+
+  track: { flexDirection: "row", alignSelf: "flex-start", backgroundColor: colors.surfaceRaised, borderRadius: 10, padding: 2 },
+  thumb: { position: "absolute", left: 0, top: 2, height: SEGMENT_H, borderRadius: 8, backgroundColor: colors.borderStrong },
+  segment: { height: SEGMENT_H, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  segmentText: { ...fonts.medium, fontSize: 13, color: colors.textSecondary },
+  segmentTextSelected: { color: colors.text },
 });
+
+const LOOK = {
+  tabs: { row: styles.tabsRow, indicator: styles.tabsIndicator, item: styles.tab, text: styles.tabText, textSelected: styles.tabTextSelected },
+  pills: { row: styles.pillsRow, indicator: styles.pillsIndicator, item: styles.pill, text: styles.pillText, textSelected: styles.pillTextSelected },
+  segmented: { row: styles.track, indicator: styles.thumb, item: styles.segment, text: styles.segmentText, textSelected: styles.segmentTextSelected },
+} as const;

@@ -61,7 +61,7 @@ async function ensureAndroidChannel() {
     description: "Large CEO / CFO open-market purchases",
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 150, 250],
-    lightColor: "#3BE3A5",
+    lightColor: "#00C873",
   });
   await Notifications.setNotificationChannelAsync(FILING_REPORT_CHANNEL_ID, {
     name: "Filing reports",

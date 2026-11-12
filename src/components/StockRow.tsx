@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { avatarSize, colors, display, gutter, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter } from "../theme";
 import { AppText } from "./AppText";
 import { Sparkline } from "./Charts";
 import { TickerAvatar } from "./ui";
@@ -23,7 +23,7 @@ export interface StockRowProps {
   sparkWidth?: number;
   /** Right column: a value with a small caption under it. */
   right?: ReactNode;
-  /** Small icons after the ticker (earnings this week, new filing). */
+  /** Small marks after the ticker (earnings this week, new filing). */
   badges?: ReactNode;
   /** A position number drawn before the logo (leaderboards). */
   rank?: number;
@@ -35,7 +35,7 @@ export interface StockRowProps {
   testID?: string;
 }
 
-/** The app's one list row: logo, ticker over a secondary line, optional sparkline, a value on the right. */
+/** The app's one list row: logo, ticker over a quiet second line, optional sparkline, a value on the right. */
 export const StockRow = memo(function StockRow({
   ticker,
   name,
@@ -44,7 +44,7 @@ export const StockRow = memo(function StockRow({
   subtitleColor,
   meta,
   spark,
-  sparkWidth = 64,
+  sparkWidth = 56,
   right,
   badges,
   rank,
@@ -82,7 +82,7 @@ export const StockRow = memo(function StockRow({
           {badges}
         </View>
         {second ? (
-          <AppText variant="caption" numberOfLines={1} color={subtitleColor ?? colors.textSecondary}>
+          <AppText variant="caption" numberOfLines={1} color={subtitleColor ?? colors.textMuted}>
             {second}
           </AppText>
         ) : null}
@@ -92,7 +92,7 @@ export const StockRow = memo(function StockRow({
           </AppText>
         ) : null}
       </View>
-      {spark && spark.length >= 2 ? <Sparkline values={spark} width={sparkWidth} height={30} color={colors.textMuted} /> : null}
+      {spark && spark.length >= 2 ? <Sparkline values={spark} width={sparkWidth} height={28} color={colors.textFaint} /> : null}
       {right ? <View style={styles.right}>{right}</View> : null}
     </Pressable>
   );
@@ -102,16 +102,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: avatarGap,
     paddingHorizontal: gutter,
-    paddingVertical: 12,
-    minHeight: 68,
+    paddingVertical: 14,
+    minHeight: 72,
   },
-  rank: { ...display.semibold, width: 22, fontSize: 13, color: colors.textMuted, textAlign: "center", marginRight: -4 },
+  rank: { ...fonts.medium, width: 18, fontSize: 15, color: colors.textMuted, textAlign: "left", marginRight: -4 },
   highlighted: { backgroundColor: colors.primaryMuted },
   pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   ticker: { flexShrink: 1 },
-  right: { alignItems: "flex-end", gap: 3 },
+  right: { alignItems: "flex-end", gap: 2 },
 });

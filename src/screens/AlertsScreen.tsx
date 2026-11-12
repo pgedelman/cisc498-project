@@ -178,5 +178,5 @@ const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   test: { paddingHorizontal: gutter, gap: spacing.md },
-  note: { paddingHorizontal: 4 },
+  note: {},
 });

@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", alignItems: "center", gap: 7 },
   dotBox: { width: 7, height: 7 },
   dot: { position: "absolute", width: 7, height: 7, borderRadius: 3.5 },
-  text: { ...fonts.medium, fontSize: 13 },
+  text: { ...fonts.medium, fontSize: 14 },
 });

@@ -1,9 +1,9 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-/** The ink page: launch screen and the field behind the app icon. */
-const BACKGROUND = "#060A13";
-/** Mint: the notification accent. */
-const BRAND = "#3BE3A5";
+/** The black page: launch screen and the field behind the app icon. */
+const BACKGROUND = "#000000";
+/** Green: the notification accent. */
+const BRAND = "#00C873";
 
 /**
  * Expo app configuration. Public runtime values (Supabase URL, publishable
@@ -28,7 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.insiderpulse.app",
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#0B1424" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#000000" },
   },
   web: {
     favicon: "./assets/favicon.png",

@@ -4,13 +4,13 @@ import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
-import { Sparkline } from "../components/Charts";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { ReportFeedCard } from "../components/ReportParts";
+import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
-import { changeLabel, RowDivider, ScreenHeader, SectionHeader, Skeleton, SkeletonRows, TickerAvatar } from "../components/ui";
+import { changeLabel, ChangeText, RowDivider, ScreenHeader, SectionHeader, SkeletonRows } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
@@ -18,15 +18,15 @@ import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
 import { useWatchlist } from "../hooks/useWatchlist";
 import type { BigBuy, WatchlistItem } from "../lib/api";
-import { dayHeading, type EarningsEvent, HOUR_LABEL, localDay, pickReported, pickUpcoming } from "../lib/earnings";
+import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
 import { formatPrice } from "../lib/format";
 import { dayChange, type Sparkline as SparkData } from "../lib/prices";
-import { colors, display, fonts, gutter, radius, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, sectionGap, spacing } from "../theme";
 
-const HOME_ROWS = 3;
-const TILE_W = 148;
-/** Watched companies shown on Home; the rest are one tap away under "See all". */
-const HOME_WATCHED = 6;
+const ROWS = 3;
+/** Watched companies and upcoming reports shown on Home; the rest are one tap away. */
+const WATCHED = 5;
+const UPCOMING = 4;
 
 const MARKETS = [
   { symbol: "SPY", name: "S&P" },
@@ -34,109 +34,58 @@ const MARKETS = [
   { symbol: "DIA", name: "Dow" },
 ] as const;
 
-/** Today's date the way the phone shows it: "Friday, October 31". */
-function todayLabel(): string {
-  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-}
-
 /**
- * One index in the market band. The move is the headline, because that is what
- * "the S&P" means to a reader; the price under it is the tracking fund's
- * (SPY, QQQ, DIA) and is labelled with its symbol. Rendered only when there is data.
+ * One index in the quiet line under the title: its name and today's move.
+ * The move is the tracking fund's (SPY, QQQ, DIA), which is what the label
+ * means to a reader. Rendered only when there is data.
  */
-function MarketTile({ symbol, name, closes, first }: { symbol: string; name: string; closes: number[]; first: boolean }) {
+function Market({ symbol, name, closes }: { symbol: string; name: string; closes: number[] }) {
   const live = useLivePrice(symbol);
   const change = live.changePercent !== null ? live.changePercent / 100 : dayChange(closes);
   const price = live.price ?? (closes.length ? closes[closes.length - 1] : null);
-  if (price === null) return null;
-  const up = (change ?? 0) >= 0;
-  const color = change === null ? colors.textMuted : up ? colors.buy : colors.sell;
+  if (change === null) return null;
   return (
-    <View
-      style={[styles.market, !first && styles.marketRule]}
-      accessibilityLabel={`${name}${change !== null ? ` ${up ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""}. ${symbol} ${formatPrice(price)}`}
+    <AppText
+      variant="caption"
+      tabular
+      numberOfLines={1}
+      accessibilityLabel={`${name} ${change >= 0 ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today${
+        price !== null ? `. ${symbol} ${formatPrice(price)}` : ""
+      }`}
     >
-      <View style={styles.marketHead}>
-        <AppText variant="micro" color={colors.textSecondary} numberOfLines={1} style={styles.flex}>{name}</AppText>
-        {closes.length >= 2 ? <Sparkline values={closes} width={34} height={14} color={color} /> : null}
-      </View>
-      {change !== null ? (
-        <AppText style={[styles.marketMove, { color }]} tabular numberOfLines={1} adjustsFontSizeToFit>{changeLabel(change)}</AppText>
-      ) : null}
-      <AppText variant="micro" tabular numberOfLines={1}>
-        {symbol} {formatPrice(price)}
+      {name}{" "}
+      <AppText variant="caption" tabular color={change >= 0 ? colors.buy : colors.sell} style={styles.medium}>
+        {changeLabel(change)}
       </AppText>
-    </View>
+    </AppText>
   );
 }
 
-/** A watched company as a small card: logo and ticker, a month of price, the last close and today's move. */
-function WatchTile({ item, spark, onPress }: { item: WatchlistItem; spark?: SparkData; onPress: () => void }) {
+/** A watched company: logo, ticker and name, a month of price, the last close and today's move. */
+function WatchRow({ item, spark, onPress }: { item: WatchlistItem; spark?: SparkData; onPress: () => void }) {
   const company = item.company;
   if (!company) return null;
   const closes = spark?.closes ?? [];
   const last = closes.length ? closes[closes.length - 1] : null;
-  const change = dayChange(closes);
-  const color = change === null ? colors.textMuted : change >= 0 ? colors.buy : colors.sell;
   return (
-    <Touchable
+    <StockRow
+      ticker={company.ticker}
+      name={company.company_name}
+      logoUrl={company.logo_url}
+      spark={closes.length >= 2 ? closes : undefined}
+      right={last !== null ? (
+        <>
+          <AppText variant="figure" tabular>{formatPrice(last)}</AppText>
+          <ChangeText change={dayChange(closes)} />
+        </>
+      ) : undefined}
       onPress={onPress}
-      style={styles.tile}
-      accessibilityRole="button"
-      accessibilityLabel={`${company.ticker}${last !== null ? `, ${formatPrice(last)}` : ""}${
-        change !== null ? `, ${change >= 0 ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today` : ""
-      }`}
       testID={`home-watch-${company.ticker}`}
-    >
-      <View style={styles.tileHead}>
-        <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={28} />
-        <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>{company.ticker}</AppText>
-      </View>
-      {closes.length >= 2 ? (
-        <Sparkline values={closes} width={TILE_W - spacing.md * 2} height={34} color={colors.textMuted} fill />
-      ) : (
-        <View style={styles.tileNoChart} />
-      )}
-      <View style={styles.tileFoot}>
-        <AppText variant="figure" tabular numberOfLines={1} adjustsFontSizeToFit>{last !== null ? formatPrice(last) : "—"}</AppText>
-        {change !== null ? (
-          <AppText variant="micro" tabular color={color} style={styles.semibold}>
-            {changeLabel(change)}
-          </AppText>
-        ) : null}
-      </View>
-    </Touchable>
+    />
   );
 }
 
-/** A company reporting soon, as a small card. */
-function ReportingTile({ event, today, onPress }: { event: EarningsEvent; today: string; onPress: () => void }) {
-  const day = dayHeading(event.report_date, today, localDay(1), localDay(-1)).replace(/, .*/, "");
-  const hour = event.hour ? HOUR_LABEL[event.hour]?.replace("Before open", "Pre-market") : null;
-  return (
-    <Touchable
-      onPress={onPress}
-      style={styles.tile}
-      accessibilityRole="button"
-      accessibilityLabel={`${event.ticker} reports ${day}${hour ? `, ${hour}` : ""}${event.insider_buys_30d > 0 ? ". Insiders bought in the 30 days before." : ""}`}
-    >
-      <View style={styles.tileHead}>
-        <TickerAvatar ticker={event.ticker} logoUrl={event.logo_url} size={28} />
-        <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>{event.ticker}</AppText>
-      </View>
-      <AppText style={styles.reportingDay} numberOfLines={1}>{day}</AppText>
-      <AppText variant="micro" numberOfLines={1} color={colors.textSecondary}>{hour ?? "Time not set"}</AppText>
-      {event.insider_buys_30d > 0 ? (
-        <View style={styles.insiderRow}>
-          <View style={styles.insiderDot} />
-          <AppText style={styles.insiderText} numberOfLines={1}>Insiders bought</AppText>
-        </View>
-      ) : null}
-    </Touchable>
-  );
-}
-
-/** Home: the market, the week's insider buys, your watchlist, who reports next, and new filings. */
+/** Home: the week's biggest insider buy, then your watchlist, who reports next, and new filings. */
 export function HomeScreen() {
   const navigation = useNavigation();
   const now = useNow();
@@ -146,8 +95,8 @@ export function HomeScreen() {
   const upcoming = useEarningsCalendar(0, 7);
   const reported = useEarningsCalendar(-4, 0);
   const watchlist = useWatchlist();
-  const watched = (watchlist.data ?? []).filter((w) => w.company);
-  const watchSparks = useSparklines(watched.slice(0, HOME_WATCHED).map((w) => w.company!.id));
+  const watched = (watchlist.data ?? []).filter((w) => w.company).slice(0, WATCHED);
+  const watchSparks = useSparklines(watched.map((w) => w.company!.id));
   const today = localDay(0);
 
   const openCompany = useCallback(
@@ -157,8 +106,8 @@ export function HomeScreen() {
   const openTrade = useCallback((item: BigBuy) => item.company && openCompany(item.company.id, item.company.ticker), [openCompany]);
 
   const refreshing = reports.isRefetching || upcoming.isRefetching || reported.isRefetching || markets.isRefetching;
-  const nextUp = pickUpcoming(upcoming.data ?? [], today, 12);
-  const results = pickReported(reported.data ?? [], HOME_ROWS);
+  const nextUp = pickUpcoming(upcoming.data ?? [], today, UPCOMING);
+  const results = pickReported(reported.data ?? [], ROWS);
   const hasMarket = MARKETS.some((m) => (markets.data?.[m.symbol]?.length ?? 0) > 0);
 
   return (
@@ -179,32 +128,31 @@ export function HomeScreen() {
         />
       }
     >
-      <ScreenHeader title="Today" subtitle={todayLabel()} right={<HeaderActions />} />
+      <ScreenHeader title="Today" right={<HeaderActions />} />
 
       {hasMarket ? (
         <View style={styles.markets}>
-          {MARKETS.map((m, i) => <MarketTile key={m.symbol} first={i === 0} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
+          {MARKETS.map((m) => <Market key={m.symbol} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
         </View>
       ) : null}
 
-      <View style={styles.section}>
+      <View style={styles.hero}>
         <BiggestBuys now={now} onOpen={openTrade} />
       </View>
 
       <View style={styles.section}>
         <SectionHeader
-          title="Your watchlist"
+          title="Watchlist"
           actionLabel={watched.length ? "See all" : undefined}
           onAction={watched.length ? () => navigation.navigate("MainTabs", { screen: "Watchlist" }) : undefined}
         />
         {watchlist.isPending ? (
-          <View style={styles.tileRow}>
-            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={136} radius={20} />)}
-          </View>
+          <SkeletonRows rows={2} />
         ) : watched.length === 0 ? (
           <Touchable
             onPress={() => setAddOpen(true)}
             style={styles.prompt}
+            scale={0.99}
             haptic="tick"
             accessibilityRole="button"
             accessibilityLabel="Start your watchlist. Add a stock to follow its insiders, earnings and filings."
@@ -215,22 +163,20 @@ export function HomeScreen() {
             </View>
             <View style={styles.flex}>
               <AppText variant="bodyStrong">Start your watchlist</AppText>
-              <AppText variant="caption" color={colors.textSecondary}>
-                Follow a stock to see its insiders, earnings and filings here.
-              </AppText>
+              <AppText variant="caption">Follow a stock to see its insiders, earnings and filings here.</AppText>
             </View>
           </Touchable>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
-            {watched.slice(0, HOME_WATCHED).map((item) => (
-              <WatchTile
-                key={item.id}
+          watched.map((item, i) => (
+            <View key={item.id}>
+              {i > 0 ? <RowDivider /> : null}
+              <WatchRow
                 item={item}
                 spark={watchSparks.data?.[item.company!.id]}
                 onPress={() => openCompany(item.company!.id, item.company!.ticker)}
               />
-            ))}
-          </ScrollView>
+            </View>
+          ))
         )}
       </View>
 
@@ -241,22 +187,16 @@ export function HomeScreen() {
           onAction={() => navigation.navigate("MainTabs", { screen: "Earnings" })}
         />
         {upcoming.isPending ? (
-          <View style={styles.tileRow}>
-            {[0, 1, 2].map((i) => <Skeleton key={i} width={TILE_W} height={136} radius={20} />)}
-          </View>
+          <SkeletonRows rows={3} />
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
-            {nextUp.map((e) => (
-              <ReportingTile
-                key={`${e.company_id}-${e.fiscal_quarter}`}
-                event={e}
-                today={today}
-                onPress={() => openCompany(e.company_id, e.ticker)}
-              />
-            ))}
-          </ScrollView>
+          nextUp.map((e, i) => (
+            <View key={`${e.company_id}-${e.fiscal_quarter}`}>
+              {i > 0 ? <RowDivider /> : null}
+              <EarningsRow event={e} onPress={() => openCompany(e.company_id, e.ticker)} />
+            </View>
+          ))
         )}
       </View>
 
@@ -271,7 +211,7 @@ export function HomeScreen() {
         ) : (reports.data ?? []).length === 0 ? (
           <AppText variant="caption" style={styles.padded}>New 10-K and 10-Q reports appear here.</AppText>
         ) : (
-          (reports.data ?? []).slice(0, HOME_ROWS).map((row, i) => (
+          (reports.data ?? []).slice(0, ROWS).map((row, i) => (
             <View key={row.report_id}>
               {i > 0 ? <RowDivider /> : null}
               <ReportFeedCard
@@ -303,38 +243,19 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
-  flex: { flex: 1, minWidth: 0 },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
   padded: { paddingHorizontal: gutter },
-  semibold: { ...fonts.semibold },
-  section: { paddingTop: 28 },
-  markets: {
-    flexDirection: "row",
-    marginHorizontal: gutter,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-  },
-  market: { flex: 1, paddingVertical: 12, paddingRight: 10, gap: 1, minWidth: 0 },
-  marketRule: { paddingLeft: 12, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.borderStrong },
-  marketHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 },
-  marketMove: { ...display.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.3 },
-  tileRow: { flexDirection: "row", gap: 10, paddingHorizontal: gutter },
-  tile: { width: TILE_W, gap: 2, padding: spacing.md, borderRadius: 20, backgroundColor: colors.surface },
-  tileHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
-  tileNoChart: { height: 34 },
-  tileFoot: { gap: 1, marginTop: spacing.sm },
-  reportingDay: { ...display.heavy, fontSize: 17, lineHeight: 23, color: colors.text },
-  insiderRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
-  insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
-  insiderText: { ...fonts.semibold, fontSize: 11.5, color: colors.buy },
-  prompt: {
-    flexDirection: "row",
+  medium: { ...fonts.medium },
+  markets: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 2, paddingHorizontal: gutter },
+  hero: { paddingTop: 36 },
+  section: { paddingTop: sectionGap },
+  prompt: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, paddingVertical: 14 },
+  promptDisc: {
+    width: avatarSize,
+    height: avatarSize,
+    borderRadius: avatarSize / 2,
+    backgroundColor: colors.primary,
     alignItems: "center",
-    gap: spacing.md,
-    marginHorizontal: gutter,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    justifyContent: "center",
   },
-  promptDisc: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
 });

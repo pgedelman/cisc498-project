@@ -18,10 +18,10 @@ import { AppText } from "./AppText";
 export type ChartMetric = "value" | "count";
 
 /** colors.neutral at 45% — routine sales stay visible without competing with real trades. */
-const ROUTINE_COLOR = "rgba(140,151,178,0.45)";
+const ROUTINE_COLOR = "rgba(142,142,147,0.5)";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const interFont = require("@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf");
+const axisFont = require("../../assets/fonts/Geist-Regular.ttf");
 
 interface Props {
   data: ActivityPoint[];
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export function BuySellChart({ data, metric, height = 220 }: Props) {
-  const font = useFont(interFont, 11);
+  const font = useFont(axisFont, 11);
   const [selected, setSelected] = useState<number | null>(null);
 
   const chartData = useMemo(

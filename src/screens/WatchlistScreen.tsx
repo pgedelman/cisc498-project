@@ -8,7 +8,7 @@ import { StockRow } from "../components/StockRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { ChangePill, Divider, IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { ChangeText, IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist } from "../hooks/useWatchlist";
@@ -81,14 +81,14 @@ function WatchlistRow({
         spark={closes.length >= 2 ? closes : undefined}
         badges={
           <>
-            {soon ? <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} accessibilityLabel="Earnings this week" /> : null}
-            {filing ? <Ionicons name="document-text-outline" size={13} color={colors.textSecondary} accessibilityLabel="New filing" /> : null}
+            {soon ? <Ionicons name="calendar-outline" size={14} color={colors.textMuted} accessibilityLabel="Earnings this week" /> : null}
+            {filing ? <Ionicons name="document-text-outline" size={14} color={colors.textMuted} accessibilityLabel="New filing" /> : null}
           </>
         }
         right={last !== null ? (
           <>
             <AppText variant="figure" tabular>{formatPrice(last)}</AppText>
-            <ChangePill change={dayChange(closes)} minWidth={68} />
+            <ChangeText change={dayChange(closes)} />
           </>
         ) : (
           <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
@@ -167,7 +167,6 @@ export function WatchlistScreen() {
                 </View>
               }
             />
-            {data.length > 0 ? <Divider /> : null}
           </View>
         }
         renderItem={({ item }) => (
@@ -223,7 +222,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  headerRight: { flexDirection: "row", alignItems: "center" },
   deleteAction: {
     width: ACTION_WIDTH,
     backgroundColor: colors.sell,

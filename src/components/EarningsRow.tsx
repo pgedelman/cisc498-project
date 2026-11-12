@@ -3,15 +3,15 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { type EarningsEvent, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL } from "../lib/earnings";
 import { formatCompactCurrency } from "../lib/format";
-import { colors, fonts, radius } from "../theme";
+import { colors, fonts } from "../theme";
 import { AppText } from "./AppText";
 import { StockRow } from "./StockRow";
-import { ChangeText } from "./ui";
+import { changeLabel } from "./ui";
 
 const OUTCOME = {
   beat: { text: "Beat", color: colors.buy },
   miss: { text: "Miss", color: colors.sell },
-  inline: { text: "In line", color: colors.textMuted },
+  inline: { text: "In line", color: colors.textSecondary },
   pending: { text: "", color: colors.textMuted },
 } as const;
 
@@ -45,7 +45,7 @@ export const EarningsRow = memo(function EarningsRow({
       badges={
         <>
           {event.hour && event.hour in HOUR_ICON ? (
-            <Ionicons name={HOUR_ICON[event.hour as keyof typeof HOUR_ICON]} size={13} color={colors.textMuted} />
+            <Ionicons name={HOUR_ICON[event.hour as keyof typeof HOUR_ICON]} size={14} color={colors.textFaint} />
           ) : null}
           {insiders ? (
             <View style={styles.insiderBadge}>
@@ -57,21 +57,21 @@ export const EarningsRow = memo(function EarningsRow({
       }
       right={reported ? (
         <>
-          <View style={[styles.tag, { backgroundColor: `${o.color}24` }]}>
-            <AppText variant="micro" color={o.color} style={styles.tagText}>
-              {o.text}{outcome === "inline" ? "" : formatSurpriseShort(event.eps_surprise_pct)}
-            </AppText>
-          </View>
+          <AppText variant="figure" color={o.color} tabular>
+            {o.text}{outcome === "inline" ? "" : formatSurpriseShort(event.eps_surprise_pct)}
+          </AppText>
           {move !== undefined && move !== null ? (
-            <AppText variant="micro">Stock <ChangeText change={move} /></AppText>
+            <AppText variant="micro" tabular>
+              Stock <AppText variant="micro" tabular color={move >= 0 ? colors.buy : colors.sell}>{changeLabel(move, 1)}</AppText>
+            </AppText>
           ) : (
             <AppText variant="micro" tabular>{formatEps(event.eps_actual)} vs {formatEps(event.eps_estimate)}</AppText>
           )}
         </>
       ) : (
         <>
-          <AppText variant="micro">EPS est.</AppText>
           <AppText variant="figure" tabular>{formatEps(event.eps_estimate)}</AppText>
+          <AppText variant="micro">EPS est.</AppText>
         </>
       )}
       onPress={onPress}
@@ -86,9 +86,7 @@ export const EarningsRow = memo(function EarningsRow({
 });
 
 const styles = StyleSheet.create({
-  tag: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { ...fonts.semibold },
-  insiderBadge: { flexDirection: "row", alignItems: "center", gap: 4 },
+  insiderBadge: { flexDirection: "row", alignItems: "center", gap: 5 },
   insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
-  insiderText: { ...fonts.semibold, fontSize: 11, color: colors.buy },
+  insiderText: { ...fonts.medium, fontSize: 13, color: colors.buy },
 });

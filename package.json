@@ -2,7 +2,7 @@
   "name": "insider-pulse",
   "version": "1.0.0",
   "private": true,
-  "description": "InsiderPulse \u2014 real-time SEC Form 4 insider trading tracker (Expo + Supabase)",
+  "description": "InsiderPulse — real-time SEC Form 4 insider trading tracker (Expo + Supabase)",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -19,7 +19,6 @@
     "export:web": "expo export --platform web"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2",
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",

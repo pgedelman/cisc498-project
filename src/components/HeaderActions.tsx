@@ -2,7 +2,6 @@ import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuthStore } from "../store/authStore";
-import { spacing } from "../theme";
 import { TickerSearchModal } from "./TickerSearchModal";
 import { Touchable } from "./Touchable";
 import { IconButton, UserAvatar } from "./ui";
@@ -17,9 +16,9 @@ export function HeaderActions() {
       <IconButton icon="search" label="Search stocks" onPress={() => setSearchOpen(true)} testID="header-search" />
       <Touchable
         onPress={() => navigation.navigate("Settings")}
-        scale={0.92}
+        scale={0.9}
         haptic="tick"
-        hitSlop={4}
+        style={styles.account}
         accessibilityRole="button"
         accessibilityLabel="Account and settings"
         testID="header-account"
@@ -39,5 +38,6 @@ export function HeaderActions() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center" },
+  account: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });

@@ -8,7 +8,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
@@ -97,7 +97,6 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             <StatusPill label={live.label} tone={live.tone} />
             <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
           </View>
-          <Divider />
         </View>
       }
       onEndReached={loadMore}

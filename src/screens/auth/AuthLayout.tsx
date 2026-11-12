@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText } from "../../components/AppText";
 import { BrandMark } from "../../components/BrandMark";
 import { PriceChart } from "../../components/Charts";
-import { colors, gutter, radius, spacing } from "../../theme";
+import { colors, gutter, spacing } from "../../theme";
 
 /** An invented price line for the sign-in illustration: no company, no amounts. */
 const DEMO = [
@@ -39,7 +39,7 @@ export function AuthLayout({
             <BrandMark size="small" />
             {illustrated ? (
               <View style={styles.art} accessibilityLabel="Illustration: insider trades captioned on a stock's price line">
-                <PriceChart values={DEMO} markers={DEMO_MARKS} captions={DEMO_MARKS} height={156} interactive={false} />
+                <PriceChart values={DEMO} markers={DEMO_MARKS} captions={DEMO_MARKS} captionInset={0} height={168} interactive={false} />
               </View>
             ) : null}
             <View style={styles.heading}>
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: gutter, paddingTop: spacing.xl, paddingBottom: spacing.xl },
   inner: { width: "100%", maxWidth: 440, alignSelf: "center", gap: 28 },
-  art: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: "hidden", paddingTop: spacing.sm },
+  art: { marginTop: spacing.sm },
   heading: { gap: spacing.sm },
-  subtitle: { fontSize: 16, lineHeight: 23 },
+  subtitle: { fontSize: 17, lineHeight: 25 },
 });

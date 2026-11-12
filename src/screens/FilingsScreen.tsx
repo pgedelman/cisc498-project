@@ -7,7 +7,7 @@ import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
 import { type FilingsSort, sortReports } from "../lib/reports";
@@ -57,7 +57,6 @@ export function FilingsScreen() {
               ]}
             />
           </View>
-          <Divider />
         </View>
       }
       ListEmptyComponent={

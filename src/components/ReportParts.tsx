@@ -1,29 +1,23 @@
 /**
  * Building blocks of the 10-K / 10-Q screens: a report as a feed row, one risk
- * or positive as a card with its quote, small count chips, and the quarterly
- * revenue / net income bars.
+ * or positive with its quote, small coloured facts, and the quarterly revenue /
+ * net income bars.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
 import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { avatarSize, colors, fonts, gutter, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { TickerAvatar } from "./ui";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-/** A quiet icon + text fact ("2 new risks", "Revenue +25%"): colour on the text, no tinted box. */
-export function Chip({ icon, text, color }: { icon: IconName; text: string; color: string }) {
+/** A short fact in its own colour ("2 new risks", "Revenue +25%"): text only, no box, no icon. */
+export function Chip({ text, color }: { text: string; color: string }) {
   return (
-    <View style={styles.chip}>
-      <Ionicons name={icon} size={13} color={color} />
-      <AppText variant="micro" color={color} style={styles.chipText}>
-        {text}
-      </AppText>
-    </View>
+    <AppText variant="caption" color={color} style={styles.chipText}>
+      {text}
+    </AppText>
   );
 }
 
@@ -31,33 +25,26 @@ export function Chip({ icon, text, color }: { icon: IconName; text: string; colo
 export function FormTag({ form }: { form: string }) {
   return (
     <View style={styles.formTag}>
-      <AppText variant="micro" color={colors.text} style={styles.chipText}>
-        {form}
-      </AppText>
+      <AppText style={styles.formText}>{form}</AppText>
     </View>
   );
 }
 
 export function reportChips(row: Pick<ReportFeedRow, "new_risks" | "removed_risks" | "revenue_yoy">) {
-  const chips: { icon: IconName; text: string; color: string }[] = [];
+  const chips: { text: string; color: string }[] = [];
   if (row.revenue_yoy !== null) {
-    const up = row.revenue_yoy >= 0;
-    chips.push({
-      icon: up ? "trending-up" : "trending-down",
-      text: `Revenue ${formatChange(row.revenue_yoy)}`,
-      color: up ? colors.buy : colors.sell,
-    });
+    chips.push({ text: `Revenue ${formatChange(row.revenue_yoy)}`, color: row.revenue_yoy >= 0 ? colors.buy : colors.sell });
   }
   if (row.new_risks > 0) {
-    chips.push({ icon: "warning-outline", text: `${row.new_risks} new risk${row.new_risks === 1 ? "" : "s"}`, color: colors.warning });
+    chips.push({ text: `${row.new_risks} new risk${row.new_risks === 1 ? "" : "s"}`, color: colors.warning });
   }
   if ((row.removed_risks ?? 0) > 0) {
-    chips.push({ icon: "remove-circle-outline", text: `${row.removed_risks} dropped`, color: colors.textMuted });
+    chips.push({ text: `${row.removed_risks} dropped`, color: colors.textMuted });
   }
   return chips;
 }
 
-/** A report in a list: logo, form and period, the headline change and its chips. */
+/** A report in a list: logo, form and period, the headline change and its facts. */
 export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { row: ReportFeedRow; onPress: () => void }) {
   const chips = reportChips(row);
   return (
@@ -73,13 +60,13 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
         <View style={styles.titleRow}>
           <AppText variant="bodyStrong">{row.ticker}</AppText>
           <FormTag form={row.form} />
-          <AppText variant="caption" numberOfLines={1} style={styles.flex} color={colors.textSecondary}>
+          <AppText variant="caption" numberOfLines={1} style={styles.flex}>
             {[row.fiscal_period, row.fiscal_year].filter(Boolean).join(" ")}
           </AppText>
           <AppText variant="micro">{formatShortDay(row.filed_at)}</AppText>
         </View>
         {row.biggest_change ? (
-          <AppText variant="body" numberOfLines={2} style={styles.headline}>
+          <AppText variant="body" numberOfLines={2} color={colors.textSecondary} style={styles.headline}>
             {row.biggest_change}
           </AppText>
         ) : null}
@@ -93,13 +80,13 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
   );
 });
 
-/** Severity is a fact from the filing, not a verdict: weight of white, never mint, coral or amber. */
+/** Severity is a fact from the filing, not a verdict: weight of white, never green, red or amber. */
 const SEVERITY_COLOR = { high: colors.text, medium: colors.textSecondary, low: colors.textMuted } as const;
 
 /**
- * One risk or positive in the report's list: badges, title, why it matters and
- * the verbatim quote in its own inset box. Amber is kept for a new risk, the
- * same meaning it has in every list.
+ * One risk or positive in the report's list: its facts, title, why it matters
+ * and the verbatim quote in its own inset box. Amber is kept for a new risk,
+ * the same meaning it has in every list.
  */
 export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpenFiling?: () => void }) {
   const change = CHANGE_LABEL[item.change];
@@ -108,24 +95,14 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
     <View style={styles.item}>
       <View style={styles.badges}>
         {positive ? (
-          <Chip icon="arrow-up-circle" text="Positive" color={colors.buy} />
+          <Chip text="Positive" color={colors.buy} />
         ) : item.severity && item.change !== "removed" ? (
-          <Chip icon="alert-circle-outline" text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={SEVERITY_COLOR[item.severity]} />
+          <Chip text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={SEVERITY_COLOR[item.severity]} />
         ) : null}
-        {change ? (
-          item.change === "new" && !positive ? (
-            <Chip icon="warning-outline" text={change} color={colors.warning} />
-          ) : (
-            <Chip
-              icon={item.change === "new" ? "add-circle-outline" : item.change === "removed" ? "remove-circle-outline" : "create-outline"}
-              text={change}
-              color={colors.textSecondary}
-            />
-          )
-        ) : null}
-        <AppText variant="micro">{item.section === "mdna" ? "MD&A" : "Risk Factors"}</AppText>
+        {change ? <Chip text={change} color={item.change === "new" && !positive ? colors.warning : colors.textSecondary} /> : null}
+        <AppText variant="caption">{item.section === "mdna" ? "MD&A" : "Risk Factors"}</AppText>
       </View>
-      <AppText variant="subheading">{item.title}</AppText>
+      <AppText variant="subheading" style={styles.itemTitle}>{item.title}</AppText>
       {item.why_it_matters ? <AppText variant="body" color={colors.textSecondary}>{item.why_it_matters}</AppText> : null}
       {item.quote ? (
         <Pressable
@@ -135,15 +112,12 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
           accessibilityRole={onOpenFiling ? "link" : undefined}
           accessibilityLabel={`Quote from the filing${item.page ? `, page ${item.page}` : ""}: ${item.quote}`}
         >
-          <Ionicons name="chatbox-ellipses-outline" size={14} color={colors.textMuted} />
-          <View style={styles.flex}>
-            <AppText variant="caption" color={colors.text} style={styles.quoteText}>
-              {item.quote}
-            </AppText>
-            <AppText variant="micro" style={styles.quoteFooter}>
-              {item.page ? `Filing, page ${item.page}` : "From the filing"}
-            </AppText>
-          </View>
+          <AppText variant="caption" color={colors.text} style={styles.quoteText}>
+            {item.quote}
+          </AppText>
+          <AppText variant="micro">
+            {item.page ? `Filing, page ${item.page}` : "From the filing"}
+          </AppText>
         </Pressable>
       ) : null}
     </View>
@@ -193,7 +167,7 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
               </AppText>
               {b.netIncome !== null ? (
                 <AppText style={[styles.barValue, { color: profit ? colors.buy : colors.sell }]} tabular numberOfLines={1} adjustsFontSizeToFit>
-                  {formatCompactCurrency(b.netIncome).replace("-", "\u2212")}
+                  {formatCompactCurrency(b.netIncome).replace("-", "−")}
                 </AppText>
               ) : null}
             </View>
@@ -223,25 +197,25 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { backgroundColor: colors.surface },
-  chip: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 20 },
-  chipText: { ...fonts.semibold, fontSize: 12.5 },
+  chipText: { ...fonts.medium },
   formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
-  headline: { lineHeight: 21 },
-  feedRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 14 },
+  formText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textSecondary },
+  feedRow: { flexDirection: "row", alignItems: "flex-start", gap: avatarGap, paddingHorizontal: gutter, paddingVertical: 16 },
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6 },
-  item: { paddingHorizontal: gutter, paddingVertical: 18, gap: spacing.sm },
-  badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 6, flexWrap: "wrap" },
-  quote: { flexDirection: "row", gap: spacing.sm, backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginTop: 2 },
-  quoteText: { fontStyle: "italic", lineHeight: 19 },
-  quoteFooter: { marginTop: 4 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headline: { lineHeight: 22 },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
+  item: { paddingHorizontal: gutter, paddingVertical: 20, gap: spacing.sm },
+  itemTitle: { fontSize: 18, lineHeight: 24 },
+  badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 4, flexWrap: "wrap" },
+  quote: { gap: 6, backgroundColor: colors.surface, borderRadius: 14, padding: spacing.lg, marginTop: 4 },
+  quoteText: { fontSize: 15, lineHeight: 22 },
   bars: { flexDirection: "row", gap: 6 },
   barCol: { flex: 1, alignItems: "center", gap: 4, minWidth: 0 },
   barGroup: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 3 },
   bar: { width: 12, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   barLabel: { textAlign: "center" },
-  barValue: { ...fonts.semibold, fontSize: 11.5, lineHeight: 15, color: colors.textSecondary, textAlign: "center", alignSelf: "stretch" },
+  barValue: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textSecondary, textAlign: "center", alignSelf: "stretch" },
   legend: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.lg },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   swatchGap: { marginLeft: 8 },

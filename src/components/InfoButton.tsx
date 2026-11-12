@@ -18,7 +18,7 @@ export function InfoButton({ title, lines }: { title: string; lines: string[] })
         accessibilityRole="button"
         accessibilityLabel={`About: ${title}`}
       >
-        <Ionicons name="information-circle-outline" size={20} color={colors.textMuted} />
+        <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close">
@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     gap: spacing.md,
   },
-  handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: colors.neutralFill, marginBottom: spacing.md },
-  line: { lineHeight: 22 },
+  handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: spacing.md },
+  line: { lineHeight: 24 },
 });

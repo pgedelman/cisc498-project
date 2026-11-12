@@ -1,7 +1,7 @@
-/** Grouped settings rows, iOS style: a label, a raised card, hairlines between rows. */
+/** Settings rows: a quiet label, then plain rows on the page with hairlines between them. */
 
-import { Children, type ComponentProps, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
+import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { colors, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
@@ -9,14 +9,16 @@ import { Divider } from "./ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
+const ICON = 22;
+
 /**
- * Switches follow the app's rule that white means selected and mint means
- * money. On iOS the thumb sits inside the track, so "on" is an ink thumb on a
- * paper-white track. On Android and the web the thumb is drawn larger than
- * the track, so it stays white and the track lightens instead.
+ * Switches follow the app's rule that white means selected and green means
+ * money. On iOS the thumb sits inside the track, so "on" is a black thumb on
+ * a white track. On Android and the web the thumb is drawn larger than the
+ * track, so it stays white and the track lightens instead.
  */
 const INSET_THUMB = Platform.OS === "ios";
-const THUMB_OFF = "#C9D1E4";
+const THUMB_OFF = "#D1D1D6";
 const THUMB_ON = INSET_THUMB ? colors.onPrimary : "#FFFFFF";
 const TRACK_ON = INSET_THUMB ? colors.primary : colors.textMuted;
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
@@ -27,20 +29,18 @@ export function SettingsGroup({ title, footer, children }: { title?: string; foo
   return (
     <View style={styles.group}>
       {title ? (
-        <AppText variant="label" color={colors.textSecondary} style={styles.groupTitle}>
+        <AppText variant="label" style={styles.groupTitle}>
           {title}
         </AppText>
       ) : null}
-      <View style={styles.groupBody}>
-        {items.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <Divider inset={spacing.lg} /> : null}
-            {child}
-          </View>
-        ))}
-      </View>
+      {items.map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <Divider style={styles.rule} /> : null}
+          {child}
+        </View>
+      ))}
       {footer ? (
-        <AppText variant="caption" style={styles.footer}>
+        <AppText variant="micro" style={styles.footer}>
           {footer}
         </AppText>
       ) : null}
@@ -65,7 +65,7 @@ export function SettingsRow({
   tone?: "danger" | "action";
   loading?: boolean;
   testID?: string;
-  /** A small symbol in a rounded tile before the title. */
+  /** A line icon before the title. */
   icon?: IconName;
 }) {
   const color = tone === "danger" ? colors.sell : colors.text;
@@ -78,13 +78,9 @@ export function SettingsRow({
       accessibilityLabel={onPress ? title : undefined}
       testID={testID}
     >
-      {icon ? (
-        <View style={styles.iconTile}>
-          <Ionicons name={icon} size={17} color={color} />
-        </View>
-      ) : null}
+      {icon ? <Ionicons name={icon} size={ICON} color={color} style={styles.icon} /> : null}
       <View style={styles.rowText}>
-        <AppText variant="bodyStrong" color={color}>
+        <AppText variant="body" color={color} style={styles.title}>
           {title}
         </AppText>
         {subtitle ? <AppText variant="caption" style={styles.subtitle}>{subtitle}</AppText> : null}
@@ -94,7 +90,7 @@ export function SettingsRow({
   );
 }
 
-/** A row whose right side is an iOS switch. */
+/** A row whose right side is a switch. */
 export function SettingsSwitch({
   title,
   subtitle,
@@ -175,29 +171,16 @@ export function SettingsChoice<T extends string | number>({
 }
 
 const styles = StyleSheet.create({
-  group: { marginBottom: spacing.xl },
-  groupTitle: { paddingHorizontal: gutter + 4, marginBottom: spacing.sm },
-  groupBody: {
-    marginHorizontal: gutter,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-  },
-  footer: { paddingHorizontal: gutter + 4, marginTop: spacing.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, minHeight: 52 },
-  rowPressed: { backgroundColor: colors.surfaceRaised },
-  rowText: { flex: 1, gap: 2 },
-  subtitle: { lineHeight: 18 },
-  iconTile: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    marginTop: 2,
-  },
+  group: { marginBottom: spacing.xxl, paddingHorizontal: gutter },
+  groupTitle: { marginBottom: spacing.xs },
+  rule: { marginLeft: 0 },
+  footer: { marginTop: spacing.sm, lineHeight: 18 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingVertical: 16, minHeight: 56 },
+  rowPressed: { opacity: 0.6 },
+  icon: { alignSelf: "flex-start", marginTop: 1 },
+  rowText: { flex: 1, gap: 3 },
+  title: { fontSize: 17 },
+  subtitle: { lineHeight: 20 },
   choices: { flexDirection: "row", gap: 4 },
   choice: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   choiceOn: { backgroundColor: colors.primary },

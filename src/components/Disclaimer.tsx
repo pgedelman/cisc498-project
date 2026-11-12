@@ -14,5 +14,5 @@ export function Disclaimer() {
 }
 
 const styles = StyleSheet.create({
-  text: { lineHeight: 17 },
+  text: { lineHeight: 18 },
 });

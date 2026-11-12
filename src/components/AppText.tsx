@@ -1,5 +1,5 @@
 import { StyleSheet, Text, type TextProps } from "react-native";
-import { colors, display, fonts } from "../theme";
+import { colors, fonts } from "../theme";
 
 export type TextVariant =
   | "hero"
@@ -12,7 +12,7 @@ export type TextVariant =
   | "caption"
   | "label"
   | "micro"
-  /** A dollar amount or price in a list row, in the wide display face. */
+  /** A dollar amount or price in a list row. */
   | "figure";
 
 export interface AppTextProps extends TextProps {
@@ -31,17 +31,22 @@ export function AppText({ variant = "body", color, tabular, style, ...rest }: Ap
   );
 }
 
+/**
+ * The scale: 52 (the one big number on a screen), 34 / 32 (titles), 22
+ * (sections), 17 (row titles and values), 16 (body), 14 (second lines),
+ * 13 (small print). Big type is Medium with tight tracking; nothing is bold.
+ */
 const styles = StyleSheet.create({
-  hero: { ...display.heavy, fontSize: 46, lineHeight: 52, color: colors.text, letterSpacing: -1.6 },
-  display: { ...display.heavy, fontSize: 34, lineHeight: 40, color: colors.text, letterSpacing: -0.9 },
-  title: { ...display.heavy, fontSize: 30, lineHeight: 36, color: colors.text, letterSpacing: -0.8 },
-  heading: { ...fonts.semibold, fontSize: 20, lineHeight: 25, color: colors.text, letterSpacing: -0.4 },
-  subheading: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  body: { ...fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
-  bodyStrong: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
-  caption: { ...fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  label: { ...fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  micro: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textMuted },
-  figure: { ...display.semibold, fontSize: 15, lineHeight: 20, color: colors.text, letterSpacing: -0.3 },
+  hero: { ...fonts.medium, fontSize: 52, lineHeight: 58, color: colors.text, letterSpacing: -1.6 },
+  display: { ...fonts.semibold, fontSize: 34, lineHeight: 40, color: colors.text, letterSpacing: -1.1 },
+  title: { ...fonts.semibold, fontSize: 32, lineHeight: 38, color: colors.text, letterSpacing: -1 },
+  heading: { ...fonts.semibold, fontSize: 22, lineHeight: 28, color: colors.text, letterSpacing: -0.5 },
+  subheading: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
+  body: { ...fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
+  bodyStrong: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
+  caption: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  label: { ...fonts.medium, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  micro: { ...fonts.regular, fontSize: 13, lineHeight: 17, color: colors.textMuted },
+  figure: { ...fonts.medium, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
   tabular: { fontVariant: ["tabular-nums"] },
 });

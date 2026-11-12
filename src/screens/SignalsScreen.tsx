@@ -8,7 +8,7 @@ import { InfoButton } from "../components/InfoButton";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
-import { AmountText, Divider, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { AmountText, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -80,7 +80,6 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               ]}
             />
           </View>
-          <Divider />
         </View>
       }
       ListEmptyComponent={

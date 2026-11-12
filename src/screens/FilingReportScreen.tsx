@@ -16,15 +16,15 @@ import { errorMessage } from "../lib/errors";
 import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay } from "../lib/format";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, type ReportMetric } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, sectionGap, spacing } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "FilingReport">;
 type Tab = "risks" | "positives" | "numbers";
 
 const OUTLOOK = {
-  improving: { text: "Management sounds upbeat", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
-  stable: { text: "Management sounds steady", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
-  deteriorating: { text: "Management sounds cautious", icon: "chatbubble-ellipses-outline", color: colors.textSecondary },
+  improving: { text: "Management sounds upbeat", color: colors.textSecondary },
+  stable: { text: "Management sounds steady", color: colors.textSecondary },
+  deteriorating: { text: "Management sounds cautious", color: colors.textSecondary },
 } as const;
 
 function formatMetric(m: Pick<ReportMetric, "unit">, v: number | null): string {
@@ -80,12 +80,12 @@ export function FilingReportScreen({ route, navigation }: Props) {
       }
     >
       <View style={styles.hero}>
-        <TickerAvatar ticker={company.data?.ticker ?? ticker} logoUrl={company.data?.logo_url} size={48} />
+        <TickerAvatar ticker={company.data?.ticker ?? ticker} logoUrl={company.data?.logo_url} size={36} />
         <View style={styles.flex}>
-          <AppText variant="subheading" style={styles.name} numberOfLines={1}>{company.data?.company_name ?? ticker}</AppText>
+          <AppText variant="subheading" numberOfLines={1}>{company.data?.company_name ?? ticker}</AppText>
           <View style={styles.heroMeta}>
             <FormTag form={r.filing.form} />
-            <AppText variant="caption" color={colors.textSecondary}>
+            <AppText variant="caption">
               {[r.filing.fiscal_period, r.filing.fiscal_year].filter(Boolean).join(" ")}
               {r.filing.period_end ? ` · ended ${formatDay(r.filing.period_end)}` : ""}
             </AppText>
@@ -95,30 +95,23 @@ export function FilingReportScreen({ route, navigation }: Props) {
 
       <View style={styles.chips}>
         {revenueChange !== null ? (
-          <Chip
-            icon={revenueChange >= 0 ? "trending-up" : "trending-down"}
-            text={`Revenue ${formatChange(revenueChange)}`}
-            color={revenueChange >= 0 ? colors.buy : colors.sell}
-          />
+          <Chip text={`Revenue ${formatChange(revenueChange)}`} color={revenueChange >= 0 ? colors.buy : colors.sell} />
         ) : null}
         {r.risk_factors_unchanged ? (
-          <Chip icon="checkmark-circle-outline" text="Risks unchanged" color={colors.textMuted} />
+          <Chip text="Risks unchanged" color={colors.textMuted} />
         ) : (
           <>
-            {r.counts.new_risks > 0 ? <Chip icon="warning-outline" text={`${r.counts.new_risks} new risks`} color={colors.warning} /> : null}
-            {r.counts.removed_risks > 0 ? <Chip icon="remove-circle-outline" text={`${r.counts.removed_risks} dropped`} color={colors.textMuted} /> : null}
+            {r.counts.new_risks > 0 ? <Chip text={`${r.counts.new_risks} new risks`} color={colors.warning} /> : null}
+            {r.counts.removed_risks > 0 ? <Chip text={`${r.counts.removed_risks} dropped`} color={colors.textMuted} /> : null}
           </>
         )}
-        {outlook ? <Chip icon={outlook.icon} text={outlook.text} color={outlook.color} /> : null}
+        {outlook ? <Chip text={outlook.text} color={outlook.color} /> : null}
       </View>
 
       {r.summary ? (
         <View style={styles.summary}>
-          <View style={styles.summaryLabel}>
-            <Ionicons name="sparkles" size={13} color={colors.textMuted} />
-            <AppText variant="micro">AI summary</AppText>
-          </View>
           <AppText variant="body" style={styles.summaryText}>{r.summary}</AppText>
+          <AppText variant="micro">AI summary</AppText>
         </View>
       ) : null}
 
@@ -133,7 +126,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
 
       <View style={styles.tabs}>
         <SegmentedControl
-          stretch
+          variant="tabs"
           options={[
             { value: "risks", label: `Risks ${risks.length}` },
             { value: "positives", label: `Positives ${positives.length}` },
@@ -154,7 +147,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
         <View style={styles.items}>
           {(tab === "risks" ? risks : positives).map((item, i) => (
             <View key={item.id}>
-              {i > 0 ? <Divider inset={gutter} /> : null}
+              {i > 0 ? <Divider style={styles.rule} /> : null}
               <ReportItemCard item={item} onOpenFiling={openFiling} />
             </View>
           ))}
@@ -223,35 +216,34 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingTop: spacing.sm },
-  name: { fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   heroMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6, paddingHorizontal: gutter, paddingTop: spacing.xl },
-  summary: { marginHorizontal: gutter, marginTop: spacing.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg },
-  summaryLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
-  summaryText: { fontSize: 16, lineHeight: 24 },
-  section: { paddingTop: 32 },
-  tabs: { paddingHorizontal: gutter, paddingTop: 32 },
-  items: { paddingTop: spacing.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, paddingHorizontal: gutter, paddingTop: spacing.xl },
+  summary: { paddingHorizontal: gutter, marginTop: spacing.lg, gap: spacing.sm },
+  summaryText: { fontSize: 18, lineHeight: 27, letterSpacing: -0.2 },
+  section: { paddingTop: sectionGap },
+  tabs: { paddingHorizontal: gutter, paddingTop: sectionGap },
+  items: { paddingTop: spacing.xs },
+  rule: { marginHorizontal: gutter },
   empty: { paddingHorizontal: gutter, paddingVertical: spacing.xl },
   metricRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: gutter,
-    paddingVertical: 14,
+    marginHorizontal: gutter,
+    paddingVertical: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
   metricValue: { alignItems: "flex-end" },
-  footer: { paddingHorizontal: gutter, paddingTop: spacing.xl, gap: spacing.md },
+  footer: { paddingHorizontal: gutter, paddingTop: spacing.xxl, gap: spacing.lg },
   edgar: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 54,
+    minHeight: 56,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceRaised,
   },
-  edgarText: { flex: 1, ...fonts.semibold, fontSize: 14, color: colors.text },
+  edgarText: { flex: 1, ...fonts.semibold, fontSize: 16, color: colors.text },
   aiNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

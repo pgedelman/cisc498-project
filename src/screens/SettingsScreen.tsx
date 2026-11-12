@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
-import { Card, UserAvatar } from "../components/ui";
+import { UserAvatar } from "../components/ui";
 import { fetchProfile, queryKeys } from "../lib/api";
 import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
@@ -62,13 +62,13 @@ export function SettingsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
 
-      <Card style={styles.profile}>
-        <UserAvatar email={user?.email} size={52} />
+      <View style={styles.profile}>
+        <UserAvatar email={user?.email} size={56} />
         <View style={styles.flex}>
           <AppText variant="subheading" numberOfLines={1}>{user?.email ?? "Signed in"}</AppText>
-          <AppText variant="caption" color={colors.textSecondary}>Signed in with email and password</AppText>
+          <AppText variant="caption">Signed in with email and password</AppText>
         </View>
-      </Card>
+      </View>
 
       <SettingsGroup title="Notifications">
         <SettingsRow
@@ -82,7 +82,7 @@ export function SettingsScreen() {
               : "Checking…"
           }
           onPress={() => navigation.navigate("Alerts")}
-          right={<Ionicons name="chevron-forward" size={18} color={colors.textFaint} />}
+          right={<Ionicons name="chevron-forward" size={20} color={colors.textFaint} />}
           testID="settings-alerts"
         />
       </SettingsGroup>
@@ -94,7 +94,7 @@ export function SettingsScreen() {
           tone="action"
           subtitle="Recently viewed feeds, companies and charts are saved on this device so they load instantly and work offline."
           onPress={clearCache}
-          right={<AppText variant="bodyStrong">Clear</AppText>}
+          right={<AppText variant="label" color={colors.text}>Clear</AppText>}
         />
       </SettingsGroup>
 
@@ -107,7 +107,7 @@ export function SettingsScreen() {
         <SettingsRow
           icon="information-circle-outline"
           title="Version"
-          right={<AppText variant="body" color={colors.textMuted}>{Constants.expoConfig?.version ?? "1.0.0"}</AppText>}
+          right={<AppText variant="body" color={colors.textMuted} tabular>{Constants.expoConfig?.version ?? "1.0.0"}</AppText>}
         />
       </SettingsGroup>
 
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0, gap: 2 },
-  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: gutter, marginBottom: spacing.xl },
-  disclaimer: { paddingHorizontal: gutter + 4 },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: gutter, marginBottom: spacing.xxl },
+  disclaimer: { paddingHorizontal: gutter },
 });

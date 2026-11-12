@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Divider, IconButton, TickerAvatar } from "./ui";
@@ -108,7 +108,7 @@ export function TickerSearchModal({
       <View style={[styles.container, { paddingTop: spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.header}>
           <AppText variant="title">{onOpen ? "Search" : "Add a stock"}</AppText>
-          <IconButton icon="close" label="Close" onPress={onClose} />
+          <IconButton icon="close" label="Close" onPress={onClose} size={26} />
         </View>
 
         <View style={styles.searchBox}>
@@ -201,7 +201,7 @@ export function TickerSearchModal({
 
 /** The same inset hairline as every other list: from where the text starts. */
 function Separator() {
-  return <Divider inset={avatarSize + spacing.md} />;
+  return <Divider inset={avatarSize + avatarGap} />;
 }
 
 const styles = StyleSheet.create({
@@ -211,19 +211,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
   },
-  input: { flex: 1, minHeight: 52, color: colors.text, ...fonts.medium, fontSize: 16, outlineWidth: 0 },
+  input: { flex: 1, minHeight: 52, color: colors.text, ...fonts.regular, fontSize: 17, outlineWidth: 0 },
   message: { paddingHorizontal: 2 },
   list: { paddingBottom: spacing.xl },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    minHeight: 68,
-    gap: spacing.md,
+    paddingVertical: 14,
+    minHeight: 72,
+    gap: avatarGap,
   },
   rowPressed: { opacity: 0.6 },
   rowText: { flex: 1, gap: 2 },
@@ -233,6 +233,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
 });
