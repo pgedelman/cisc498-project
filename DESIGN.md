@@ -166,6 +166,14 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   FILING. Swipe or long-press removes, with undo. An empty list says what the page will do,
   offers "Add a stock", and lists three companies insiders are buying, one tap from followed.
 
+- **Earnings calendar** (the sheet behind Calendar). A wall of logos, one band per day, on a
+  five-column grid. The day's biggest company by market value is drawn two columns wide with
+  its name (and the runner-up on a day of eight or more, when it is at least a quarter of the
+  leader's size); the rest fill the columns beside it and the rows under it. In Just reported
+  each tile sits on a tint (green beat, red miss, grey in line, none while pending) so the
+  week reads as a heat map; the "Beat +7%" / "−4%" label stays, so colour is never the only
+  cue. The list view is unchanged.
+
 ## Controls
 
 1. **Text tabs** switch what a screen shows. The current tab is ink with a brass rule that slides.

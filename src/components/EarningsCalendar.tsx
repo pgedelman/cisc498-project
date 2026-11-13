@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
-import { awaitingResults, type CalendarView, type EarningsEvent, earningsOutcome, HOUR_LABEL } from "../lib/earnings";
+import { awaitingResults, type CalendarView, type EarningsEvent, earningsOutcome, featuredEarnings, HOUR_LABEL } from "../lib/earnings";
 import { formatChange } from "../lib/format";
 import { shortCompany } from "../lib/headline";
 import { colors, fonts, gutter, spacing, themed } from "../theme";
@@ -10,8 +10,11 @@ import { Touchable } from "./Touchable";
 
 const COLUMNS = 5;
 const GAP = 10;
-/** Two rows of logos per day; the rest sit behind a "+N" tile. */
-const SHOWN = COLUMNS * 2;
+const ROW_GAP = 14;
+/** A large tile is two columns wide. */
+const BIG_SPAN = 2;
+/** Cells on show before "+N": two rows on a plain day, three when a large tile leads it. */
+const cellsShown = (bigs: number) => (bigs > 0 ? COLUMNS * 3 - bigs * BIG_SPAN * 2 : COLUMNS * 2);
 
 const HOURS: { key: string; icon: "sunny-outline" | "moon-outline" | "time-outline" }[] = [
   { key: "bmo", icon: "sunny-outline" },
@@ -22,12 +25,14 @@ const HOURS: { key: string; icon: "sunny-outline" | "moon-outline" | "time-outli
 type Day = { day: string; data: EarningsEvent[] };
 
 /** One company on the calendar: its logo as a rounded square, the ticker under it, a dot when insiders bought first. */
-const Tile = memo(function Tile({ event, size, reported, awaiting, onPress }: { event: EarningsEvent; size: number; reported: boolean; awaiting: boolean; onPress: () => void }) {
+const Tile = memo(function Tile({ event, size, big = false, reported, awaiting, onPress }: { event: EarningsEvent; size: number; /** One of the day's largest companies: drawn two columns wide, with its name. */ big?: boolean; reported: boolean; awaiting: boolean; onPress: () => void }) {
   const [failed, setFailed] = useState(false);
   const outcome = earningsOutcome(event);
   const insiders = event.insider_buys_30d > 0;
   const surprise = event.eps_surprise_pct;
   const hourIcon = HOURS.find((h) => h.key === event.hour)?.icon;
+  // A reported week reads as a heat map: the tile sits on green for a beat, red for a miss. The label stays.
+  const tint = !reported || outcome === "pending" ? null : outcome === "beat" ? colors.buyMuted : outcome === "miss" ? colors.sellMuted : colors.neutralMuted;
   const result = outcome === "beat" ? "Beat" : outcome === "miss" ? "Miss" : outcome === "inline" ? "In line" : "";
   return (
     <Touchable
@@ -45,26 +50,28 @@ const Tile = memo(function Tile({ event, size, reported, awaiting, onPress }: { 
       ].filter(Boolean).join(". ")}
       testID={`earnings-tile-${event.ticker}`}
     >
-      <View style={[styles.logo, { width: size, height: size }]}>
+      {tint ? <View style={[styles.tint, big && styles.tintBig, { backgroundColor: tint }]} /> : null}
+      <View style={[styles.logo, big && styles.logoBig, { width: size, height: size }]}>
         {event.logo_url && !failed ? (
           <Image source={{ uri: event.logo_url }} style={styles.image} resizeMode="cover" onError={() => setFailed(true)} />
         ) : (
           <View style={styles.letters}>
-            <AppText style={styles.lettersText} numberOfLines={1}>{event.ticker.slice(0, 4)}</AppText>
+            <AppText style={[styles.lettersText, big && styles.lettersBig]} numberOfLines={1}>{event.ticker.slice(0, 4)}</AppText>
           </View>
         )}
       </View>
       {insiders ? <View style={styles.insider} /> : null}
       <View style={styles.caption}>
         {hourIcon ? <Ionicons name={hourIcon} size={10} color={colors.textMuted} /> : null}
-        <AppText style={styles.ticker} numberOfLines={1}>{event.ticker}</AppText>
+        <AppText style={[styles.ticker, big && styles.tickerBig]} numberOfLines={1}>{event.ticker}</AppText>
       </View>
+      {big ? <AppText style={styles.name} numberOfLines={1}>{shortCompany(event.company_name, event.ticker)}</AppText> : null}
       {reported && outcome !== "pending" ? (
-        <AppText style={[styles.result, { color: outcome === "beat" ? colors.buy : outcome === "miss" ? colors.sell : colors.textMuted }]} numberOfLines={1}>
-          {surprise !== null && Math.abs(surprise) <= 5 ? formatChange(surprise, 0) : result}
+        <AppText style={[styles.result, big && styles.resultBig, { color: outcome === "beat" ? colors.buy : outcome === "miss" ? colors.sell : colors.textMuted }]} numberOfLines={1}>
+          {big && surprise !== null && Math.abs(surprise) <= 5 ? `${result} ${formatChange(surprise, 0)}` : surprise !== null && Math.abs(surprise) <= 5 ? formatChange(surprise, 0) : result}
         </AppText>
       ) : awaiting ? (
-        <AppText style={[styles.result, { color: colors.textMuted }]} numberOfLines={1}>Pending</AppText>
+        <AppText style={[styles.result, big && styles.resultBig, { color: colors.textMuted }]} numberOfLines={1}>Pending</AppText>
       ) : null}
     </Touchable>
   );
@@ -91,6 +98,7 @@ export function EarningsCalendar({
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const size = Math.floor((Math.min(width, 560) - gutter * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
+  const bigSize = size * BIG_SPAN + GAP * (BIG_SPAN - 1);
   const reported = view === "reported";
 
   return (
@@ -103,14 +111,43 @@ export function EarningsCalendar({
       </View>
       {days.map((d, index) => {
         const expanded = !!open[d.day];
-        const hidden = expanded ? 0 : Math.max(0, d.data.length - SHOWN);
+        // The day's largest companies lead it, two columns wide; the rest fill the grid beside and under them.
+        const bigs = featuredEarnings(d.data);
+        const bigIds = new Set(bigs.map((e) => e.company_id));
+        const small = d.data.filter((e) => !bigIds.has(e.company_id));
+        const shown = cellsShown(bigs.length);
+        const overflow = small.length > shown;
         // The day arrives biggest first; when it overflows, the biggest stay on show.
-        const top = new Set(d.data.slice(0, SHOWN - 1).map((e) => e.company_id));
+        const top = new Set(small.slice(0, shown - 1).map((e) => e.company_id));
         // Before the open first, then after the close, then unannounced; biggest first within each.
         const order = (e: EarningsEvent) => (e.hour === "bmo" ? 0 : e.hour === "dmh" ? 1 : e.hour === "amc" ? 2 : 3);
-        const sorted = [...d.data].sort((x, y) => order(x) - order(y));
-        const rows = hidden ? sorted.filter((e) => top.has(e.company_id)) : sorted;
-        const more = d.data.length - rows.length;
+        const sorted = [...small].sort((x, y) => order(x) - order(y));
+        const rows = overflow && !expanded ? sorted.filter((e) => top.has(e.company_id)) : sorted;
+        const more = small.length - rows.length;
+        // Beside the large tiles: the remaining columns, two rows deep.
+        const besideColumns = COLUMNS - bigs.length * BIG_SPAN;
+        const beside = bigs.length ? rows.slice(0, besideColumns * 2) : [];
+        const under = rows.slice(beside.length);
+        const moreInBeside = bigs.length > 0 && more > 0 && under.length === 0;
+        const tile = (e: EarningsEvent, big = false) => (
+          <Tile key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`} event={e} big={big} size={big ? bigSize : size} reported={reported} awaiting={reported && awaitingResults(e, today)} onPress={() => onOpen(e)} />
+        );
+        const moreTile = more > 0 ? (
+          <Touchable
+            key="more"
+            onPress={() => setOpen((o) => ({ ...o, [d.day]: true }))}
+            scale={0.94}
+            haptic="tick"
+            style={{ width: size }}
+            accessibilityRole="button"
+            accessibilityLabel={`Show ${more} more on ${heading(d.day)}`}
+          >
+            <View style={[styles.logo, styles.more, { width: size, height: size }]}>
+              <AppText style={styles.moreText}>+{more}</AppText>
+            </View>
+            <AppText style={[styles.ticker, styles.moreLabel]}>more</AppText>
+          </Touchable>
+        ) : null;
         return (
           <View key={d.day} style={[styles.day, index > 0 && styles.dayRule]}>
             <View style={styles.dayHead}>
@@ -120,27 +157,22 @@ export function EarningsCalendar({
                 {d.data.length} {d.data.length === 1 ? "report" : "reports"}
               </AppText>
             </View>
-            <View style={styles.grid}>
-              {rows.map((e) => (
-                <Tile key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`} event={e} size={size} reported={reported} awaiting={reported && awaitingResults(e, today)} onPress={() => onOpen(e)} />
-              ))}
-              {more > 0 ? (
-                <Touchable
-                  onPress={() => setOpen((o) => ({ ...o, [d.day]: true }))}
-                  scale={0.94}
-                  haptic="tick"
-                  style={{ width: size }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show ${more} more on ${heading(d.day)}`}
-                >
-                  <View style={[styles.logo, styles.more, { width: size, height: size }]}>
-                    <AppText style={styles.moreText}>+{more}</AppText>
-                  </View>
-                  <AppText style={[styles.ticker, styles.moreLabel]}>more</AppText>
-                </Touchable>
-              ) : null}
-            </View>
-            {expanded && d.data.length > SHOWN ? (
+            {bigs.length ? (
+              <View style={styles.feature}>
+                {bigs.map((e) => tile(e, true))}
+                <View style={[styles.grid, styles.beside, { width: besideColumns * size + (besideColumns - 1) * GAP }]}>
+                  {beside.map((e) => tile(e))}
+                  {moreInBeside ? moreTile : null}
+                </View>
+              </View>
+            ) : null}
+            {under.length || (moreTile && !moreInBeside) ? (
+              <View style={styles.grid}>
+                {under.map((e) => tile(e))}
+                {moreInBeside ? null : moreTile}
+              </View>
+            ) : null}
+            {expanded && overflow ? (
               <Touchable onPress={() => setOpen((o) => ({ ...o, [d.day]: false }))} hitSlop={14} haptic="tick" accessibilityRole="button" style={styles.less}>
                 <AppText variant="caption">Show fewer</AppText>
               </Touchable>
@@ -183,7 +215,16 @@ const styles = themed(() => StyleSheet.create({
   count: { marginLeft: "auto" },
   legend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.md },
   legendGap: { marginLeft: 10 },
-  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14, marginTop: 14 },
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: ROW_GAP, marginTop: 14 },
+  feature: { flexDirection: "row", alignItems: "flex-start", gap: GAP, marginTop: 14 },
+  beside: { marginTop: 0, alignContent: "flex-start" },
+  tint: { position: "absolute", left: 0, right: 0, top: 14, bottom: -5, borderRadius: 14 },
+  tintBig: { borderRadius: 20 },
+  logoBig: { borderRadius: 24 },
+  lettersBig: { fontSize: 20 },
+  tickerBig: { fontSize: 13, lineHeight: 17, color: colors.text },
+  name: { ...fonts.regular, fontSize: 12, lineHeight: 15, color: colors.textMuted, textAlign: "center", paddingHorizontal: 6 },
+  resultBig: { fontSize: 11.5, lineHeight: 15, marginTop: 1 },
   caption: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, marginTop: 5 },
   moreLabel: { marginTop: 5 },
   logo: {

@@ -187,3 +187,17 @@ export function prepareCalendar(events: EarningsEvent[], view: CalendarView, ins
     data: [...s.data].sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0)),
   }));
 }
+
+/**
+ * The companies drawn large on a calendar day: the biggest by market value,
+ * and the runner-up on a busy day when it is at least a quarter of the
+ * leader's size. A day of one or two companies has no large tile, and a
+ * company whose size is unknown is never large.
+ */
+export function featuredEarnings<T extends { market_cap: number | null }>(day: T[]): T[] {
+  const ranked = day.filter((e) => (e.market_cap ?? 0) > 0).sort((a, b) => b.market_cap! - a.market_cap!);
+  if (day.length < 3 || ranked.length === 0) return [];
+  const out = [ranked[0]];
+  if (day.length >= 8 && ranked[1] && ranked[1].market_cap! >= ranked[0].market_cap! * 0.25) out.push(ranked[1]);
+  return out;
+}

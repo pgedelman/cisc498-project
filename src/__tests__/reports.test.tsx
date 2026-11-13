@@ -262,3 +262,20 @@ describe("filing verdicts and the reading view", () => {
     expect(pullQuotes({ items: [] })).toEqual([]);
   });
 });
+
+describe("calendar tile sizes", () => {
+  const { featuredEarnings } = require("../lib/earnings") as typeof import("../lib/earnings");
+  const day = (...caps: (number | null)[]) => caps.map((market_cap, i) => ({ id: i, market_cap }));
+
+  it("draws the day's biggest company large, and the runner-up on a busy day", () => {
+    expect(featuredEarnings(day(5, 900, 20)).map((e) => e.id)).toEqual([1]);
+    expect(featuredEarnings(day(5, 900, 20, 1, 2, 3, 400, 6)).map((e) => e.id)).toEqual([1, 6]);
+    // A runner-up far smaller than the leader stays small.
+    expect(featuredEarnings(day(5, 900, 20, 1, 2, 3, 100, 6)).map((e) => e.id)).toEqual([1]);
+  });
+
+  it("has no large tile on a day of one or two, or when no size is known", () => {
+    expect(featuredEarnings(day(900, 20))).toEqual([]);
+    expect(featuredEarnings(day(null, null, null))).toEqual([]);
+  });
+});
