@@ -3,7 +3,9 @@
  * fallback (last price / previous close) for when markets are closed, the
  * socket is down, or the device is offline.
  *
- * One socket is shared by every screen. Symbols are reference-counted: the
+ * One socket is shared by every screen (the company page, and the tape on
+ * Today, which streams at most 22 symbols and only while Today is in front).
+ * Symbols are reference-counted: the
  * first listener subscribes, the last one unsubscribes, and the socket closes
  * after a short idle period. Dropped connections reconnect with exponential
  * backoff and re-subscribe automatically.
@@ -60,7 +62,12 @@ export interface FinnhubSocketOptions {
   log?: (message: string) => void;
   idleCloseMs?: number;
   maxBackoffMs?: number;
+  /** Most symbols streamed at once; a subscription past it is refused. */
+  maxSymbols?: number;
 }
+
+/** Finnhub's free plan streams at most 50 symbols on one connection. */
+export const FINNHUB_MAX_SYMBOLS = 50;
 
 export class FinnhubSocket {
   private socket: SocketLike | null = null;
@@ -76,12 +83,14 @@ export class FinnhubSocket {
   private readonly log: (message: string) => void;
   private readonly idleCloseMs: number;
   private readonly maxBackoffMs: number;
+  private readonly maxSymbols: number;
 
   constructor(private readonly options: FinnhubSocketOptions) {
     this.createSocket = options.createSocket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
     this.log = options.log ?? (() => {});
     this.idleCloseMs = options.idleCloseMs ?? 15_000;
     this.maxBackoffMs = options.maxBackoffMs ?? 30_000;
+    this.maxSymbols = options.maxSymbols ?? FINNHUB_MAX_SYMBOLS;
     if (!options.apiKey) this.status = "unavailable";
   }
 
@@ -98,6 +107,11 @@ export class FinnhubSocket {
     const symbol = toFinnhubSymbol(ticker);
     let set = this.listeners.get(symbol);
     if (!set) {
+      // The plan's limit: one more symbol would be refused by the server (or drop the connection), so it is not asked for.
+      if (this.listeners.size >= this.maxSymbols) {
+        this.log(`[finnhub] not streaming ${symbol}: ${this.maxSymbols} symbols already subscribed`);
+        return () => {};
+      }
       set = new Set();
       this.listeners.set(symbol, set);
       this.send({ type: "subscribe", symbol });

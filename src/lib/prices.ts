@@ -37,11 +37,17 @@ export async function fetchSparklines(companyIds: string[], points = 30): Promis
   return out;
 }
 
-export async function fetchMarketHistory(days = 30): Promise<Record<string, number[]>> {
+/** An index fund's closes, oldest first, and the day of the last one. */
+export interface MarketLine {
+  closes: number[];
+  lastDay: string | null;
+}
+
+export async function fetchMarketHistory(days = 30): Promise<Record<string, MarketLine>> {
   const { data, error, status } = await supabase.rpc("get_market_history", { days });
   if (error) throw toApiError(error, status);
-  const out: Record<string, number[]> = {};
-  for (const r of data ?? []) out[r.symbol] = (r.closes ?? []).map(Number);
+  const out: Record<string, MarketLine> = {};
+  for (const r of data ?? []) out[r.symbol] = { closes: (r.closes ?? []).map(Number), lastDay: r.last_day ?? null };
   return out;
 }
 

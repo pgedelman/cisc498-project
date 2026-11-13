@@ -88,6 +88,7 @@ export const queryKeys = {
   watchlist: (userId: string) => ["watchlist", userId] as const,
   search: (term: string) => ["search", term] as const,
   quote: (symbol: string) => ["quote", symbol] as const,
+  largestCompanies: (limit: number) => ["companies", "largest", limit] as const,
   profile: (userId: string) => ["profile", userId] as const,
   alertPreferences: (userId: string) => ["alert-preferences", userId] as const,
   reportFeed: ["reports", "feed"] as const,
@@ -174,6 +175,19 @@ export async function fetchCompanySummary(id: string): Promise<CompanySummary | 
   if (error) throw toApiError(error, status);
   if (data) companySummaryCache.set(id, data);
   return data;
+}
+
+/** The largest companies in the universe by market value (for the tape on Today). */
+export async function fetchLargestCompanies(limit = 20): Promise<CompanySummary[]> {
+  const { data, error, status } = await supabase
+    .from("companies")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
+    .eq("in_universe", true)
+    .not("market_cap", "is", null)
+    .order("market_cap", { ascending: false })
+    .limit(limit);
+  if (error) throw toApiError(error, status);
+  return data ?? [];
 }
 
 export async function fetchCompany(id: string): Promise<CompanyDetail> {

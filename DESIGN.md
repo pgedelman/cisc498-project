@@ -122,7 +122,8 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 
 ## Screens
 
-- **Today (Home).** A mono date line with the S&P's move, search and account. When something
+- **Today (Home).** A mono date line with the S&P's move, search and account, and under it
+  the ticker tape (see The tape). When something
   is new at a watched company since the last visit, a strip sits above the story: a brass
   small-caps "SINCE YOU WERE LAST HERE" with how long ago, and one row of chips (logo, ticker,
   "CEO bought $1.0M", "New report, 1 new risk", "Beat expectations"), each opening the company
@@ -133,8 +134,7 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   compares with what the insider already held ("It added 8% to their stake, now 9,850,000
   shares."), from the filing's own share counts; tapping opens the full-screen buy story.
   The Watchlist shelf follows the order and pins set on the Watchlist tab. Then
-  shelves: Notable trades (tiles), Watchlist, Reporting this week, New filings, Just reported, and
-  the three indices in a mono line at the foot.
+  shelves: Notable trades (tiles), Watchlist, Reporting this week, New filings and Just reported.
 - **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
   sentence (replaced by the trade's details while scrubbing the chart); chart, range pills,
   legend; a mono stats grid; then the Timeline, insider trades, buying vs. selling, earnings
@@ -204,6 +204,33 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   companies insiders bought most and asks for up to three ("Follow 3 companies"), or "Skip
   for now". It is offered once per account per phone and never to someone who already
   follows a company.
+
+## The tape
+
+One slim line under Today's date line, in Geist Mono 12, drifting right to left at 26 points a
+second in a seamless loop (`TickerTape`, `src/lib/tape.ts`, `src/hooks/useTape.ts`).
+
+- **What it carries, in order:** the three indexes (S&P, Nasdaq, Dow), the watchlist in the
+  owner's order (twelve at most), then the largest companies in the universe by market value,
+  without repeats, 22 symbols in all.
+- **Each quote** is the ticker in ink, the price in the secondary grey and the day's move in
+  green or red with its sign: "NVDA 192.57 +1.24%". An index shows its name and move only: the
+  app follows the indexes through the funds that track them (SPY, QQQ, DIA), and a fund's
+  price is not the index level, so no price is printed for it.
+- **Prices** are the last close and the move against the close before it. While Today is in
+  front, the app is open and the market trades, each symbol's latest trade from the shared
+  price socket replaces the close, measured against the previous day's close. The tape
+  subscribes only while it is on screen, flushes prices to the screen at most every two
+  seconds, and the socket refuses anything past the feed's 50 symbols.
+- **Touch.** A finger on the tape holds it still; dragging moves it and a flick settles back
+  to the drift; a tap on a company opens it. Indexes do not open anything.
+- **Motion.** One frame callback on the UI thread moves it; nothing re-renders per frame. It
+  stops when another tab or screen is in front and when the app is in the background. With
+  Reduce Motion it is a still row that can be swiped.
+- **Edges** fade into the page colour over 34pt.
+- **States.** Four short skeleton bars while loading; if nothing loads the line is absent.
+- **Screen readers** get one sentence ("Markets: S&P down 0.54% ... Your watchlist: ...")
+  instead of every moving quote.
 
 ## Controls
 

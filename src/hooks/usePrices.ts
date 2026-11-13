@@ -24,9 +24,9 @@ export function useSparklines(companyIds: string[], points = 30) {
   });
 }
 
-/** SPY / QQQ / DIA closes for the Home market cards. */
+/** SPY / QQQ / DIA closes, for the indexes on Today's tape. */
 export function useMarketHistory(days = 30) {
-  return useQuery({ queryKey: ["market-history", days], queryFn: () => fetchMarketHistory(days), staleTime: HOUR });
+  return useQuery({ queryKey: ["market-lines", days], queryFn: () => fetchMarketHistory(days), staleTime: HOUR });
 }
 
 /** How many companies one lazy request asks for. */

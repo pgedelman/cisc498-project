@@ -15,6 +15,7 @@ import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
+import { TickerTape, useTapeActive } from "../components/TickerTape";
 import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
 import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
@@ -26,11 +27,13 @@ import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
+import { useTape } from "../hooks/useTape";
 import { useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { shouldOfferFirstRun } from "../lib/discover";
 import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
+import { TAPE_INDEXES, type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
 import { useAuthStore } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
@@ -46,12 +49,6 @@ const ROWS = 3;
 const WATCHED = 5;
 const UPCOMING = 4;
 const NOTABLE = 8;
-
-const MARKETS = [
-  { symbol: "SPY", name: "S&P" },
-  { symbol: "QQQ", name: "Nasdaq" },
-  { symbol: "DIA", name: "Dow" },
-] as const;
 
 /** Today's move of one index, read from its tracking fund (SPY, QQQ, DIA). Null until there is data. */
 function useMarketMove(symbol: string, closes: number[]) {
@@ -157,6 +154,10 @@ export function HomeScreen() {
     [watchlist.data, order],
   );
   const watched = allWatched.slice(0, WATCHED);
+  const watchedCompanies = useMemo(() => allWatched.map((w) => w.company!), [allWatched]);
+  const tapeActive = useTapeActive();
+  const tape = useTape({ watched: watchedCompanies, watchedPending: watchlist.isPending && watchlist.fetchStatus !== "paused", active: tapeActive, now });
+  const tapeLabel = useMemo(() => tapeSummary(tape.items, watchedCompanies.map((c) => c.id)), [tape.items, watchedCompanies]);
 
   // First run with nothing followed: offer three companies, once. Never shown to someone who already follows any.
   const { offered, markOffered } = useFirstRunOffered();
@@ -186,7 +187,7 @@ export function HomeScreen() {
   const results = pickReported(reported.data ?? [], ROWS);
   const notable = feed.items.filter((t) => t.company).slice(0, NOTABLE);
   const dateline = new Date(now).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-  const hasMarket = MARKETS.some((m) => (markets.data?.[m.symbol]?.length ?? 0) > 0);
+  const spy = markets.data?.[TAPE_INDEXES[0].symbol]?.closes ?? [];
 
   const news = useMemo(
     () => sinceLastVisit({
@@ -228,15 +229,22 @@ export function HomeScreen() {
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.dateline} accessibilityRole="header">
           <AppText variant="eyebrow" numberOfLines={1}>{dateline}</AppText>
-          {hasMarket ? (
+          {spy.length ? (
             <>
               <AppText variant="eyebrow" color={colors.textFaint}>·</AppText>
-              <Market symbol={MARKETS[0].symbol} name={MARKETS[0].name} closes={markets.data?.[MARKETS[0].symbol] ?? []} />
+              <Market symbol={TAPE_INDEXES[0].symbol} name={TAPE_INDEXES[0].name} closes={spy} />
             </>
           ) : null}
         </View>
         <HeaderActions />
       </View>
+      <TickerTape
+        items={tape.items}
+        loading={tape.loading}
+        summary={tapeLabel}
+        active={tapeActive}
+        onOpen={(item: TapeItem) => item.companyId && openCompany(item.companyId, item.label)}
+      />
 
       {nothingLoaded ? (
         // Nothing reached the phone and nothing is saved: say it once, not once per section.
@@ -366,13 +374,6 @@ export function HomeScreen() {
         </Animated.View>
       ) : null}
 
-      {hasMarket ? (
-        <View style={styles.markets}>
-          {MARKETS.map((m) => <Market key={m.symbol} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
-          <AppText variant="eyebrow" color={colors.textFaint}>Today</AppText>
-        </View>
-      ) : null}
-
       </>
       )}
 
@@ -396,18 +397,7 @@ const styles = themed(() => StyleSheet.create({
   medium: { ...fonts.medium },
   header: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10, minHeight: 44 },
   dateline: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
-  markets: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 18,
-    rowGap: 4,
-    marginHorizontal: gutter,
-    marginTop: sectionGap,
-    paddingTop: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  hero: { paddingTop: 22 },
+  hero: { paddingTop: 14 },
   updated: { paddingTop: spacing.lg },
   shelf: { paddingHorizontal: gutter, gap: 10 },
   tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
