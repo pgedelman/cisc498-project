@@ -1,7 +1,9 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
+import { calendarSentence, EarningsCalendar } from "../components/EarningsCalendar";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -20,18 +22,27 @@ const weekday = (day: string) => {
   return { short: new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short" }), date: d };
 };
 
-/** Who reports this week (and whether insiders bought first), and how the latest results landed. */
+type Layout = "calendar" | "list";
+
+/**
+ * Who reports this week (and whether insiders bought first), and how the
+ * latest results landed. Opens as a calendar of logos, one band per day; the
+ * list button switches to rows with the estimates and times written out.
+ */
 export function EarningsScreen() {
   const navigation = useNavigation();
   const [view, setView] = useState<CalendarView>("upcoming");
   const [insidersOnly, setInsidersOnly] = useState(false);
   const [day, setDay] = useState<string | null>(null);
+  const [layout, setLayout] = useState<Layout>("calendar");
   const calendar = useEarningsCalendar(view === "upcoming" ? 0 : -7, view === "upcoming" ? 7 : 0);
   const today = localDay(0);
   const tomorrow = localDay(1);
   const yesterday = localDay(-1);
   const all = useMemo(() => prepareCalendar(calendar.data ?? [], view, insidersOnly), [calendar.data, view, insidersOnly]);
-  const sections = day ? all.filter((s) => s.day === day) : all;
+  const grid = layout === "calendar";
+  const sections = grid ? [] : day ? all.filter((s) => s.day === day) : all;
+  const sentence = grid ? calendarSentence(all, view) : null;
   // Next-session moves for the biggest reported companies (sparklines are capped at 200).
   const reportedIds = view === "reported" ? sections.flatMap((s) => s.data.map((e) => e.company_id)).slice(0, 200) : [];
   const sparks = useSparklines(reportedIds, 15);
@@ -80,7 +91,26 @@ export function EarningsScreen() {
               value={view}
               onChange={changeView}
             />
+            <View style={styles.layouts} accessibilityRole="tablist">
+              {(["calendar", "list"] as const).map((l) => (
+                <Touchable
+                  key={l}
+                  onPress={() => setLayout(l)}
+                  haptic="tick"
+                  scale={0.9}
+                  style={[styles.layout, layout === l && styles.layoutOn]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: layout === l }}
+                  accessibilityLabel={l === "calendar" ? "Show as a calendar of logos" : "Show as a list"}
+                  testID={`earnings-layout-${l}`}
+                >
+                  <Ionicons name={l === "calendar" ? "grid-outline" : "list-outline"} size={17} color={layout === l ? colors.onPrimary : colors.textMuted} />
+                </Touchable>
+              ))}
+            </View>
           </View>
+          {sentence ? <AppText variant="story" style={styles.sentence}>{sentence}</AppText> : null}
+          {grid ? null : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {all.map((s) => {
               const w = weekday(s.day);
@@ -107,6 +137,7 @@ export function EarningsScreen() {
               );
             })}
           </ScrollView>
+          )}
           <Touchable
             onPress={() => setInsidersOnly((v) => !v)}
             haptic="tick"
@@ -120,10 +151,19 @@ export function EarningsScreen() {
             <View style={[styles.chipDot, insidersOnly && styles.chipDotOn]} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
           </Touchable>
+          {grid && all.length ? (
+            <EarningsCalendar
+              days={all}
+              view={view}
+              today={today}
+              heading={(d) => dayHeading(d, today, tomorrow, yesterday)}
+              onOpen={(e) => navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker })}
+            />
+          ) : null}
         </View>
       }
       ListEmptyComponent={
-        calendar.isPending ? (
+        grid && all.length ? null : calendar.isPending ? (
           <SkeletonRows />
         ) : calendar.isError ? (
           <ErrorState message={errorMessage(calendar.error)} onRetry={() => calendar.refetch()} />
@@ -142,20 +182,24 @@ export function EarningsScreen() {
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  controls: { paddingHorizontal: gutter, marginTop: spacing.xs },
+  controls: { paddingHorizontal: gutter, marginTop: spacing.xs, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
+  layouts: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: 17, padding: 2 },
+  layout: { width: 36, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  layoutOn: { backgroundColor: colors.primary },
+  sentence: { paddingHorizontal: gutter, marginTop: spacing.lg },
   strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg },
   dayCard: {
     minWidth: 84,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: 16,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
     gap: 2,
   },
   dayCardOn: { backgroundColor: colors.primary },
   dayName: { ...fonts.regular, fontSize: 13, lineHeight: 17, color: colors.textMuted },
   dayToday: { ...fonts.medium, color: colors.text },
-  dayNameOn: { color: "rgba(0,0,0,0.6)" },
+  dayNameOn: { color: colors.onPrimary, opacity: 0.7 },
   dayNumber: { ...fonts.medium, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.text },
   dayCount: { ...fonts.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   onPrimary: { color: colors.onPrimary },
@@ -179,7 +223,7 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 16,
     height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary },
   chipDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.buy },

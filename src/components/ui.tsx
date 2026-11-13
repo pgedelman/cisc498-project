@@ -104,8 +104,8 @@ export function TickerAvatar({
       <View style={[styles.avatar, styles.logoBox, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image
           source={{ uri: logoUrl }}
-          style={{ width: size * 0.62, height: size * 0.62 }}
-          resizeMode="contain"
+          style={{ width: size, height: size }}
+          resizeMode="cover"
           onError={() => setFailed(true)}
         />
       </View>
