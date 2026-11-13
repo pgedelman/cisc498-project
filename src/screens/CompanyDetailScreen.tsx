@@ -14,7 +14,7 @@ import { ErrorState, LoadingView } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
 import { TradeCard } from "../components/TradeCard";
-import { changeLabel, Divider, SectionHeader, Skeleton } from "../components/ui";
+import { changeLabel, Divider, SectionHeader, Skeleton, useBottomSpace } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -76,6 +76,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const company = useCompany(companyId);
   // No shared-element transition from the row (not dependable on the native stack): the header rises in instead.
   const enter = useEntrance(`company-${companyId}`, !company.isPending);
+  const bottomSpace = useBottomSpace();
   const history = usePriceHistory(companyId, RANGE_DAYS[range]);
   const year = usePriceHistory(companyId, RANGE_DAYS["1Y"]);
   const keyTrades = useCompanyTransactions(companyId, "key", 200);
@@ -209,7 +210,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
     <ScrollView
       ref={scrollRef}
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
       scrollEnabled={scrub === null}
       scrollEventThrottle={32}
       onScroll={(e) => {
@@ -239,7 +240,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </AppText>
         {shownPrice !== null ? (
           <>
-            <CountUp variant="hero" value={shownPrice} format={formatPrice} instant={scrubbed} style={styles.price} />
+            <CountUp variant="hero" value={shownPrice} format={formatPrice} instant={scrubbed} style={styles.price} numberOfLines={1} adjustsFontSizeToFit />
             <View style={styles.changeRow}>
               {change !== null ? (
                 <AppText style={[styles.change, { color: change >= 0 ? colors.buy : colors.sell }]} tabular>

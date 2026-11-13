@@ -6,7 +6,7 @@ export function PasswordToggle({ visible, onToggle }: { visible: boolean; onTogg
   return (
     <Pressable
       onPress={onToggle}
-      hitSlop={10}
+      hitSlop={14}
       accessibilityRole="button"
       accessibilityLabel={visible ? "Hide password" : "Show password"}
     >

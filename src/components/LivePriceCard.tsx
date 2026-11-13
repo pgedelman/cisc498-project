@@ -12,7 +12,7 @@ const statusCopy: Record<PriceStatus, { label: string; tone: PillTone; note?: st
   offline: { label: "Offline", tone: "warning", note: "Showing the last saved price." },
   loading: { label: "Loading", tone: "neutral" },
   unavailable: { label: "Unavailable", tone: "neutral", note: "Live prices are not available right now." },
-  "rate-limited": { label: "Paused", tone: "warning", note: "Price feed rate limit reached — retrying shortly." },
+  "rate-limited": { label: "Paused", tone: "warning", note: "Price feed rate limit reached. Retrying shortly." },
   "no-quote": { label: "No quote", tone: "neutral", note: "Finnhub has no quote for this symbol." },
 };
 

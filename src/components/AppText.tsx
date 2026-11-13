@@ -30,9 +30,36 @@ export interface AppTextProps extends TextProps {
   tabular?: boolean;
 }
 
+/**
+ * How far each variant grows with the phone's text size setting (Dynamic
+ * Type). Running text grows the most; the big serif sizes are already large
+ * and sit in tight lines, and figures sit in fixed columns, so they grow less.
+ * A caller can still pass its own `maxFontSizeMultiplier`.
+ */
+const MAX_SCALE: Record<TextVariant, number> = {
+  hero: 1.1,
+  headline: 1.15,
+  lead: 1.15,
+  display: 1.15,
+  title: 1.15,
+  heading: 1.25,
+  story: 1.3,
+  rowTitle: 1.3,
+  subheading: 1.35,
+  body: 1.4,
+  bodyStrong: 1.35,
+  caption: 1.4,
+  label: 1.35,
+  micro: 1.4,
+  figure: 1.25,
+  mono: 1.3,
+  eyebrow: 1.3,
+};
+
 export function AppText({ variant = "body", color, tabular, style, ...rest }: AppTextProps) {
   return (
     <Text
+      maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...rest}
       style={[styles[variant], color ? { color } : null, tabular ? styles.tabular : null, style]}
     />

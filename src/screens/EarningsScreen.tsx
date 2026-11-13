@@ -66,6 +66,8 @@ export function EarningsScreen() {
   };
 
   return (
+    // The list starts below the status bar, so a day heading that sticks never sits under the notch.
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
     <SectionList
       style={styles.list}
       sections={sections}
@@ -95,7 +97,7 @@ export function EarningsScreen() {
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Earnings" right={<HeaderActions />} />
+          <ScreenHeader title="Earnings" right={<HeaderActions />} inset={false} />
           <View style={styles.controls}>
             <SegmentedControl
               variant="tabs"
@@ -110,6 +112,7 @@ export function EarningsScreen() {
               onPress={() => setCalendarOpen(true)}
               haptic="tick"
               scale={0.95}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               style={styles.open}
               accessibilityRole="button"
               accessibilityLabel="Open the earnings calendar"
@@ -149,6 +152,7 @@ export function EarningsScreen() {
             onPress={() => setInsidersOnly((v) => !v)}
             haptic="tick"
             scale={0.95}
+            hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.chip, insidersOnly && styles.chipOn]}
             accessibilityRole="switch"
             accessibilityState={{ checked: insidersOnly }}
@@ -209,10 +213,12 @@ export function EarningsScreen() {
         )
       }
     />
+    </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   controls: { paddingHorizontal: gutter, marginTop: spacing.xs, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },

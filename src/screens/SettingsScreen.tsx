@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
 import { SettingsChoice, SettingsGroup, SettingsRow } from "../components/SettingsRows";
-import { UserAvatar } from "../components/ui";
+import { useBottomSpace, UserAvatar } from "../components/ui";
 import { fetchProfile, queryKeys } from "../lib/api";
 import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
@@ -62,8 +62,10 @@ export function SettingsScreen() {
 
   const deviceRegistered = !!profile.data?.expo_push_token && permission === "granted";
 
+  const bottomSpace = useBottomSpace();
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
 
       <View style={styles.profile}>
         <UserAvatar email={user?.email} size={56} />

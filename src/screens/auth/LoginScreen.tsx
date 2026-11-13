@@ -39,7 +39,7 @@ export function LoginScreen({ navigation }: Props) {
   }
 
   return (
-    <AuthLayout illustrated title="Welcome back" subtitle="Follow the money insiders move — straight from SEC Form 4 filings.">
+    <AuthLayout illustrated title="Welcome back" subtitle="Follow the money insiders move, straight from SEC Form 4 filings.">
       <View style={styles.form}>
         <FormField
           label="Email"

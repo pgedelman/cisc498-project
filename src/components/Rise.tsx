@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { motion } from "../theme";
@@ -28,9 +28,9 @@ export function useEntrance(screen: string, ready = true) {
   }, [ready, screen]);
   return useCallback((index: number) => {
     if (!open.current) return undefined;
-    return FadeInDown.duration(motion.enter)
-      .delay(Math.min(Math.max(index, 0), motion.staggerMax) * motion.stagger)
-      .withInitialValues({ opacity: 0, transform: [{ translateY: motion.rise }] });
+    // The stock FadeInDown, untouched: on the web a customised one (withInitialValues) is run as a
+    // one-off keyframe, and Reanimated pins the view in place (position: absolute) when it cleans up.
+    return FadeInDown.duration(motion.enter).delay(Math.min(Math.max(index, 0), motion.staggerMax) * motion.stagger);
   }, []);
 }
 
@@ -38,8 +38,11 @@ export type Entrance = ReturnType<typeof useEntrance>;
 
 /** One thing taking part in a screen's entrance. `index` is its place in the queue. */
 export function Rise({ enter, index, style, children }: { enter: Entrance; index: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  // Decided once, when this view mounts: an entrance only ever plays for a view that is new,
+  // and a later render must not hand Reanimated a different animation for a view already in place.
+  const [entering] = useState(() => enter(index));
   return (
-    <Animated.View entering={enter(index)} style={style}>
+    <Animated.View entering={entering} style={style}>
       {children}
     </Animated.View>
   );

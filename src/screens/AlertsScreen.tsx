@@ -3,6 +3,7 @@ import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { SettingsChoice, SettingsGroup, SettingsRow, SettingsSwitch } from "../components/SettingsRows";
+import { useBottomSpace } from "../components/ui";
 import { DEFAULT_ALERT_PREFERENCES, hourLabel, useAlertPreferences, useSendTestAlert, useUpdateAlertPreferences } from "../hooks/useAlerts";
 import type { AlertPreferences } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -69,8 +70,10 @@ export function AlertsScreen() {
     }
   }
 
+  const bottomSpace = useBottomSpace();
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
       <SettingsGroup title="Watched companies" footer="Mute one company from its page with the bell next to the star.">
         <SettingsSwitch
           icon="trending-up"

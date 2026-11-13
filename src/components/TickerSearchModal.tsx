@@ -130,6 +130,7 @@ export function TickerSearchModal({
             placeholderTextColor={colors.placeholder}
             style={styles.input}
             returnKeyType="search"
+            maxFontSizeMultiplier={1.3}
             accessibilityLabel="Search by ticker or company name"
           />
           {results.isFetching ? <ActivityIndicator color={colors.textMuted} /> : null}
@@ -145,6 +146,8 @@ export function TickerSearchModal({
           data={results.data ?? []}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={Separator}
           renderItem={({ item }) => {

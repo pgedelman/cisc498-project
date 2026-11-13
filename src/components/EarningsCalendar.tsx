@@ -138,7 +138,7 @@ export function EarningsCalendar({
               ) : null}
             </View>
             {expanded && d.data.length > SHOWN ? (
-              <Touchable onPress={() => setOpen((o) => ({ ...o, [d.day]: false }))} hitSlop={12} haptic="tick" accessibilityRole="button" style={styles.less}>
+              <Touchable onPress={() => setOpen((o) => ({ ...o, [d.day]: false }))} hitSlop={14} haptic="tick" accessibilityRole="button" style={styles.less}>
                 <AppText variant="caption">Show fewer</AppText>
               </Touchable>
             ) : null}

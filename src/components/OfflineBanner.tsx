@@ -55,7 +55,7 @@ export function OfflineBanner() {
     >
       <Animated.View style={[styles.pill, { backgroundColor: offline ? colors.warning : colors.buy }]}>
         <Ionicons name={offline ? "cloud-offline" : "cloud-done"} size={14} color={colors.onPrimary} />
-        <AppText style={styles.text}>{offline ? "Offline — showing saved data" : "Back online"}</AppText>
+        <AppText style={styles.text}>{offline ? "Offline. Showing saved data" : "Back online"}</AppText>
       </Animated.View>
     </Animated.View>
   );

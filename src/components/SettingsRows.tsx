@@ -155,6 +155,7 @@ export function SettingsChoice<T extends string | number>({
               <Pressable
                 key={String(o.value)}
                 onPress={() => onChange(o.value)}
+                hitSlop={{ top: 8, bottom: 8 }}
                 style={[styles.choice, selected && styles.choiceOn]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}

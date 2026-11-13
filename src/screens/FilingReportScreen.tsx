@@ -10,7 +10,7 @@ import { InfoButton } from "../components/InfoButton";
 import { Chip, FinancialBars, FormTag, ReportItemCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
-import { Divider, SectionHeader, TickerAvatar } from "../components/ui";
+import { Divider, SectionHeader, TickerAvatar, useBottomSpace } from "../components/ui";
 import { useCompany } from "../hooks/useCompany";
 import { useFilingReport } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
@@ -40,6 +40,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
   const { reportId, ticker } = route.params;
   const report = useFilingReport(reportId);
   const enter = useEntrance(`report-${reportId}`, !report.isPending);
+  const bottomSpace = useBottomSpace();
   const companyId = report.data?.company_id ?? "";
   const company = useCompany(companyId);
   const financials = useQuery({
@@ -76,7 +77,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
       refreshControl={
         <RefreshControl refreshing={report.isRefetching} onRefresh={() => report.refetch()} tintColor={colors.textMuted} />
       }

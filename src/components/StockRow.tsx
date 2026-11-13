@@ -70,7 +70,7 @@ export const StockRow = memo(function StockRow({
       testID={testID}
     >
       {rank !== undefined ? (
-        <AppText style={styles.rank} tabular>
+        <AppText style={styles.rank} tabular numberOfLines={1}>
           {rank}
         </AppText>
       ) : null}
@@ -108,7 +108,7 @@ const styles = themed(() => StyleSheet.create({
     paddingVertical: 14,
     minHeight: 72,
   },
-  rank: { ...fonts.medium, width: 18, fontSize: 15, color: colors.textMuted, textAlign: "left", marginRight: -4 },
+  rank: { ...fonts.medium, width: 24, fontSize: 15, color: colors.textMuted, textAlign: "left", marginRight: -8 },
   highlighted: { backgroundColor: colors.primaryMuted },
   body: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },

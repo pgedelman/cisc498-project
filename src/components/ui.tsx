@@ -5,7 +5,7 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { type ComponentProps, type ReactNode, useContext, useEffect, useState } from "react";
 import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -16,7 +16,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
 import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
@@ -25,16 +25,26 @@ import { Touchable } from "./Touchable";
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 /** The large title at the top of a tab (scrolls with the content). */
-export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
+export function ScreenHeader({ title, right, inset = true }: { title: string; right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.md }]}>
+    <View style={[styles.screenHeader, { paddingTop: (inset ? insets.top : 0) + spacing.md }]}>
       <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
         {title}
       </AppText>
       {right}
     </View>
   );
+}
+
+/**
+ * Bottom padding for a pushed screen's scroll content: the usual space plus
+ * the home indicator, so the last line never sits under it. (Tab screens end
+ * at the tab bar, which keeps clear of the indicator itself.)
+ */
+export function useBottomSpace(extra: number = spacing.xxl): number {
+  // Read from the context directly: a screen rendered without the provider gets the plain space.
+  return (useContext(SafeAreaInsetsContext)?.bottom ?? 0) + extra;
 }
 
 export function SectionHeader({
@@ -113,7 +123,7 @@ export function TickerAvatar({
   }
   return (
     <View style={[styles.avatar, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <AppText style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.33 : 0.38), lineHeight: size * 0.5 }]}>
+      <AppText allowFontScaling={false} style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.33 : 0.38), lineHeight: size * 0.5 }]}>
         {letters || "?"}
       </AppText>
     </View>
@@ -126,7 +136,7 @@ export function UserAvatar({ email, size = 34 }: { email?: string | null; size?:
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
       {initial ? (
-        <AppText style={[styles.avatarText, { fontSize: size * 0.4, lineHeight: size * 0.54 }]}>{initial}</AppText>
+        <AppText allowFontScaling={false} style={[styles.avatarText, { fontSize: size * 0.4, lineHeight: size * 0.54 }]}>{initial}</AppText>
       ) : (
         <Ionicons name="person" size={size * 0.45} color={colors.text} />
       )}

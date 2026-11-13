@@ -24,6 +24,7 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(function FormFiel
           ref={ref}
           placeholderTextColor={colors.placeholder}
           selectionColor={colors.primary}
+          maxFontSizeMultiplier={1.3}
           accessibilityLabel={label}
           style={[styles.input, style]}
           onFocus={(e) => {

@@ -182,7 +182,7 @@ function CaptionLayer({
             setWidths((prev) => (prev[c.label] === w ? prev : { ...prev, [c.label]: w }));
           }}
         >
-          <Text style={styles.pillText}>{c.label}</Text>
+          <Text style={styles.pillText} maxFontSizeMultiplier={1.2}>{c.label}</Text>
         </View>
       ))}
       {placed.map((c) => {
@@ -192,7 +192,7 @@ function CaptionLayer({
           <View key={`${c.index}-${c.label}`} style={StyleSheet.absoluteFill}>
             {lineBottom > lineTop ? <View style={[styles.leader, { left: c.x - 0.5, top: lineTop, height: lineBottom - lineTop }]} /> : null}
             <View style={[styles.pill, { left: c.left, top: c.top }]}>
-              <Text style={styles.pillText} numberOfLines={1}>
+              <Text style={styles.pillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {c.label}
               </Text>
             </View>
@@ -602,7 +602,7 @@ export function PriceChart({
       ) : null}
       {s && active !== null && scrubLabel ? (
         <View style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(active) - SCRUB_W / 2)) }]} pointerEvents="none">
-          <Text style={styles.scrubText} numberOfLines={1}>{scrubLabel(active)}</Text>
+          <Text style={styles.scrubText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{scrubLabel(active)}</Text>
         </View>
       ) : null}
       {s && shownCaptions.length ? (

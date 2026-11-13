@@ -352,7 +352,7 @@ export function WatchlistScreen() {
       ) : undo ? (
         <View style={styles.toast} accessibilityLiveRegion="polite">
           <AppText variant="body">{undo.ticker} removed</AppText>
-          <Pressable onPress={undoRemove} accessibilityRole="button" hitSlop={10}>
+          <Pressable onPress={undoRemove} accessibilityRole="button" hitSlop={14}>
             <AppText style={styles.undo}>Undo</AppText>
           </Pressable>
         </View>

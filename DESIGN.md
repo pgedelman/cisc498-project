@@ -52,7 +52,7 @@ spacing:
   row: "70px tall, 13px vertical padding"
 motion:
   fast: "180ms"
-  enter: "460ms rise of 14pt, 40ms between rows, first nine only"
+  enter: "460ms fade up, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
   dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
@@ -182,7 +182,7 @@ One tempo, kept in `motion` in the theme: 180ms for small changes, 460ms for an 
 40ms between rows, 700ms for a chart, and three springs (press and sliding indicators, the tab
 dot, sheets). None of them bounces. With Reduce Motion everything lands instantly.
 
-- **Entrance.** The first time a screen is shown, its lead and first rows rise 14pt into place
+- **Entrance.** The first time a screen is shown, its lead and first rows fade up into place
   one after another (`useEntrance` and `Rise` in `src/components/Rise.tsx`). It happens once per
   screen per run: rows that mount later while scrolling, paging, filtering or refreshing simply
   appear. Company and report pages do the same with their header. There is no shared-element
@@ -204,6 +204,26 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
   (`RowPressable`); tiles, chips, buttons and leads sink slightly (`Touchable`).
 - **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons; a
   success tap when a company is added to the watchlist. Silent on the web.
+
+## On the phone
+
+- **Safe areas.** Tab screens start below the status bar (`ScreenHeader` adds the inset; Earnings
+  pads the whole list so a day heading that sticks never sits under the notch) and end at the
+  tab bar, which sits above the home indicator. Pushed screens (company, report, settings,
+  alerts) add the home indicator to their bottom space with `useBottomSpace`. Sheets and the buy
+  story pad their own top and bottom.
+- **Touch targets** are at least 44pt, by size or by `hitSlop` where the drawn control is
+  smaller (chips, the Calendar button, quiet-hours choices, the password eye).
+- **Text size.** Every `AppText` variant has a cap on how far the phone's text size setting can
+  grow it (running text up to 1.4x, the large serif sizes 1.1 to 1.15x, figures and labels 1.25
+  to 1.3x), so large text reflows instead of breaking fixed rows. Letters inside logo discs do
+  not scale; the company price shrinks to fit one line.
+- **Keyboard.** The sign-in screens move above the keyboard on both platforms and dismiss it on
+  drag; the search list scrolls clear of it and dismisses it on drag.
+- **Two modes at launch.** The system launch screen follows the phone: an ink mark on paper, or
+  a paper mark on the dark page (`app.config.ts`, `assets/splash-icon*.png`). The mark in the
+  app (`BrandMark`, the launch hand-off) follows the app's mode.
+- **Back.** The Android back button closes every sheet and the buy story.
 
 ## Do's and Don'ts
 

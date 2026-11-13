@@ -20,7 +20,7 @@ export function toApiError(
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 0) return "You're offline or the server can't be reached.";
-    if (error.status === 429) return "Too many requests — please wait a moment and try again.";
+    if (error.status === 429) return "Too many requests. Please wait a moment and try again.";
     return error.message;
   }
   if (error instanceof Error) return error.message;

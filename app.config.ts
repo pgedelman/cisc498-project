@@ -1,7 +1,9 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-/** The black page: launch screen and the field behind the app icon. */
+/** The dark page: the root view behind the app, the dark launch screen and the field behind the app icon. */
 const BACKGROUND = "#0C0B0A";
+/** The paper page: the launch screen when the phone is in light mode. */
+const PAPER = "#F4EFE5";
 /** Green: the notification accent. */
 const BRAND = "#4FD08A";
 
@@ -28,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.insiderpulse.app",
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#000000" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: BACKGROUND },
   },
   web: {
     favicon: "./assets/favicon.png",
@@ -41,7 +43,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-font",
     [
       "expo-splash-screen",
-      { image: "./assets/splash-icon.png", imageWidth: 180, resizeMode: "contain", backgroundColor: BACKGROUND },
+      {
+        // The launch screen follows the phone, like the app: an ink mark on paper, or a paper mark on the dark page.
+        image: "./assets/splash-icon-light.png",
+        imageWidth: 180,
+        resizeMode: "contain",
+        backgroundColor: PAPER,
+        dark: { image: "./assets/splash-icon.png", backgroundColor: BACKGROUND },
+      },
     ],
     ["expo-notifications", { color: BRAND, defaultChannel: "whale-alerts" }],
   ],

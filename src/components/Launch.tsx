@@ -3,12 +3,11 @@ import { Image, StyleSheet } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import { colors, themed } from "../theme";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const mark = require("../../assets/mark.png");
+import { brandMark } from "./BrandMark";
 
 /**
  * The hand-off from the system splash to the app: the mark settles in on
- * black, holds for a beat, then the whole cover fades to reveal the first
+ * the page colour, holds for a beat, then the whole cover fades to reveal the first
  * screen. Skipped with Reduce Motion.
  */
 export function Launch() {
@@ -37,7 +36,7 @@ export function Launch() {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]} pointerEvents="none">
       <Animated.View style={logoStyle}>
-        <Image source={mark} style={styles.mark} />
+        <Image source={brandMark()} style={styles.mark} />
       </Animated.View>
     </Animated.View>
   );
