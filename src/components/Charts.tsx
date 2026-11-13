@@ -287,11 +287,14 @@ export function Sparkline({
   captions = [],
   captionInset = 24,
   strokeWidth,
+  wash,
 }: {
   values: number[];
   width: number;
   height: number;
   color?: string;
+  /** A faint wash of the line's colour under it. On by default when the chart carries captions. */
+  wash?: boolean;
   markers?: ChartMarker[];
   captions?: ChartCaption[];
   /** How far captions stay from the left and right edges (the page gutter). */
@@ -300,12 +303,13 @@ export function Sparkline({
 }) {
   const stroke = color ?? trendColor(values);
   const big = captions.length > 0;
+  const washed = wash ?? big;
   const pad = big ? 10 : 3;
   const dotR = big ? 5 : 3.5;
   const lineW = strokeWidth ?? (big ? 2 : 1.5);
   const web = Platform.OS === "web";
   const path = useMemo(() => (!web && values.length >= 2 ? linePath(values, width, height, pad) : null), [web, values, width, height, pad]);
-  const area = useMemo(() => (!web && big && values.length >= 2 ? areaPath(values, width, height, pad) : null), [web, big, values, width, height, pad]);
+  const area = useMemo(() => (!web && washed && values.length >= 2 ? areaPath(values, width, height, pad) : null), [web, washed, values, width, height, pad]);
   const s = useMemo(() => scale(values, width, height, pad), [values, width, height, pad]);
   const point = useMemo(() => (i: number) => dotAt(values, s, width, i, dotR + 4), [s, values, width, dotR]);
   if (values.length < 2) return <View style={{ width, height }} />;
@@ -320,7 +324,7 @@ export function Sparkline({
           pad={pad}
           stroke={stroke}
           strokeWidth={lineW}
-          wash={big}
+          wash={washed}
           dots={shown.map((m) => ({ ...point(m.index), r: dotR, color: m.kind === "buy" ? colors.buy : colors.sell }))}
         />
       ) : path ? (

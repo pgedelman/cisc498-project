@@ -2,6 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
+import { FilingLead } from "../components/FilingLead";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
@@ -10,6 +11,7 @@ import { EmptyState, ErrorState } from "../components/StateViews";
 import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
+import { pickLeadReport } from "../lib/headline";
 import { type FilingsSort, sortReports } from "../lib/reports";
 import { colors, gutter, spacing, themed } from "../theme";
 
@@ -26,6 +28,7 @@ export function FilingsScreen() {
   const feed = useReportFeed();
   const [sort, setSort] = useState<FilingsSort>("newest");
   const rows = useMemo(() => sortReports(feed.data ?? [], sort), [feed.data, sort]);
+  const lead = useMemo(() => pickLeadReport(rows, sort !== "newest"), [rows, sort]);
 
   return (
     <FlatList
@@ -47,6 +50,11 @@ export function FilingsScreen() {
         <View>
           <ScreenHeader title="Filings" right={<HeaderActions />} />
           <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+          <FilingLead
+            row={lead}
+            loading={feed.isPending}
+            onOpen={(row) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker })}
+          />
           <View style={styles.statusRow}>
             <AppText variant="micro">10-K and 10-Q reports, compared with the last one</AppText>
             <InfoButton

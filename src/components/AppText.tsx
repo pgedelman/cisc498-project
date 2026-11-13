@@ -5,6 +5,8 @@ export type TextVariant =
   | "hero"
   /** The story of the day on Home: a sentence, not a number. */
   | "headline"
+  /** The lead sentence of a tab that already has a title above it. */
+  | "lead"
   | "story"
   | "rowTitle"
   | "mono"
@@ -45,6 +47,7 @@ export function AppText({ variant = "body", color, tabular, style, ...rest }: Ap
 const styles = themed(() => StyleSheet.create({
   hero: { ...fonts.serif, fontSize: 68, lineHeight: 72, color: colors.text, letterSpacing: -1.4 },
   headline: { ...fonts.serif, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -0.4 },
+  lead: { ...fonts.serif, fontSize: 34, lineHeight: 38, color: colors.text, letterSpacing: -0.3 },
   display: { ...fonts.serif, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.4 },
   title: { ...fonts.serif, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.4 },
   heading: { ...fonts.serif, fontSize: 26, lineHeight: 32, color: colors.text },

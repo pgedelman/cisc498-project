@@ -46,6 +46,12 @@ const dark = {
   buyInk: "#4FD08A",
   onBuy: "#04170C",
   sell: "#F0605A",
+  /** The key number of a sale in a headline, and the stroke behind it in light mode. */
+  sellInk: "#F0605A",
+  sellHighlight: "transparent",
+  /** A count of new risks in a headline. */
+  riskInk: "#E9B44C",
+  riskHighlight: "transparent",
   sellMuted: "rgba(240,96,90,0.15)",
   onSell: "#1F0504",
   neutral: "#8C877D",
@@ -82,6 +88,10 @@ const light: typeof dark = {
   buyInk: "#1B1815",
   onBuy: "#FFFFFF",
   sell: "#C2402A",
+  sellInk: "#1B1815",
+  sellHighlight: "#F5D3C8",
+  riskInk: "#1B1815",
+  riskHighlight: "#F3DFA6",
   sellMuted: "rgba(194,64,42,0.12)",
   onSell: "#FFFFFF",
   neutral: "#7A7266",

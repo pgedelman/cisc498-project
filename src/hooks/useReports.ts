@@ -10,6 +10,6 @@ export function useCompanyReport(companyId: string) {
   return useQuery({ queryKey: queryKeys.companyReport(companyId), queryFn: () => fetchCompanyReport(companyId) });
 }
 
-export function useFilingReport(reportId: string) {
-  return useQuery({ queryKey: queryKeys.filingReport(reportId), queryFn: () => fetchFilingReport(reportId) });
+export function useFilingReport(reportId: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.filingReport(reportId), queryFn: () => fetchFilingReport(reportId), enabled });
 }

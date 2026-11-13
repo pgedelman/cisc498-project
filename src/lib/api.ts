@@ -96,6 +96,7 @@ export const queryKeys = {
   earningsCalendar: (from: string, to: string) => ["earnings", from, to] as const,
   companyEarnings: (companyId: string) => ["company", companyId, "earnings"] as const,
   watchlistExtras: (companyIds: string) => ["watchlist", "extras", companyIds] as const,
+  watchlistTrades: (companyIds: string) => ["watchlist", "trades", companyIds] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */
@@ -397,7 +398,7 @@ export async function sendTestAlert(): Promise<{ sent: number; devices: number }
 
 export interface WatchlistExtras {
   /** Latest published filing report per company. */
-  reports: Record<string, { reportId: string; createdAt: string }>;
+  reports: Record<string, { reportId: string; createdAt: string; newRisks?: number }>;
   /** Next earnings date per company (YYYY-MM-DD) and its session. */
   earnings: Record<string, { date: string; hour: string | null }>;
 }
@@ -409,7 +410,7 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   const [reports, earnings] = await Promise.all([
     supabase
       .from("filing_reports")
-      .select("id, company_id, report_score, score_label, created_at")
+      .select("id, company_id, report_score, score_label, new_risks, created_at")
       .in("company_id", companyIds)
       .order("created_at", { ascending: false })
       .limit(companyIds.length * 6),
@@ -425,7 +426,7 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   if (earnings.error) throw toApiError(earnings.error, earnings.status);
   for (const r of reports.data ?? []) {
     if (!extras.reports[r.company_id]) {
-      extras.reports[r.company_id] = { reportId: r.id, createdAt: r.created_at };
+      extras.reports[r.company_id] = { reportId: r.id, createdAt: r.created_at, newRisks: r.new_risks };
     }
   }
   for (const e of earnings.data ?? []) {
@@ -448,4 +449,21 @@ export function earningsSoon(extras: WatchlistExtras | undefined, companyId: str
 export function newFiling(extras: WatchlistExtras | undefined, companyId: string, now = Date.now(), days = 7): boolean {
   const r = extras?.reports[companyId];
   return !!r && now - Date.parse(r.createdAt) <= days * 86_400_000;
+}
+
+/** Open-market insider buys and sales at the watched companies, filed in the last `days` days, newest first. */
+export async function fetchWatchlistTrades(companyIds: string[], days = 60): Promise<InsiderTransaction[]> {
+  if (companyIds.length === 0) return [];
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error, status } = await supabase
+    .from("insider_transactions")
+    .select(TRANSACTION_COLUMNS)
+    .in("company_id", companyIds)
+    .neq("signal_direction", 0)
+    .gte("total_value", MIN_SIGNAL_VALUE)
+    .gte("filing_date", since)
+    .order("filing_date", { ascending: false })
+    .limit(200);
+  if (error) throw toApiError(error, status);
+  return data ?? [];
 }

@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { LeaderLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
@@ -70,6 +71,12 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               onChange={setDirection}
             />
           </View>
+          <LeaderLead
+            rows={rows}
+            direction={direction}
+            loading={board.isPending}
+            onOpen={(row) => navigation.navigate("CompanyDetail", { companyId: row.company_id, ticker: row.ticker })}
+          />
           <View style={styles.window}>
             <AppText variant="micro">Open-market trades, last 90 days</AppText>
             <InfoButton

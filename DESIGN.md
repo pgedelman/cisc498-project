@@ -30,6 +30,7 @@ colors:
 typography:
   hero: "Instrument Serif 68/72 (the price on a company page)"
   headline: "Instrument Serif 40/44 (Home's story, screen titles)"
+  lead: "Instrument Serif 34/38 (the lead sentence under a tab's title)"
   heading: "Instrument Serif 26/32 (section titles)"
   story: "Instrument Serif 22/28 (the insider sentence, report item titles)"
   row-title: "Instrument Serif 19/24 (list rows that read as headlines)"
@@ -87,6 +88,7 @@ The app follows the phone by default; Settings › Appearance pins Auto, Dark or
   trade dots, and nothing else. Direction is always also carried by a sign or a verb.
 - The key number in a headline is green in dark mode. In light mode it stays ink with a pale
   green highlighter stroke under it (`buy-highlight`), because green text on paper reads weaker.
+  A sale is marked the same way in red, and a count of new risks in amber.
 - Amber marks a new risk only.
 
 ## Typography
@@ -107,7 +109,9 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   chip, an input, a quote, a day in the earnings strip.
 - **One lead per screen.** Home: the story of the day (headline, byline, the stock's line with
   the buy marked). Company: the price, then one sentence on what insiders did in the past year.
-  Every other screen: the list itself.
+  Insiders, Filings and Watchlist each open with their own lead above the list (see Screens);
+  Earnings leads with the list itself. A lead is a brass small-caps label, a serif sentence
+  (`lead`, 34/38) with its key number marked, and a quiet byline (`src/components/Lead.tsx`).
 - Charts are full-bleed, edge to edge.
 - Every tappable thing is at least 44pt tall.
 
@@ -122,8 +126,23 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   legend; a mono stats grid; then insider trades, buying vs. selling, earnings and the latest
   filing.
 - **Insiders.** Text tabs with a brass underline and the live status beside them, filter chips,
-  small-caps day labels, and rows written as headlines ("Caterpillar director buys") with who and
-  their stake change under it, the amount and "CAT · 2H" on the right.
+  then the lead: the biggest open-market trade among the latest filings in the current filter,
+  sales included ("A 10% owner sold $45.8 million of Talos Energy."), with the stock's three
+  months and the trade marked "Sold here". Under it, small-caps day labels and rows written as
+  headlines ("Caterpillar director buys") with who and their stake change, the amount and
+  "CAT · 2H" on the right. The Leaderboard leads with the company at the top ("One insider put
+  $1.2 billion into Republic Services."), who is next, and its line with the last trade marked.
+- **Filings.** The lead is the week's most important report as a short story: a sentence from
+  the report's own counts ("Microsoft added 7 new risks while revenue grew 18.8%."), the passage
+  behind it in the company's words beside a brass rule (the most severe new risk, its quote and
+  page), and three figures with their change. A sorted list (New risks, Growing, Shrinking)
+  leads with its first row. Tapping opens the report, already loaded.
+- **Watchlist.** The owner's own page. A sentence on the last close ("Two of your four stocks
+  rose. Palantir moved most, up 3.05%.") and a line counting what changed. Each company is a
+  panel: the usual row, its two months edge to edge in the colour of its direction with insider
+  buys and sales as dots, the move over the window, and plain lines tagged INSIDER, EARNINGS and
+  FILING. Swipe or long-press removes, with undo. An empty list says what the page will do,
+  offers "Add a stock", and lists three companies insiders are buying, one tap from followed.
 
 ## Controls
 
@@ -150,7 +169,8 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 
 Price moves are signed with a true minus ("+1.24%", "−0.76%"). Dollar amounts carry a sign
 ("+$3.0M"). Headlines spell amounts out ("$48.2 million") and drop legal suffixes from names
-("Coca-Cola", not "Coca-Cola Co"). The wording lives in `src/lib/headline.ts`.
+("Coca-Cola", not "Coca-Cola Co"). Small counts are words ("Seven insiders"). The wording of
+every headline, lead and watchlist note lives in `src/lib/headline.ts`, with tests.
 
 ## Motion and touch
 

@@ -1,7 +1,7 @@
 /** The signed-in user's watchlist with optimistic add/remove. */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToWatchlist, fetchWatchlist, queryKeys, removeFromWatchlist, type WatchlistItem } from "../lib/api";
+import { addToWatchlist, fetchWatchlist, fetchWatchlistTrades, queryKeys, removeFromWatchlist, type WatchlistItem } from "../lib/api";
 import { useAuthStore } from "../store/authStore";
 
 /** Keyed by user, so a different account on the same device never sees it. */
@@ -43,5 +43,16 @@ export function useRemoveFromWatchlist() {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.watchlists }),
+  });
+}
+
+/** Recent open-market insider trades at the watched companies (for the dots and notes on the Watchlist tab). */
+export function useWatchlistTrades(companyIds: string[]) {
+  const ids = [...companyIds].sort();
+  return useQuery({
+    queryKey: queryKeys.watchlistTrades(ids.join(",")),
+    queryFn: () => fetchWatchlistTrades(ids),
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
   });
 }

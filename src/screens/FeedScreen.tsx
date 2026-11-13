@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "r
 import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { TradeLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
@@ -79,11 +80,11 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
         <View>
           {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
           <TradeCard
-        trade={item}
-        company={item.company}
-        now={now}
-        highlighted={freshIds.has(item.id)}
-        relatedFilers={item.relatedFilers}
+            trade={item}
+            company={item.company}
+            now={now}
+            highlighted={freshIds.has(item.id)}
+            relatedFilers={item.relatedFilers}
             onPress={() => openCompany(item)}
           />
         </View>
@@ -117,7 +118,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             </View>
           </View>
           <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
-          <View style={styles.gap} />
+          <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending} now={now} onOpen={openCompany} />
         </View>
       }
       onEndReached={loadMore}
@@ -157,7 +158,6 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   status: { position: "absolute", right: gutter - 6, top: 0, height: 34, flexDirection: "row", alignItems: "center", gap: 6 },
-  gap: { height: spacing.sm },
   day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   footer: { marginVertical: spacing.lg },
