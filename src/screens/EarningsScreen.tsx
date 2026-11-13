@@ -15,7 +15,7 @@ import { Touchable } from "../components/Touchable";
 import { IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
-import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
+import { awaitingResults, type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
 import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
@@ -41,7 +41,7 @@ export function EarningsScreen() {
   const today = localDay(0);
   const tomorrow = localDay(1);
   const yesterday = localDay(-1);
-  const all = useMemo(() => prepareCalendar(calendar.data ?? [], view, insidersOnly), [calendar.data, view, insidersOnly]);
+  const all = useMemo(() => prepareCalendar(calendar.data ?? [], view, insidersOnly, today), [calendar.data, view, insidersOnly, today]);
   const sections = day ? all.filter((s) => s.day === day) : all;
   const sentence = calendarSentence(all, view);
   // Next-session moves for the biggest reported companies (sparklines are capped at 200).
@@ -60,6 +60,10 @@ export function EarningsScreen() {
     return map;
   }, [sections]);
 
+  // "Just reported": how many of the week's results have reached the database.
+  const reportedRows = view === "reported" ? all.flatMap((s) => s.data) : [];
+  const awaiting = reportedRows.filter((e) => awaitingResults(e, today)).length;
+
   const changeView = (v: CalendarView) => {
     setView(v);
     setDay(null);
@@ -76,6 +80,7 @@ export function EarningsScreen() {
         <Rise enter={enter} index={(offsets.get(section.day) ?? 0) + index}>
         <EarningsRow
           event={item}
+          today={today}
           move={view === "reported" ? earningsMove(sparks.data?.[item.company_id], item.report_date, item.hour) : undefined}
           onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         />
@@ -162,6 +167,13 @@ export function EarningsScreen() {
             <View style={[styles.chipDot, insidersOnly && styles.chipDotOn]} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
           </Touchable>
+          {awaiting > 0 ? (
+            <AppText variant="eyebrow" style={styles.resultsNote} testID="earnings-results-note">
+              {awaiting === reportedRows.length
+                ? `Results pending for all ${reportedRows.length}`
+                : `Results in for ${reportedRows.length - awaiting} of ${reportedRows.length}`}
+            </AppText>
+          ) : null}
           <Sheet
             visible={calendarOpen}
             onClose={() => setCalendarOpen(false)}
@@ -268,6 +280,7 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary },
+  resultsNote: { paddingHorizontal: gutter, paddingTop: spacing.xs },
   chipDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.buy },
   chipDotOn: { backgroundColor: colors.onPrimary },
   chipText: { ...fonts.medium, fontSize: 14, color: colors.text },

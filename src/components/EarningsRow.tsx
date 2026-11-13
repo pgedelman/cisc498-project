@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { type EarningsEvent, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL } from "../lib/earnings";
+import { awaitingResults, type EarningsEvent, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL } from "../lib/earnings";
 import { formatCompactCurrency } from "../lib/format";
 import { colors, fonts, themed } from "../theme";
 import { AppText } from "./AppText";
@@ -20,13 +20,18 @@ const HOUR_ICON = { bmo: "sunny-outline", amc: "moon-outline", dmh: "time-outlin
 /**
  * One company's earnings: logo, when (before open / after close), EPS estimate,
  * and once reported, beat or miss and how the stock moved the next session.
+ * A company whose date has passed without a stored result says "Results
+ * pending" under its estimate instead of pretending to be upcoming.
  */
 export const EarningsRow = memo(function EarningsRow({
   event,
   move,
+  today,
   onPress,
 }: {
   event: EarningsEvent;
+  /** Today (YYYY-MM-DD): lets the row tell a report that is due from one whose results are late. */
+  today?: string;
   /** The stock's move on the session after the report. */
   move?: number | null;
   onPress: () => void;
@@ -36,6 +41,7 @@ export const EarningsRow = memo(function EarningsRow({
   const reported = outcome !== "pending";
   const hour = event.hour ? HOUR_LABEL[event.hour] : null;
   const insiders = event.insider_buys_30d > 0;
+  const awaiting = today !== undefined && awaitingResults(event, today);
   return (
     <StockRow
       ticker={event.ticker}
@@ -70,14 +76,14 @@ export const EarningsRow = memo(function EarningsRow({
         </>
       ) : (
         <>
-          <AppText variant="figure" tabular>{formatEps(event.eps_estimate)}</AppText>
-          <AppText variant="micro">EPS est.</AppText>
+          <AppText variant="figure" tabular color={awaiting ? colors.textSecondary : undefined}>{formatEps(event.eps_estimate)}</AppText>
+          <AppText variant="micro">{awaiting ? "Results pending" : "EPS est."}</AppText>
         </>
       )}
       onPress={onPress}
       accessibilityLabel={`${event.ticker}, ${event.company_name}. Q${event.fiscal_quarter} earnings${hour ? `, ${hour}` : ""}. EPS estimate ${
         formatEps(event.eps_estimate)
-      }${reported ? `, actual ${formatEps(event.eps_actual)}, ${o.text}` : ""}.${
+      }${reported ? `, actual ${formatEps(event.eps_actual)}, ${o.text}` : awaiting ? ", results pending" : ""}.${
         insiders ? ` Insiders bought ${event.insider_buys_30d} times in the 30 days before.` : ""
       }`}
       testID={`earnings-row-${event.ticker}`}

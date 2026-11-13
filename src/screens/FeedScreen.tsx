@@ -10,7 +10,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
@@ -120,6 +120,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             </View>
           </View>
           <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
+          <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" now={now} style={styles.updated} />
           <Rise enter={enter} index={0}>
             <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending} now={now} onOpen={openCompany} />
           </Rise>
@@ -162,6 +163,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   status: { position: "absolute", right: gutter - 6, top: 0, height: 34, flexDirection: "row", alignItems: "center", gap: 6 },
+  updated: { paddingTop: spacing.md, marginBottom: -spacing.xs },
   day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   footer: { marginVertical: spacing.lg },

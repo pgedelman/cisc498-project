@@ -12,7 +12,7 @@ import { Rise, useEntrance } from "../components/Rise";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { AmountText, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows } from "../components/ui";
+import { AmountText, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { WatchPanel, WatchPanelSkeleton } from "../components/WatchPanel";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
@@ -30,6 +30,7 @@ import {
 import { dayHeading, localDay } from "../lib/earnings";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
+import { newest } from "../lib/freshness";
 import {
   earningsNote,
   filingNote,
@@ -312,6 +313,12 @@ export function WatchlistScreen() {
                   />
                   </Rise>
                 )}
+                <UpdatedLine
+                  latest={newest(watched.map((w) => sparks.data?.[w.company!.id]?.days.slice(-1)[0]))}
+                  kind="prices"
+                  what="Prices"
+                  style={styles.updated}
+                />
               </View>
             ) : null}
           </View>
@@ -369,6 +376,7 @@ const styles = themed(() => StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   headerRight: { flexDirection: "row", alignItems: "center" },
   lead: { paddingTop: spacing.md, paddingBottom: spacing.md },
+  updated: { paddingTop: spacing.md },
   emptyBody: { marginTop: 12 },
   emptyAction: { marginTop: spacing.xl },
   ideas: { paddingTop: sectionGap - spacing.md },

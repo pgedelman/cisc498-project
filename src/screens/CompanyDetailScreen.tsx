@@ -1,3 +1,4 @@
+import { STALE_AFTER, staleness } from "../lib/freshness";
 import { Rise, useEntrance } from "../components/Rise";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -193,7 +194,13 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const scrubbed = scrub !== null && closes[scrub] !== undefined;
   const shownPrice = scrubbed ? closes[scrub!] : price.price ?? closes[closes.length - 1] ?? null;
   const change = scrubbed ? rangeChange(closes.slice(0, scrub! + 1)) : price.changePercent !== null ? price.changePercent / 100 : rangeChange(closes);
-  const changeNote = scrubbed ? formatDay(days[scrub!]) : price.changePercent !== null ? "Today" : `Past ${range}`;
+  // End-of-day prices that have stopped arriving say which day they end on.
+  const pricesStale = price.changePercent === null ? staleness(days[days.length - 1], now, STALE_AFTER.prices) : null;
+  const changeNote = scrubbed
+    ? formatDay(days[scrub!])
+    : price.changePercent !== null
+      ? "Today"
+      : `Past ${range}${pricesStale ? ` \u00b7 as of ${formatShortDay(days[days.length - 1], now)}` : ""}`;
   const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
   const isLive = price.status === "live";
   const lastClose = closes[closes.length - 1];

@@ -243,7 +243,7 @@ every 5 minutes, `insiderpulse-fetch-earnings` hourly) are created paused; turn 
 | `{"mode":"auto"}` | check 10 companies in scope for new filings, analyse the newest queued one (scheduler) |
 | `{"tickers":["INTC"],"lookbackDays":400}` | queue and analyse one company's filings (max 3 filings per call, `"maxFilings"`) |
 | `{"tickers":["INTC"],"reanalyze":true}` | analyse again (e.g. after a prompt change) |
-| `{"mode":"earnings"}` | earnings calendar (7 days back, 21 ahead), 20 past-results and 20 logo look-ups; then "earnings result" alerts to watchers |
+| `{"mode":"earnings"}` | earnings calendar (10 days back, 21 ahead), 20 past-results (companies that reported without a stored result first) and 20 logo look-ups; then "earnings result" alerts to watchers |
 | `{"mode":"earnings-tomorrow"}` | "reports tomorrow" alerts to watchers (job `insiderpulse-earnings-tomorrow`, Sun–Thu 21:45 UTC, created paused) |
 | `{"mode":"prices","days":740}` | end-of-day closes for missing session days (Massive; job `insiderpulse-fetch-prices`, created paused) |
 | `{"mode":"test-alert"}` | as a signed-in user: one test push to the caller's own devices |
@@ -263,6 +263,44 @@ with `watchlists.muted` (the bell next to the star on its page).
 Model calls are capped at 300 calls or $3 a day (UTC; `ANALYSIS_DAILY_MAX_CALLS` /
 `ANALYSIS_DAILY_MAX_USD`) and every call's cost is logged in `analysis_calls`. A filing costs
 about $0.003.
+
+### When data looks stale
+
+The app says so itself: a small line such as "Updated Oct 28, 16 days ago" appears on Today,
+Insiders, Filings and Watchlist when the newest row is old, and Earnings › Just reported lists
+companies whose date has passed as "Results pending" until their numbers arrive. Nothing in the
+app can restart a sync; that is done in the Supabase dashboard:
+
+1. **Find out what stopped.** Dashboard › SQL Editor: paste and run
+   `supabase/verification/03_sync_health.sql`. It reads the age of each stream, whether each
+   job is active, when each last succeeded, whether the two Vault secrets exist, and what the
+   Edge Functions answered.
+2. **Switch on the jobs that are created paused** (earnings, prices, filing reports, the
+   "reports tomorrow" alert). Until this is done, results, prices and reports only move when
+   someone calls the function by hand:
+   ```sql
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-earnings'),    active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-prices'),      active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-analyze-filings'),   active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-earnings-tomorrow'), active := true);
+   ```
+3. **If insider trades stopped** (`insiderpulse-fetch-sec-filings` runs every 2 minutes and is
+   not created paused), query 5 of the health script shows why:
+   - no rows at all, or query 4 lists fewer than two secrets: store the Vault secrets again
+     (the two `vault.create_secret` lines above);
+   - `401`: the Vault value differs from the function's `INGEST_SECRET`. Set both to the same
+     value (`npx supabase secrets set INGEST_SECRET=...`, then
+     `select vault.update_secret((select id from vault.secrets where name = 'insiderpulse_ingest_secret'), '<same value>');`);
+   - `404`, or `500` naming a missing variable: redeploy and set the function secrets
+     (`npx supabase functions deploy fetch-sec-filings`, `npx supabase secrets set --env-file supabase/functions/.env`);
+   - `502` mentioning HTTP 403 or 429: the SEC is refusing or throttling the requests. Check
+     that `SEC_USER_AGENT` names the project and a real contact email, and wait ten minutes;
+   - the job is not active: `select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-sec-filings'), active := true);`
+   Dashboard › Edge Functions › fetch-sec-filings › Logs shows each run's own summary line.
+4. **Apply new migrations and redeploy after pulling**: `npx supabase db push`, then deploy both
+   functions. The gap fills itself: the next runs read the latest-filings feed, then the daily
+   indexes of the days that were missed (about 350 filings a run), and the earnings job fetches
+   results for the companies that reported meanwhile before anything else.
 
 > **Auth tip:** hosted projects require email confirmation by default. For quick testing, turn it off
 > under *Authentication → Sign In / Providers → Email*, or confirm via the emailed link.

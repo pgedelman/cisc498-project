@@ -205,6 +205,21 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 - **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons; a
   success tap when a company is added to the watchlist. Silent on the web.
 
+## When data is old
+
+The backend fills the database on schedules, and a schedule can stall. The app says so quietly
+and never pretends (`src/lib/freshness.ts`, `UpdatedLine` in `ui.tsx`):
+
+- A small-caps mono line, "UPDATED OCT 28, 16 DAYS AGO", appears above the lead on Insiders
+  and Filings, under the story on Today ("INSIDER TRADES UPDATED ...") and under the Watchlist
+  lead ("PRICES UPDATED ..."). The company page's change note ends "AS OF OCT 30". It is a fact
+  in the label face, not a banner, and it is not drawn at all while the data is fresh. Weekends
+  never count: a Friday filing is current on Monday.
+- Earnings › Just reported keeps every company whose date has passed. Until its numbers
+  arrive its row shows the estimate over "Results pending", the calendar tile says "Pending",
+  a mono line counts "RESULTS IN FOR 12 OF 78", and the calendar's sentence never counts a
+  missing result as a miss. This week no longer lists a past date as upcoming.
+
 ## On the phone
 
 - **Safe areas.** Tab screens start below the status bar (`ScreenHeader` adds the inset; Earnings

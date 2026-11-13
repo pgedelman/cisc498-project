@@ -150,6 +150,14 @@ export function pickReported(events: EarningsEvent[], n = 4): EarningsEvent[] {
     .slice(0, n);
 }
 
+/**
+ * The report date has passed but no result is stored yet: the company has
+ * reported (or was due to) and the numbers have not reached the database.
+ */
+export function awaitingResults(e: Pick<EarningsEvent, "eps_actual" | "report_date">, today: string): boolean {
+  return e.eps_actual === null && e.report_date < today;
+}
+
 export type CalendarView = "upcoming" | "reported";
 
 /** "Today", "Tomorrow", or "Thu, Nov 6". */
@@ -162,10 +170,16 @@ export function dayHeading(day: string, today: string, tomorrow: string, yesterd
   return `${weekday}, ${formatShortDay(day)}`;
 }
 
-/** Biggest companies first within each day, so the list stays useful in peak season. */
-export function prepareCalendar(events: EarningsEvent[], view: CalendarView, insidersOnly: boolean) {
+/**
+ * Biggest companies first within each day, so the list stays useful in peak season.
+ * With `today`, "Just reported" also keeps companies whose date has passed
+ * without a stored result (shown as "Results pending") and "This week" drops
+ * them, so a late sync never leaves the tab empty or shows the past as upcoming.
+ */
+export function prepareCalendar(events: EarningsEvent[], view: CalendarView, insidersOnly: boolean, today?: string) {
+  const late = (e: EarningsEvent) => today !== undefined && awaitingResults(e, today);
   const rows = events.filter((e) =>
-    (view === "upcoming" ? earningsOutcome(e) === "pending" : earningsOutcome(e) !== "pending") &&
+    (view === "upcoming" ? earningsOutcome(e) === "pending" && !late(e) : earningsOutcome(e) !== "pending" || late(e)) &&
     (!insidersOnly || e.insider_buys_30d > 0)
   );
   return groupByDay(rows, view === "reported").map((s) => ({

@@ -10,7 +10,8 @@ import { LeaderLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
-import { AmountText, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { AmountText, RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -25,6 +26,8 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const rows = board.data ?? [];
   const sparks = useSparklines(rows.map((r) => r.company_id));
   const buying = direction === "buying";
+  // The same newest filing the Live trades view reads (already cached), so both views agree on how old the data is.
+  const newestFiling = useInsiderFeed("key").items[0]?.filing_date;
   const enter = useEntrance("insiders-leaders", !board.isPending);
 
   const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => {
@@ -75,6 +78,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               onChange={setDirection}
             />
           </View>
+          <UpdatedLine latest={newestFiling} kind="insiders" style={styles.updated} />
           <Rise enter={enter} index={0}>
             <LeaderLead
               rows={rows}
@@ -111,6 +115,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
+  updated: { paddingTop: spacing.md, marginBottom: -spacing.xs },
   window: {
     flexDirection: "row",
     alignItems: "center",

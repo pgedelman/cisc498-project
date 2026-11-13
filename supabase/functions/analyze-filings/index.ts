@@ -160,7 +160,8 @@ Deno.serve(async (req) => {
         finnhub: new FinnhubClient(finnhubKey),
         repo: new SupabaseEarningsRepository(admin),
       }, {
-        daysBack: 7,
+        // The app lists the past 7 days; a few more catch results the calendar fills in late.
+        daysBack: 10,
         daysAhead: 21,
         // About 40 Finnhub calls a run, 1.5 s apart: room is left for the app's quotes.
         profileLimit: 20,

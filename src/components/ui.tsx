@@ -17,6 +17,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { STALE_AFTER, staleness } from "../lib/freshness";
 import type { Tone } from "../lib/signal";
 import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
@@ -215,6 +216,39 @@ export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone
   );
 }
 
+/**
+ * A quiet line that appears only when what is on screen is old: "INSIDER
+ * TRADES UPDATED OCT 28, 16 DAYS AGO". Nothing is drawn while the data is
+ * fresh. It states a fact in the small-caps mono face; it is not a warning.
+ */
+export function UpdatedLine({
+  latest,
+  kind,
+  what,
+  now = Date.now(),
+  style,
+}: {
+  /** Timestamp or day of the newest row on screen. */
+  latest: string | null | undefined;
+  /** Which stream this is: sets how long it may go quiet before it counts as old. */
+  kind: keyof typeof STALE_AFTER;
+  /** What was updated, when the screen shows more than one thing: "Insider trades", "Prices". */
+  what?: string;
+  now?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const stale = staleness(latest, now, STALE_AFTER[kind]);
+  if (!stale) return null;
+  const text = what ? `${what} ${stale.label.charAt(0).toLowerCase()}${stale.label.slice(1)}` : stale.label;
+  return (
+    <View style={[styles.updated, style]} testID="updated-line">
+      <AppText variant="eyebrow" numberOfLines={1} accessibilityLabel={`${text}. Newer data has not arrived yet.`}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
 /** Placeholder block shown while data loads; it breathes slowly so the screen reads as working, not broken. */
 export function Skeleton({ width, height, radius: r = 8, style }: { width: number | `${number}%`; height: number; radius?: number; style?: ViewStyle }) {
   const reduceMotion = useReducedMotion();
@@ -268,6 +302,7 @@ const styles = themed(() => StyleSheet.create({
     minHeight: 36,
   },
   action: { ...fonts.regular, fontSize: 14, color: colors.textMuted },
+  updated: { paddingHorizontal: gutter },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg },
   cardPadded: { padding: spacing.lg },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },

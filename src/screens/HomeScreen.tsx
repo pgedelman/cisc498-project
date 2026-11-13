@@ -13,7 +13,7 @@ import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
-import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar } from "../components/ui";
+import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -183,6 +183,7 @@ export function HomeScreen() {
 
       <Animated.View style={styles.hero} entering={FadeInDown.duration(motion.enter).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
+        <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" what="Insider trades" now={now} style={styles.updated} />
       </Animated.View>
 
       {notable.length ? (
@@ -323,6 +324,7 @@ const styles = themed(() => StyleSheet.create({
     borderTopColor: colors.border,
   },
   hero: { paddingTop: 22 },
+  updated: { paddingTop: spacing.lg },
   shelf: { paddingHorizontal: gutter, gap: 10 },
   tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
   tileTop: { flexDirection: "row", alignItems: "center", gap: 8 },

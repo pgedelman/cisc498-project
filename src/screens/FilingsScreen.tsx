@@ -9,9 +9,10 @@ import { ReportFeedCard } from "../components/ReportParts";
 import { Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
+import { newest } from "../lib/freshness";
 import { pickLeadReport } from "../lib/headline";
 import { type FilingsSort, sortReports } from "../lib/reports";
 import { colors, gutter, spacing, themed } from "../theme";
@@ -54,6 +55,7 @@ export function FilingsScreen() {
         <View>
           <ScreenHeader title="Filings" right={<HeaderActions />} />
           <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
+          <UpdatedLine latest={newest((feed.data ?? []).map((r) => r.filed_at))} kind="filings" style={styles.updated} />
           <Rise enter={enter} index={0}>
             <FilingLead
               row={lead}
@@ -93,6 +95,7 @@ export function FilingsScreen() {
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
+  updated: { paddingTop: spacing.md, marginBottom: -spacing.xs },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",

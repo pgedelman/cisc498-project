@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
-import { type CalendarView, type EarningsEvent, earningsOutcome, HOUR_LABEL } from "../lib/earnings";
+import { awaitingResults, type CalendarView, type EarningsEvent, earningsOutcome, HOUR_LABEL } from "../lib/earnings";
 import { formatChange } from "../lib/format";
 import { shortCompany } from "../lib/headline";
 import { colors, fonts, gutter, spacing, themed } from "../theme";
@@ -22,7 +22,7 @@ const HOURS: { key: string; icon: "sunny-outline" | "moon-outline" | "time-outli
 type Day = { day: string; data: EarningsEvent[] };
 
 /** One company on the calendar: its logo as a rounded square, the ticker under it, a dot when insiders bought first. */
-const Tile = memo(function Tile({ event, size, reported, onPress }: { event: EarningsEvent; size: number; reported: boolean; onPress: () => void }) {
+const Tile = memo(function Tile({ event, size, reported, awaiting, onPress }: { event: EarningsEvent; size: number; reported: boolean; awaiting: boolean; onPress: () => void }) {
   const [failed, setFailed] = useState(false);
   const outcome = earningsOutcome(event);
   const insiders = event.insider_buys_30d > 0;
@@ -40,6 +40,7 @@ const Tile = memo(function Tile({ event, size, reported, onPress }: { event: Ear
         `${event.ticker}, ${event.company_name}`,
         event.hour && HOUR_LABEL[event.hour] ? HOUR_LABEL[event.hour] : null,
         reported ? result : null,
+        awaiting ? "Results pending" : null,
         insiders ? `${event.insider_buys_30d} insider${event.insider_buys_30d === 1 ? "" : "s"} bought in the 30 days before` : null,
       ].filter(Boolean).join(". ")}
       testID={`earnings-tile-${event.ticker}`}
@@ -62,6 +63,8 @@ const Tile = memo(function Tile({ event, size, reported, onPress }: { event: Ear
         <AppText style={[styles.result, { color: outcome === "beat" ? colors.buy : outcome === "miss" ? colors.sell : colors.textMuted }]} numberOfLines={1}>
           {surprise !== null && Math.abs(surprise) <= 5 ? formatChange(surprise, 0) : result}
         </AppText>
+      ) : awaiting ? (
+        <AppText style={[styles.result, { color: colors.textMuted }]} numberOfLines={1}>Pending</AppText>
       ) : null}
     </Touchable>
   );
@@ -119,7 +122,7 @@ export function EarningsCalendar({
             </View>
             <View style={styles.grid}>
               {rows.map((e) => (
-                <Tile key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`} event={e} size={size} reported={reported} onPress={() => onOpen(e)} />
+                <Tile key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`} event={e} size={size} reported={reported} awaiting={reported && awaitingResults(e, today)} onPress={() => onOpen(e)} />
               ))}
               {more > 0 ? (
                 <Touchable
@@ -157,7 +160,12 @@ export function calendarSentence(days: Day[], view: CalendarView): string | null
   if (view === "reported") {
     const beat = all.filter((e) => earningsOutcome(e) === "beat").length;
     const miss = all.filter((e) => earningsOutcome(e) === "miss").length;
-    return `${count} reported in the past week. ${beat} beat expectations and ${miss} missed.`;
+    const landed = all.filter((e) => earningsOutcome(e) !== "pending").length;
+    const head = `${count} reported in the past week.`;
+    // Results arrive after the report; say how many are in, never count a missing one as a miss.
+    if (landed === 0) return `${head} Their results have not arrived yet.`;
+    if (landed < all.length) return `${head} Results are in for ${landed}: ${beat} beat expectations and ${miss} missed.`;
+    return `${head} ${beat} beat expectations and ${miss} missed.`;
   }
   const names = [...all]
     .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
