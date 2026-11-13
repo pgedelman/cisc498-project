@@ -52,6 +52,7 @@ spacing:
   row: "70px tall, 13px vertical padding"
 motion:
   fast: "180ms"
+  expand: "260ms (a row opening in place)"
   enter: "460ms fade up, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
@@ -107,7 +108,8 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 ## Layout
 
 - 24pt gutter. 34pt above a section heading. Rows are 70pt with a 42pt logo disc, separated by a
-  hairline that runs gutter to gutter.
+  hairline that runs gutter to gutter. Insider feed rows are taller (three lines) to hold their
+  chart.
 - **No cards by default.** A filled box is allowed only for a real container: a shelf tile, a
   chip, an input, a quote, a day in the earnings strip.
 - **One lead per screen.** Home: the story of the day (headline, byline, the stock's line with
@@ -133,7 +135,13 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   sales included ("A 10% owner sold $45.8 million of Talos Energy."), with the stock's three
   months and the trade marked "Sold here". Under it, small-caps day labels and rows written as
   headlines ("Caterpillar director buys") with who and their stake change, the amount and
-  "CAT · 2H" on the right. The Leaderboard leads with the company at the top ("One insider put
+  "CAT · 2H". Each row carries the stock's last three months as a small grey line under
+  the amount with the trade as a green or red dot, so a buy on a dip or a sale at a peak shows
+  at a glance; lines load as rows come into view, and a trade older than the line has no dot.
+  When two or more insiders of one company trade the same way within four days (among the
+  rows loaded), they are one row ("Three Accenture insiders buy", the total, a count on the
+  logo, every trade as a dot) that opens in place to the individual trades, each the usual
+  row (`src/lib/clusters.ts`, `ClusterRow`). The Leaderboard leads with the company at the top ("One insider put
   $1.2 billion into Republic Services."), who is next, and its line with the last trade marked.
 - **Filings.** The lead is the week's most important report as a short story: a sentence from
   the report's own counts ("Microsoft added 7 new risks while revenue grew 18.8%."), the passage
@@ -178,7 +186,8 @@ every headline, lead and watchlist note lives in `src/lib/headline.ts`, with tes
 
 ## Motion and touch
 
-One tempo, kept in `motion` in the theme: 180ms for small changes, 460ms for an entrance with
+One tempo, kept in `motion` in the theme: 180ms for small changes, 260ms for a row opening in
+place (`Collapsible`), 460ms for an entrance with
 40ms between rows, 700ms for a chart, and three springs (press and sliding indicators, the tab
 dot, sheets). None of them bounces. With Reduce Motion everything lands instantly.
 

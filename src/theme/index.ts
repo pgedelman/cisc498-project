@@ -188,6 +188,8 @@ export const avatarGap = 14;
 export const motion = {
   /** Fades and small state changes. */
   fast: 180,
+  /** A row opening in place to show what is inside it. */
+  expand: 260,
   /** A chart drawing itself in from the left. */
   chart: 700,
   /** A lead, section or row rising into place the first time a screen shows. */

@@ -1,7 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
-import { type ReactNode, useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ViewToken } from "react-native";
 import { AppText } from "../components/AppText";
+import { ClusterRow } from "../components/ClusterRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { Rise, useEntrance } from "../components/Rise";
@@ -13,7 +14,9 @@ import { TradeCard } from "../components/TradeCard";
 import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
+import { useLazySparklines } from "../hooks/usePrices";
 import type { FeedFilter, FeedItem } from "../lib/api";
+import { clusterFeed, type FeedRow } from "../lib/clusters";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { colors, gutter, spacing, themed } from "../theme";
 
@@ -59,6 +62,13 @@ function dayLabel(iso: string, now: number): string {
   return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
+type Item = FeedItem & { relatedFilers: number };
+type Row = FeedRow<Item>;
+
+/** Three months of closes behind each row's small chart. */
+const ROW_POINTS = 63;
+const VIEWABILITY = { itemVisiblePercentThreshold: 10, minimumViewTime: 120 };
+
 const liveCopy: Record<RealtimeStatus, { label: string; tone: "live" | "neutral" | "warning" }> = {
   live: { label: "Live", tone: "live" },
   connecting: { label: "Connecting", tone: "neutral" },
@@ -81,26 +91,59 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
     [navigation],
   );
 
+  // Insiders of one company trading the same way within a few days are one row that opens in place.
+  const rows = useMemo(() => clusterFeed(feed.items), [feed.items]);
+  const [openClusters, setOpenClusters] = useState<ReadonlySet<string>>(new Set());
+  const toggleCluster = useCallback((id: string) => {
+    setOpenClusters((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  // Each row's small chart loads when the row comes into view, one request per screenful.
+  const { lines, want } = useLazySparklines(ROW_POINTS);
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    want(viewableItems.map((v) => {
+      const row = v.item as Row;
+      return row.type === "cluster" ? row.items[0].company_id : row.item.company_id;
+    }));
+  }).current;
+
   const renderItem = useCallback(
-    ({ item, index }: { item: FeedItem & { relatedFilers: number }; index: number }) => {
+    ({ item: row, index }: { item: Row; index: number }) => {
       // A small-caps day label opens each day's trades: TODAY, YESTERDAY, then the date.
-      const day = dayLabel(item.filing_date, now);
-      const previous = index > 0 ? dayLabel(feed.items[index - 1].filing_date, now) : null;
+      const day = dayLabel(row.filing_date, now);
+      const previous = index > 0 ? dayLabel(rows[index - 1].filing_date, now) : null;
       return (
         <Rise enter={enter} index={index + 1}>
           {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
-          <TradeCard
-            trade={item}
-            company={item.company}
-            now={now}
-            highlighted={freshIds.has(item.id)}
-            relatedFilers={item.relatedFilers}
-            onPress={() => openCompany(item)}
-          />
+          {row.type === "cluster" ? (
+            <ClusterRow
+              cluster={row}
+              now={now}
+              open={openClusters.has(row.id)}
+              onToggle={toggleCluster}
+              onOpenTrade={openCompany}
+              chart={lines[row.items[0].company_id] ?? null}
+              freshIds={freshIds}
+            />
+          ) : (
+            <TradeCard
+              trade={row.item}
+              company={row.item.company}
+              now={now}
+              highlighted={freshIds.has(row.item.id)}
+              relatedFilers={row.item.relatedFilers}
+              chart={lines[row.item.company_id] ?? null}
+              onPress={() => openCompany(row.item)}
+            />
+          )}
         </Rise>
       );
     },
-    [now, freshIds, openCompany, feed.items, enter],
+    [now, freshIds, openCompany, rows, enter, openClusters, toggleCluster, lines],
   );
 
   const loadMore = () => {
@@ -112,8 +155,10 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   return (
     <FlatList
       style={styles.list}
-      data={feed.items}
-      keyExtractor={(item) => item.id}
+      data={rows}
+      keyExtractor={(row) => row.id}
+      onViewableItemsChanged={onViewable}
+      viewabilityConfig={VIEWABILITY}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}

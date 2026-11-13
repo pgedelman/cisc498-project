@@ -11,11 +11,13 @@ import {
   timeAgo,
 } from "../lib/format";
 import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
+import type { Sparkline as SparkData } from "../lib/prices";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { RowPressable } from "./Touchable";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
+import { RowChart } from "./RowChart";
 
 export interface TradeCardProps {
   trade: InsiderTransaction;
@@ -26,6 +28,12 @@ export interface TradeCardProps {
   /** Other group members who filed the same trade (fund, general partner, ...). */
   relatedFilers?: number;
   onPress?: () => void;
+  /**
+   * Feed rows: the stock's recent closes with this trade as a dot, under the
+   * amount. Pass `null` while the line is loading (the space is kept), leave
+   * undefined for a row without a chart.
+   */
+  chart?: SparkData | null;
 }
 
 /** "+$2.1M" for buys, "−$450K" for sales, the plain amount (or share count) for everything else. */
@@ -41,7 +49,8 @@ export function amountText(trade: InsiderTransaction, story: TradeStory): string
  * One insider trade as a list row: logo, ticker and what happened, the amount
  * in green or red on the right with the time under it.
  */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress }: TradeCardProps) {
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, chart }: TradeCardProps) {
+  const charted = chart !== undefined && !!company;
   const story = describeTrade(trade);
   const owner = prettifyName(trade.reporting_owner_name);
   const role = shortRole(trade.owner_title);
@@ -73,6 +82,38 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     ? [shortOwner(owner), stakePhrase(story.stakeNote), relatedFilers > 0 ? extras[extras.length - 1] : null].filter(Boolean).join(" · ")
     : [`${story.action} ${formatShortDay(trade.transaction_date, now)}`, shares, stakePhrase(story.stakeNote)].filter(Boolean).join(" · ");
 
+  const amount = <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />;
+
+  // Feed rows: the headline and amount share the first line; who, ticker and time sit beside the chart.
+  if (charted) {
+    return (
+      <RowPressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? "button" : "summary"}
+        accessibilityLabel={a11y}
+        style={[styles.row, highlighted && styles.highlighted]}
+      >
+        <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} />
+        <View style={styles.body}>
+          <View style={styles.top}>
+            <AppText variant="rowTitle" numberOfLines={1} color={story.routine ? colors.textSecondary : colors.text} style={styles.topTitle}>
+              {title}
+            </AppText>
+            {amount}
+          </View>
+          <View style={styles.under}>
+            <View style={styles.underText}>
+              <AppText variant="caption" numberOfLines={1}>{line}</AppText>
+              <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>{`${company.ticker} · ${brief}`}</AppText>
+            </View>
+            <RowChart line={chart} marks={story.kind === "buy" || story.kind === "sell" ? [{ day: trade.transaction_date, kind: story.kind }] : []} />
+          </View>
+        </View>
+      </RowPressable>
+    );
+  }
+
   return (
     <RowPressable
       onPress={onPress}
@@ -98,7 +139,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
         </AppText>
       </View>
       <View style={styles.right}>
-        <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />
+        {amount}
         <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>
           {company ? `${company.ticker} · ${brief}` : `filed ${brief}`}
         </AppText>
@@ -122,5 +163,9 @@ const styles = themed(() => StyleSheet.create({
   highlighted: { backgroundColor: colors.buyMuted },
   body: { flex: 1, gap: 2, minWidth: 0 },
   right: { alignItems: "flex-end", gap: 3 },
+  top: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  topTitle: { flex: 1, minWidth: 0 },
+  under: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  underText: { flex: 1, minWidth: 0, gap: 3 },
   meta: { textTransform: "uppercase" },
 }));
