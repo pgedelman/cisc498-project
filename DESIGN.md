@@ -163,7 +163,14 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   rose. Palantir moved most, up 3.05%.") and a line counting what changed. Each company is a
   panel: the usual row, its two months edge to edge in the colour of its direction with insider
   buys and sales as dots, the move over the window, and plain lines tagged INSIDER, EARNINGS and
-  FILING. Swipe or long-press removes, with undo. An empty list says what the page will do,
+  FILING. Under the sentence a mono line sums the day ("2 ROSE · 2 FELL · AVERAGE
+  +0.47%"; no dollars, the app holds no positions) beside a small reorder button. That button
+  turns the page into compact rows with a star and a handle: dragging a handle lifts the row
+  and the others step aside (gesture-handler and Reanimated, `ReorderList`), a star pins the
+  company to the top, and "Done" returns to the panels. Swiping a panel right pins or unpins
+  it too; a pinned panel carries a brass star. Order and pins are kept on the phone per
+  account (`src/store/watchOrderStore.ts`), not on the backend. Swipe left or long-press
+  removes, with undo. An empty list says what the page will do,
   offers "Add a stock", and lists three companies insiders are buying, one tap from followed.
 
 - **Earnings calendar** (the sheet behind Calendar). A wall of logos, one band per day, on a

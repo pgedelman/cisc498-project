@@ -8,11 +8,13 @@ import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { HeaderActions } from "../components/HeaderActions";
 import { LeadSkeleton, LeadText } from "../components/Lead";
+import { ReorderList } from "../components/ReorderList";
 import { Rise, useEntrance } from "../components/Rise";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
+import { Touchable } from "../components/Touchable";
 import { TickerSearchModal } from "../components/TickerSearchModal";
-import { AmountText, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { AmountText, changeLabel, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { WatchPanel, WatchPanelSkeleton } from "../components/WatchPanel";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
@@ -43,6 +45,9 @@ import {
 } from "../lib/headline";
 import { dayChange, type Sparkline, tradeMarkers } from "../lib/prices";
 import { shortRole } from "../lib/signal";
+import { applyWatchOrder, daySummary } from "../lib/watchOrder";
+import { useAuthStore } from "../store/authStore";
+import { useWatchOrderStore } from "../store/watchOrderStore";
 import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
 
 const ACTION_WIDTH = 96;
@@ -96,9 +101,13 @@ function WatchlistRow({
   extras,
   spark,
   trades,
+  pinned,
   onOpen,
   onRemove,
+  onTogglePin,
 }: {
+  pinned: boolean;
+  onTogglePin: () => void;
   item: WatchlistItem;
   extras?: WatchlistExtras;
   spark?: Sparkline;
@@ -117,6 +126,23 @@ function WatchlistRow({
       friction={2}
       rightThreshold={ACTION_WIDTH / 2}
       overshootRight={false}
+      overshootLeft={false}
+      leftThreshold={ACTION_WIDTH / 2}
+      renderLeftActions={(_progress, _translation, methods) => (
+        <Pressable
+          style={styles.pinAction}
+          onPress={() => {
+            methods.close();
+            onTogglePin();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={pinned ? `Unpin ${company?.ticker ?? "stock"}` : `Pin ${company?.ticker ?? "stock"} to the top`}
+          testID={`watchlist-pin-${company?.ticker}`}
+        >
+          <Ionicons name={pinned ? "star-outline" : "star"} size={20} color={colors.onPrimary} />
+          <AppText style={styles.deleteText}>{pinned ? "Unpin" : "Pin"}</AppText>
+        </Pressable>
+      )}
       renderRightActions={(_progress, _translation, methods) => (
         <Pressable
           style={styles.deleteAction}
@@ -143,6 +169,7 @@ function WatchlistRow({
         notes={notes}
         badges={
           <>
+            {pinned ? <Ionicons name="star" size={13} color={colors.accent} accessibilityLabel="Pinned to the top" /> : null}
             {soon ? <Ionicons name="calendar-outline" size={14} color={colors.textMuted} accessibilityLabel="Earnings this week" /> : null}
             {filing ? <Ionicons name="document-text-outline" size={14} color={colors.textMuted} accessibilityLabel="New filing" /> : null}
             {item.muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.textMuted} accessibilityLabel="Alerts muted" /> : null}
@@ -150,7 +177,7 @@ function WatchlistRow({
         }
         onPress={onOpen}
         onLongPress={() => confirmRemoval(company?.ticker ?? "this stock", onRemove)}
-        accessibilityHint="Swipe left or long-press to remove"
+        accessibilityHint="Swipe left or long-press to remove. Swipe right to pin."
         testID={`watchlist-row-${company?.ticker}`}
       />
     </ReanimatedSwipeable>
@@ -238,7 +265,21 @@ export function WatchlistScreen() {
     setUndo(null);
   }
 
-  const data = watchlist.data ?? [];
+  // The order and pins are this device's own; the backend only knows what is watched.
+  const userId = useAuthStore((st) => st.user?.id);
+  const prefs = useWatchOrderStore((st) => st.prefs);
+  const loadOrder = useWatchOrderStore((st) => st.load);
+  const setArrangement = useWatchOrderStore((st) => st.setArrangement);
+  const togglePin = useWatchOrderStore((st) => st.togglePin);
+  useEffect(() => {
+    if (userId) loadOrder(userId);
+  }, [userId, loadOrder]);
+  const [arranging, setArranging] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  const data = useMemo(() => applyWatchOrder(watchlist.data ?? [], (w) => w.company?.id, prefs), [watchlist.data, prefs]);
+  const shownIds = data.map((w) => w.company?.id).filter((id): id is string => !!id);
+  const pinnedIds = new Set(prefs.pinned);
   const ids = data.map((w) => w.company?.id).filter((id): id is string => !!id);
   const extras = useWatchlistExtras(ids);
   const sparks = useSparklines(ids, CHART_POINTS);
@@ -259,6 +300,9 @@ export function WatchlistScreen() {
       change: dayChange(sparks.data?.[w.company!.id]?.closes ?? []),
     })),
   );
+  const summary = daySummary(watched.map((w) => dayChange(sparks.data?.[w.company!.id]?.closes ?? [])));
+  const canArrange = watched.length >= 2;
+  const editing = arranging && canArrange;
   const cutoff = Date.now() - NEWS_DAYS * 86_400_000;
   const byline = watchlistByline({
     reporting: watched.filter((w) => earningsSoon(extras.data, w.company!.id, localDay(0))).length,
@@ -271,7 +315,8 @@ export function WatchlistScreen() {
     <View style={styles.flex}>
       <FlatList
         style={styles.list}
-        data={data}
+        data={editing ? [] : data}
+        scrollEnabled={!dragging}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={RowDivider}
@@ -300,6 +345,32 @@ export function WatchlistScreen() {
             />
             {waitingForConnection(watchlist) ? null : watchlist.isPending ? (
               <View style={styles.lead}><LeadSkeleton chart={false} /></View>
+            ) : editing ? (
+              <View>
+                <View style={styles.arrangeHead}>
+                  <View style={styles.flexText}>
+                    <AppText variant="eyebrow" color={colors.accent}>Arrange your list</AppText>
+                    <AppText variant="body" color={colors.textSecondary} style={styles.arrangeHint}>
+                      Drag a handle to reorder. A star keeps a company at the top. Saved on this phone.
+                    </AppText>
+                  </View>
+                  <Touchable onPress={() => setArranging(false)} haptic="tap" style={styles.done} accessibilityRole="button" accessibilityLabel="Done arranging" testID="watchlist-arrange-done">
+                    <AppText style={styles.doneText}>Done</AppText>
+                  </Touchable>
+                </View>
+                <ReorderList
+                  items={watched.map((w) => ({
+                    id: w.company!.id,
+                    ticker: w.company!.ticker,
+                    name: w.company!.company_name,
+                    logoUrl: w.company!.logo_url,
+                    pinned: pinnedIds.has(w.company!.id),
+                  }))}
+                  onArrange={setArrangement}
+                  onTogglePin={(id) => togglePin(id, shownIds)}
+                  onDragging={setDragging}
+                />
+              </View>
             ) : watched.length ? (
               <View style={styles.lead}>
                 {sparks.isPending ? (
@@ -313,6 +384,21 @@ export function WatchlistScreen() {
                   />
                   </Rise>
                 )}
+                {!sparks.isPending && canArrange ? (
+                  <View style={styles.summary}>
+                    {summary ? (
+                      <AppText variant="eyebrow" tabular style={styles.flexText} testID="watchlist-summary" accessibilityLabel={`${summary.up} rose, ${summary.down} fell${summary.flat ? `, ${summary.flat} flat` : ""}. Average move ${changeLabel(summary.average)}.`}>
+                        <AppText variant="eyebrow" tabular color={summary.up ? colors.buy : colors.textMuted}>{`${summary.up} rose`}</AppText>
+                        {" \u00b7 "}
+                        <AppText variant="eyebrow" tabular color={summary.down ? colors.sell : colors.textMuted}>{`${summary.down} fell`}</AppText>
+                        {summary.flat ? ` \u00b7 ${summary.flat} flat` : ""}
+                        {" \u00b7 Average "}
+                        <AppText variant="eyebrow" tabular color={summary.average >= 0 ? colors.buy : colors.sell}>{changeLabel(summary.average)}</AppText>
+                      </AppText>
+                    ) : <View style={styles.flexText} />}
+                    <IconButton icon="swap-vertical" size={20} color={colors.textSecondary} label="Reorder or pin your list" onPress={() => setArranging(true)} testID="watchlist-arrange" />
+                  </View>
+                ) : null}
                 <UpdatedLine
                   latest={newest(watched.map((w) => sparks.data?.[w.company!.id]?.days.slice(-1)[0]))}
                   kind="prices"
@@ -332,11 +418,13 @@ export function WatchlistScreen() {
             trades={(item.company && tradesByCompany.get(item.company.id)) || none}
             onOpen={() => item.company && openCompany(item.company.id, item.company.ticker)}
             onRemove={() => removeItem(item)}
+            pinned={!!item.company && pinnedIds.has(item.company.id)}
+            onTogglePin={() => item.company && togglePin(item.company.id, shownIds)}
           />
           </Rise>
         )}
         ListEmptyComponent={
-          waitingForConnection(watchlist) ? (
+          editing ? null : waitingForConnection(watchlist) ? (
             <ErrorState message={OFFLINE_MESSAGE} onRetry={() => watchlist.refetch()} />
           ) : watchlist.isPending ? (
             <WatchPanelSkeleton />
@@ -379,6 +467,13 @@ const styles = themed(() => StyleSheet.create({
   headerRight: { flexDirection: "row", alignItems: "center" },
   lead: { paddingTop: spacing.md, paddingBottom: spacing.md },
   updated: { paddingTop: spacing.md },
+  flexText: { flex: 1, minWidth: 0 },
+  summary: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 12, marginTop: 6, minHeight: 44 },
+  arrangeHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: spacing.lg },
+  arrangeHint: { marginTop: 8, fontSize: 15, lineHeight: 21 },
+  done: { height: 36, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  doneText: { ...fonts.semibold, fontSize: 14, color: colors.onPrimary },
+  pinAction: { width: ACTION_WIDTH, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", gap: 4 },
   emptyBody: { marginTop: 12 },
   emptyAction: { marginTop: spacing.xl },
   ideas: { paddingTop: sectionGap - spacing.md },
