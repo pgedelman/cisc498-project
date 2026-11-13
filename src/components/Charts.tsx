@@ -216,6 +216,7 @@ function WebLine({
   strokeWidth,
   dots,
   wash,
+  drawIn,
 }: {
   values: number[];
   width: number;
@@ -225,8 +226,11 @@ function WebLine({
   strokeWidth: number;
   dots: { x: number; y: number; r: number; color: string }[];
   wash: boolean;
+  drawIn: boolean;
 }) {
   const ref = useRef<unknown>(null);
+  /** The line draws itself in once, the first time it has something to draw. */
+  const drawn = useRef(!drawIn);
   const dotKey = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)},${d.color}`).join("|");
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -237,9 +241,17 @@ function WebLine({
     const ratio = Math.min(3, (globalThis as any).devicePixelRatio || 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
+    const s = scale(values, width, height, pad);
+    /** Paints the chart up to `p` of its width (1 = all of it, with the trade dots). */
+    const paint = (p: number) => {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const s = scale(values, width, height, pad);
+    ctx.save();
+    if (p < 1) {
+      ctx.beginPath();
+      ctx.rect(0, 0, width * p, height);
+      ctx.clip();
+    }
     if (wash) {
       const g = ctx.createLinearGradient(0, 0, 0, height);
       g.addColorStop(0, `${stroke}38`);
@@ -262,6 +274,8 @@ function WebLine({
     ctx.strokeStyle = stroke;
     ctx.stroke();
     ctx.shadowBlur = 0;
+    ctx.restore();
+    if (p < 1) return;
     const disc = (cx: number, cy: number, r: number, color: string) => {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -272,6 +286,24 @@ function WebLine({
       disc(d.x, d.y, d.r + 2.5, colors.background);
       disc(d.x, d.y, d.r, d.color);
     }
+    };
+    if (drawn.current) {
+      paint(1);
+      return;
+    }
+    drawn.current = true;
+    const t0 = Date.now();
+    let frame: ReturnType<typeof requestAnimationFrame>;
+    const step = () => {
+      const t = Math.min(1, (Date.now() - t0) / motion.chart);
+      paint(t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    step();
+    return () => {
+      cancelAnimationFrame(frame);
+      // Interrupted (the data changed mid-draw): the next paint is the finished chart.
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values, width, height, pad, stroke, strokeWidth, dotKey, wash]);
   return createElement("canvas", { ref, style: { width, height, display: "block", pointerEvents: "none" } });
@@ -288,11 +320,14 @@ export function Sparkline({
   captionInset = 24,
   strokeWidth,
   wash,
+  drawIn = false,
 }: {
   values: number[];
   width: number;
   height: number;
   color?: string;
+  /** The line draws itself in from the left the first time it appears (leads and panels, not list rows). */
+  drawIn?: boolean;
   /** A faint wash of the line's colour under it. On by default when the chart carries captions. */
   wash?: boolean;
   markers?: ChartMarker[];
@@ -304,6 +339,17 @@ export function Sparkline({
   const stroke = color ?? trendColor(values);
   const big = captions.length > 0;
   const washed = wash ?? big;
+  const reduceMotion = useReducedMotion();
+  const animate = drawIn && !reduceMotion;
+  // Native: the line's end runs from 0 to 1; dots and captions arrive as it finishes.
+  const progress = useSharedValue(animate ? 0 : 1);
+  const ready = values.length >= 2 && width > 0;
+  useEffect(() => {
+    if (!animate || !ready) return;
+    progress.value = withTiming(1, { duration: motion.chart, easing: Easing.out(Easing.exp) });
+  }, [animate, ready, progress]);
+  const lateOpacity = useDerivedValue(() => Math.max(0, (progress.value - 0.75) * 4));
+  const captionStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, (progress.value - 0.8) * 5) }));
   const pad = big ? 10 : 3;
   const dotR = big ? 5 : 3.5;
   const lineW = strokeWidth ?? (big ? 2 : 1.5);
@@ -325,36 +371,41 @@ export function Sparkline({
           stroke={stroke}
           strokeWidth={lineW}
           wash={washed}
+          drawIn={animate}
           dots={shown.map((m) => ({ ...point(m.index), r: dotR, color: m.kind === "buy" ? colors.buy : colors.sell }))}
         />
       ) : path ? (
         <Canvas style={{ width, height }}>
           {area ? (
             <>
-              <Path path={area}>
+              <Path path={area} opacity={progress}>
                 <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}38`, `${stroke}00`]} />
               </Path>
-              <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35}>
+              <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35} end={progress}>
                 <BlurMask blur={8} style="normal" />
               </Path>
             </>
           ) : null}
-          <Path path={path} style="stroke" strokeWidth={lineW} strokeJoin="round" strokeCap="round" color={stroke} />
-          {shown.map((m, i) => {
-            const d = point(m.index);
-            return <TradeDot key={i} cx={d.x} cy={d.y} r={dotR} kind={m.kind} />;
-          })}
+          <Path path={path} style="stroke" strokeWidth={lineW} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
+          <Group opacity={lateOpacity}>
+            {shown.map((m, i) => {
+              const d = point(m.index);
+              return <TradeDot key={i} cx={d.x} cy={d.y} r={dotR} kind={m.kind} />;
+            })}
+          </Group>
         </Canvas>
       ) : null}
       {big ? (
-        <CaptionLayer
-          captions={captions.filter((c) => c.index >= 0 && c.index < values.length)}
-          point={point}
-          width={width}
-          height={height}
-          visible
-          edge={captionInset}
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, captionStyle]} pointerEvents="none">
+          <CaptionLayer
+            captions={captions.filter((c) => c.index >= 0 && c.index < values.length)}
+            point={point}
+            width={width}
+            height={height}
+            visible
+            edge={captionInset}
+          />
+        </Animated.View>
       ) : null}
     </View>
   );

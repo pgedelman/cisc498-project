@@ -181,12 +181,31 @@ export const tabBarHeight = 56;
 export const avatarSize = 42;
 export const avatarGap = 14;
 
-/** Motion: two durations and one spring for every state change. */
+/**
+ * Motion. Every duration and spring in the app is one of these, so the whole
+ * thing moves at one tempo. With Reduce Motion everything lands instantly.
+ */
 export const motion = {
+  /** Fades and small state changes. */
   fast: 180,
+  /** A chart drawing itself in from the left. */
   chart: 700,
+  /** A lead, section or row rising into place the first time a screen shows. */
+  enter: 460,
+  /** The gap between one row's rise and the next, and how many rows take part. */
+  stagger: 40,
+  staggerMax: 9,
+  /** How far a row rises, in points. */
+  rise: 14,
   /** Press feedback and sliding indicators: quick, no bounce. */
   spring: { damping: 28, stiffness: 420, mass: 0.6 },
+  /** The tab bar's dot travelling between tabs: a touch softer, still no overshoot to speak of. */
+  dot: { damping: 24, stiffness: 300, mass: 0.7 },
+  /** A sheet opening, closing or settling back after a drag. */
+  sheet: { damping: 34, stiffness: 330, mass: 0.9 },
+  /** A sheet lets go when it is dragged this far of its height, or flicked this fast (points a second). */
+  sheetDismiss: 0.28,
+  sheetFlick: 900,
 } as const;
 
 export function navigationTheme(): Theme {

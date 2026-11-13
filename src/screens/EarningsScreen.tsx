@@ -1,13 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { Modal, Platform, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { calendarSentence, EarningsCalendar } from "../components/EarningsCalendar";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
+import { Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
+import { Sheet } from "../components/Sheet";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { Touchable } from "../components/Touchable";
 import { IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
@@ -46,6 +48,18 @@ export function EarningsScreen() {
   const reportedIds = view === "reported" ? sections.flatMap((s) => s.data.map((e) => e.company_id)).slice(0, 200) : [];
   const sparks = useSparklines(reportedIds, 15);
 
+  const enter = useEntrance("earnings", !calendar.isPending);
+  // A row's place in the whole list (sections count on), for the order rows rise in.
+  const offsets = useMemo(() => {
+    const map = new Map<string, number>();
+    let n = 0;
+    for (const s of sections) {
+      map.set(s.day, n);
+      n += s.data.length;
+    }
+    return map;
+  }, [sections]);
+
   const changeView = (v: CalendarView) => {
     setView(v);
     setDay(null);
@@ -56,12 +70,14 @@ export function EarningsScreen() {
       style={styles.list}
       sections={sections}
       keyExtractor={(e) => `${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}
-      renderItem={({ item }) => (
+      renderItem={({ item, index, section }) => (
+        <Rise enter={enter} index={(offsets.get(section.day) ?? 0) + index}>
         <EarningsRow
           event={item}
           move={view === "reported" ? earningsMove(sparks.data?.[item.company_id], item.report_date, item.hour) : undefined}
           onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         />
+        </Rise>
       )}
       renderSectionHeader={({ section }) => (
         <View style={styles.dayHeader}>
@@ -142,19 +158,20 @@ export function EarningsScreen() {
             <View style={[styles.chipDot, insidersOnly && styles.chipDotOn]} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
           </Touchable>
-          <Modal
+          <Sheet
             visible={calendarOpen}
-            animationType="slide"
-            presentationStyle="pageSheet"
-            onRequestClose={() => setCalendarOpen(false)}
-          >
-            <ScrollView style={styles.list} contentContainerStyle={[styles.sheet, { paddingTop: Platform.OS === "ios" ? spacing.lg : insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xxl }]}>
-              <View style={styles.sheetHead}>
+            onClose={() => setCalendarOpen(false)}
+            testID="earnings-calendar-sheet"
+            header={
+              <View style={[styles.sheetHead, Platform.OS === "ios" && styles.sheetHeadNative]}>
                 <AppText variant="title" accessibilityRole="header" style={styles.flex}>
                   {view === "upcoming" ? "This week" : "Just reported"}
                 </AppText>
                 <IconButton icon="close" label="Close the calendar" onPress={() => setCalendarOpen(false)} testID="earnings-close-calendar" />
               </View>
+            }
+          >
+            <ScrollView style={styles.list} contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + spacing.xxl }]}>
               {sentence ? <AppText variant="story" style={styles.sentence}>{sentence}</AppText> : null}
               {all.length ? (
                 <EarningsCalendar
@@ -175,7 +192,7 @@ export function EarningsScreen() {
                 />
               )}
             </ScrollView>
-          </Modal>
+          </Sheet>
         </View>
       }
       ListEmptyComponent={
@@ -204,6 +221,7 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   sheet: { flexGrow: 1 },
   sheetHead: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10 },
+  sheetHeadNative: { paddingTop: spacing.lg },
   sentence: { paddingHorizontal: gutter, marginTop: spacing.sm },
   strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg },
   dayCard: {

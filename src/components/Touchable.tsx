@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+import { Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { tap, tick } from "../lib/haptics";
-import { motion } from "../theme";
+import { colors, motion, themed } from "../theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -53,3 +53,48 @@ export function Touchable({ children, style, scale = 0.97, haptic, onPressIn, on
     </AnimatedPressable>
   );
 }
+
+/**
+ * The app's press feedback for a full-width list row: the row lights up the
+ * moment it is touched and the light fades away on release, instead of
+ * snapping off. Every row (trades, stocks, reports, earnings, watched
+ * companies, search results, settings) uses this, so they all answer a finger
+ * the same way.
+ */
+export function RowPressable({
+  children,
+  style,
+  bleed = 0,
+  onPressIn,
+  onPressOut,
+  ...rest
+}: Omit<PressableProps, "style" | "children"> & {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** How far the light runs past the row on each side, for rows that sit inside the page gutter. */
+  bleed?: number;
+}) {
+  const lit = useSharedValue(0);
+  const light = useAnimatedStyle(() => ({ opacity: lit.value }));
+  return (
+    <Pressable
+      {...rest}
+      onPressIn={(e) => {
+        lit.value = 1;
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        lit.value = withTiming(0, { duration: motion.fast });
+        onPressOut?.(e);
+      }}
+      style={style}
+    >
+      <Animated.View style={[rowStyles.light, bleed ? { left: -bleed, right: -bleed } : null, light]} pointerEvents="none" />
+      {children}
+    </Pressable>
+  );
+}
+
+const rowStyles = themed(() => StyleSheet.create({
+  light: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.surface },
+}));

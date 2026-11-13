@@ -1,8 +1,9 @@
 import { memo, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { avatarGap, avatarSize, colors, fonts, gutter, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Sparkline } from "./Charts";
+import { RowPressable } from "./Touchable";
 import { TickerAvatar } from "./ui";
 
 export interface StockRowProps {
@@ -57,12 +58,12 @@ export const StockRow = memo(function StockRow({
 }: StockRowProps) {
   const second = subtitle ?? name;
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={450}
       disabled={!onPress && !onLongPress}
-      style={({ pressed }) => [styles.row, highlighted && styles.highlighted, pressed && styles.pressed]}
+      style={[styles.row, highlighted && styles.highlighted]}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel ?? [ticker, name, subtitle].filter(Boolean).join(", ")}
       accessibilityHint={accessibilityHint}
@@ -94,7 +95,7 @@ export const StockRow = memo(function StockRow({
       </View>
       {spark && spark.length >= 2 ? <Sparkline values={spark} width={sparkWidth} height={28} color={colors.textFaint} /> : null}
       {right ? <View style={styles.right}>{right}</View> : null}
-    </Pressable>
+    </RowPressable>
   );
 });
 
@@ -109,7 +110,6 @@ const styles = themed(() => StyleSheet.create({
   },
   rank: { ...fonts.medium, width: 18, fontSize: 15, color: colors.textMuted, textAlign: "left", marginRight: -4 },
   highlighted: { backgroundColor: colors.primaryMuted },
-  pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   ticker: { flexShrink: 1 },

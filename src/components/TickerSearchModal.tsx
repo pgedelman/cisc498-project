@@ -6,7 +6,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
@@ -14,6 +14,8 @@ import { errorMessage } from "../lib/errors";
 import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { Sheet } from "./Sheet";
+import { RowPressable } from "./Touchable";
 import { Divider, IconButton, TickerAvatar } from "./ui";
 
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
@@ -104,12 +106,17 @@ export function TickerSearchModal({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.container, { paddingTop: spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
-        <View style={styles.header}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      header={
+        <View style={[styles.header, Platform.OS === "ios" && styles.headerNative]}>
           <AppText variant="title">{onOpen ? "Search" : "Add a stock"}</AppText>
           <IconButton icon="close" label="Close" onPress={onClose} size={26} />
         </View>
+      }
+    >
+      <View style={[styles.container, { paddingBottom: insets.bottom + spacing.lg }]}>
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -143,8 +150,9 @@ export function TickerSearchModal({
           renderItem={({ item }) => {
             const watched = watchedIds.has(item.id);
             return (
-              <Pressable
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+              <RowPressable
+                bleed={gutter}
+                style={styles.row}
                 disabled={onOpen ? false : watched || add.isPending}
                 onPress={() => (onOpen ? onOpen(item) : addCompany(item))}
                 accessibilityRole="button"
@@ -164,7 +172,7 @@ export function TickerSearchModal({
                     color={watched ? colors.textMuted : colors.primary}
                   />
                 )}
-              </Pressable>
+              </RowPressable>
             );
           }}
           ListEmptyComponent={
@@ -195,7 +203,7 @@ export function TickerSearchModal({
           }
         />
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -206,7 +214,16 @@ function Separator() {
 
 const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: gutter, gap: spacing.md },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingLeft: gutter,
+    paddingRight: gutter - 10,
+    paddingBottom: spacing.md + spacing.xs,
+  },
+  // The system sheet has no handle strip above the title.
+  headerNative: { paddingTop: spacing.lg },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -225,7 +242,6 @@ const styles = themed(() => StyleSheet.create({
     minHeight: 72,
     gap: avatarGap,
   },
-  rowPressed: { opacity: 0.6 },
   rowText: { flex: 1, gap: 2 },
   hint: { textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.lg, lineHeight: 19 },
   importBox: {

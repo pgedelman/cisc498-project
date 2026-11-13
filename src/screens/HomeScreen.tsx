@@ -27,7 +27,7 @@ import { formatPrice, prettifyName } from "../lib/format";
 import { shortOwner } from "../lib/headline";
 import { describeTrade, shortRole } from "../lib/signal";
 import { dayChange, type Sparkline as SparkData } from "../lib/prices";
-import { avatarGap, avatarSize, colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, motion, sectionGap, spacing, themed } from "../theme";
 
 const ROWS = 3;
 /** Watched companies and upcoming reports shown on Home; the rest are one tap away. */
@@ -181,12 +181,12 @@ export function HomeScreen() {
         <HeaderActions />
       </View>
 
-      <Animated.View style={styles.hero} entering={FadeInDown.duration(480).delay(0)}>
+      <Animated.View style={styles.hero} entering={FadeInDown.duration(motion.enter).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
       </Animated.View>
 
       {notable.length ? (
-        <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(50)}>
+        <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(50)}>
           <SectionHeader title="Notable trades" actionLabel="See all" onAction={() => navigation.navigate("MainTabs", { screen: "Insiders" })} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
             {notable.map((item) => (
@@ -196,7 +196,7 @@ export function HomeScreen() {
         </Animated.View>
       ) : null}
 
-      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(70)}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(70)}>
         <SectionHeader
           title="Watchlist"
           actionLabel={watched.length ? "See all" : undefined}
@@ -236,7 +236,7 @@ export function HomeScreen() {
         )}
       </Animated.View>
 
-      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(140)}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(140)}>
         <SectionHeader
           title="Reporting this week"
           actionLabel="Calendar"
@@ -256,7 +256,7 @@ export function HomeScreen() {
         )}
       </Animated.View>
 
-      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(210)}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(210)}>
         <SectionHeader
           title="New filings"
           actionLabel="See all"
@@ -280,7 +280,7 @@ export function HomeScreen() {
       </Animated.View>
 
       {results.length ? (
-        <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(280)}>
+        <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(280)}>
           <SectionHeader title="Just reported" />
           {results.map((e, i) => (
             <View key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}>

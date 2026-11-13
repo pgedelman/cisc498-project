@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo, type ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { WatchNote } from "../lib/headline";
 import { formatPrice } from "../lib/format";
 import { dayChange, rangeChange } from "../lib/prices";
 import { avatarGap, avatarSize, colors, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { type ChartMarker, Sparkline, trendColor } from "./Charts";
+import { RowPressable } from "./Touchable";
 import { ChangeText, changeLabel, Skeleton, TickerAvatar } from "./ui";
 
 const CHART_H = 76;
@@ -64,11 +65,11 @@ export const WatchPanel = memo(function WatchPanel({
     ...notes.map((n) => n.text),
   ].filter(Boolean).join(", ");
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={450}
-      style={({ pressed }) => [styles.panel, pressed && styles.pressed]}
+      style={styles.panel}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
@@ -96,7 +97,7 @@ export const WatchPanel = memo(function WatchPanel({
       {hasChart ? (
         <>
           <View style={styles.chart}>
-            <Sparkline values={closes} width={width} height={CHART_H} color={trendColor(closes)} markers={markers} strokeWidth={1.75} wash />
+            <Sparkline values={closes} width={width} height={CHART_H} color={trendColor(closes)} markers={markers} strokeWidth={1.75} wash drawIn />
           </View>
           <View style={styles.footer}>
             <AppText variant="eyebrow" tabular numberOfLines={1}>
@@ -125,7 +126,7 @@ export const WatchPanel = memo(function WatchPanel({
           ))}
         </View>
       ) : null}
-    </Pressable>
+    </RowPressable>
   );
 });
 
@@ -168,7 +169,6 @@ export function WatchPanelSkeleton({ rows = 3 }: { rows?: number }) {
 
 const styles = themed(() => StyleSheet.create({
   panel: { paddingTop: 18, paddingBottom: 18, backgroundColor: colors.background },
-  pressed: { backgroundColor: colors.surface },
   top: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter },
   body: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },

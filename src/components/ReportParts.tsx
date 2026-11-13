@@ -10,6 +10,7 @@ import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/form
 import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
 import { avatarGap, avatarSize, colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
+import { RowPressable } from "./Touchable";
 import { TickerAvatar } from "./ui";
 
 /** A short fact in its own colour ("2 new risks", "Revenue +25%"): text only, no box, no icon. */
@@ -48,9 +49,9 @@ export function reportChips(row: Pick<ReportFeedRow, "new_risks" | "removed_risk
 export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { row: ReportFeedRow; onPress: () => void }) {
   const chips = reportChips(row);
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
-      style={({ pressed }) => [styles.feedRow, pressed && styles.pressed]}
+      style={styles.feedRow}
       accessibilityRole="button"
       accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
       testID={`report-row-${row.ticker}`}
@@ -76,7 +77,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
           </View>
         ) : null}
       </View>
-    </Pressable>
+    </RowPressable>
   );
 });
 
@@ -196,7 +197,6 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
 
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { backgroundColor: colors.surface },
   chipText: { ...fonts.medium },
   formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   formText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textSecondary },

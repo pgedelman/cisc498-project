@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "r
 import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { Rise, useEntrance } from "../components/Rise";
 import { TradeLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
@@ -63,6 +64,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const feed = useInsiderFeed(filter);
   const { status, freshIds } = useRealtimeFeed();
   const now = useNow();
+  const enter = useEntrance("insiders-feed", !feed.isPending);
 
   const openCompany = useCallback(
     (item: FeedItem) => {
@@ -77,7 +79,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       const day = dayLabel(item.filing_date, now);
       const previous = index > 0 ? dayLabel(feed.items[index - 1].filing_date, now) : null;
       return (
-        <View>
+        <Rise enter={enter} index={index + 1}>
           {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
           <TradeCard
             trade={item}
@@ -87,10 +89,10 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             relatedFilers={item.relatedFilers}
             onPress={() => openCompany(item)}
           />
-        </View>
+        </Rise>
       );
     },
-    [now, freshIds, openCompany, feed.items],
+    [now, freshIds, openCompany, feed.items, enter],
   );
 
   const loadMore = () => {
@@ -118,7 +120,9 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
             </View>
           </View>
           <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
-          <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending} now={now} onOpen={openCompany} />
+          <Rise enter={enter} index={0}>
+            <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending} now={now} onOpen={openCompany} />
+          </Rise>
         </View>
       }
       onEndReached={loadMore}

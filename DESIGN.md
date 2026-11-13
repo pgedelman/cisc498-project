@@ -52,8 +52,11 @@ spacing:
   row: "70px tall, 13px vertical padding"
 motion:
   fast: "180ms"
+  enter: "460ms rise of 14pt, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
-  spring: "damping 28, stiffness 420, mass 0.6 (no bounce)"
+  spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
+  dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
+  sheet: "damping 34, stiffness 330, mass 0.9; lets go at 28% of its height or 900pt/s"
 ---
 
 ## Overview
@@ -150,7 +153,8 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 2. **Chips** filter the list under them. The selected chip is ink.
 3. **Range pills** on the chart: mono labels, one ink pill that slides.
 4. A compact **segmented toggle** sits beside a section heading for a two-way switch.
-5. The **tab bar** is five words; the current one is ink with a brass dot above it.
+5. The **tab bar** is five words; the current one is ink with a brass dot above it. The dot
+   slides between tabs.
 
 ## Charts
 
@@ -174,11 +178,32 @@ every headline, lead and watchlist note lives in `src/lib/headline.ts`, with tes
 
 ## Motion and touch
 
-Numbers roll to their value when they load or change. Home's sections rise in one after another.
-Tiles, chips and buttons sink slightly under the finger; tab rules and the range pill slide; the
-company chart draws in from the left. A selection tick for tabs, chips and chart scrub; a soft tap
-for buttons; a success tap when a company is added to the watchlist. With Reduce Motion everything
-lands instantly.
+One tempo, kept in `motion` in the theme: 180ms for small changes, 460ms for an entrance with
+40ms between rows, 700ms for a chart, and three springs (press and sliding indicators, the tab
+dot, sheets). None of them bounces. With Reduce Motion everything lands instantly.
+
+- **Entrance.** The first time a screen is shown, its lead and first rows rise 14pt into place
+  one after another (`useEntrance` and `Rise` in `src/components/Rise.tsx`). It happens once per
+  screen per run: rows that mount later while scrolling, paging, filtering or refreshing simply
+  appear. Company and report pages do the same with their header. There is no shared-element
+  move from a row to the company page: it is not dependable on the native stack with the
+  installed libraries, so the header rises in instead.
+- **Tab bar.** There is one brass dot and it travels: changing tab springs it to the new word.
+  Text tabs' rule, chips and the range pill slide the same way.
+- **Sheets** (`src/components/Sheet.tsx`). On an iPhone a tall sheet is the system page sheet,
+  which follows the finger and flicks away on its own. On Android and the web, and for short
+  sheets everywhere (the explanations behind an info button), the sheet is drawn by the app: it
+  springs up over a dimmed page, follows a drag on its handle and title, springs back if let go
+  early, and leaves when dragged past 28% of its height or flicked. Tapping outside, the
+  Android back button and Escape close it.
+- **Charts** draw in from the left: the company chart whenever its range changes, and the
+  charts in leads and watchlist panels once, with trade dots and captions arriving as the line
+  finishes. Small sparklines in rows do not animate.
+- **Numbers** roll to their value when they load or change (the price, the amount in a buy story).
+- **Press.** Rows light up at once under the finger and the light fades on release
+  (`RowPressable`); tiles, chips, buttons and leads sink slightly (`Touchable`).
+- **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons; a
+  success tap when a company is added to the watchlist. Silent on the web.
 
 ## Do's and Don'ts
 

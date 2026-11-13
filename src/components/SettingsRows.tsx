@@ -6,6 +6,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from
 import { colors, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Divider } from "./ui";
+import { RowPressable } from "./Touchable";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -70,10 +71,11 @@ export function SettingsRow({
 }) {
   const color = tone === "danger" ? colors.sell : colors.text;
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
       disabled={!onPress || loading}
-      style={({ pressed }) => [styles.row, pressed && onPress ? styles.rowPressed : null]}
+      bleed={gutter}
+      style={styles.row}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={onPress ? title : undefined}
       testID={testID}
@@ -86,7 +88,7 @@ export function SettingsRow({
         {subtitle ? <AppText variant="caption" style={styles.subtitle}>{subtitle}</AppText> : null}
       </View>
       {loading ? <ActivityIndicator color={colors.textMuted} /> : right}
-    </Pressable>
+    </RowPressable>
   );
 }
 
@@ -176,7 +178,6 @@ const styles = themed(() => StyleSheet.create({
   rule: { marginLeft: 0 },
   footer: { marginTop: spacing.sm, lineHeight: 18 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingVertical: 16, minHeight: 56 },
-  rowPressed: { opacity: 0.6 },
   icon: { alignSelf: "flex-start", marginTop: 1 },
   rowText: { flex: 1, gap: 3 },
   title: { fontSize: 17 },

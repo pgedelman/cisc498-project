@@ -1,3 +1,4 @@
+import { Rise, useEntrance } from "../components/Rise";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ function formatMetric(m: Pick<ReportMetric, "unit">, v: number | null): string {
 export function FilingReportScreen({ route, navigation }: Props) {
   const { reportId, ticker } = route.params;
   const report = useFilingReport(reportId);
+  const enter = useEntrance(`report-${reportId}`, !report.isPending);
   const companyId = report.data?.company_id ?? "";
   const company = useCompany(companyId);
   const financials = useQuery({
@@ -79,7 +81,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
         <RefreshControl refreshing={report.isRefetching} onRefresh={() => report.refetch()} tintColor={colors.textMuted} />
       }
     >
-      <View style={styles.hero}>
+      <Rise enter={enter} index={0} style={styles.hero}>
         <TickerAvatar ticker={company.data?.ticker ?? ticker} logoUrl={company.data?.logo_url} size={36} />
         <View style={styles.flex}>
           <AppText variant="subheading" numberOfLines={1}>{company.data?.company_name ?? ticker}</AppText>
@@ -91,9 +93,9 @@ export function FilingReportScreen({ route, navigation }: Props) {
             </AppText>
           </View>
         </View>
-      </View>
+      </Rise>
 
-      <View style={styles.chips}>
+      <Rise enter={enter} index={1} style={styles.chips}>
         {revenueChange !== null ? (
           <Chip text={`Revenue ${formatChange(revenueChange)}`} color={revenueChange >= 0 ? colors.buy : colors.sell} />
         ) : null}
@@ -106,13 +108,13 @@ export function FilingReportScreen({ route, navigation }: Props) {
           </>
         )}
         {outlook ? <Chip text={outlook.text} color={outlook.color} /> : null}
-      </View>
+      </Rise>
 
       {r.summary ? (
-        <View style={styles.summary}>
+        <Rise enter={enter} index={2} style={styles.summary}>
           <AppText variant="body" style={styles.summaryText}>{r.summary}</AppText>
           <AppText variant="micro">AI summary</AppText>
-        </View>
+        </Rise>
       ) : null}
 
       {bars.length >= 2 ? (

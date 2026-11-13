@@ -97,6 +97,7 @@ export function LeadChart({
           captions={at >= 0 && markLabel ? [{ index: at, kind, label: markLabel }] : []}
           strokeWidth={2}
           wash
+          drawIn
         />
       </View>
       <View style={styles.footer}>

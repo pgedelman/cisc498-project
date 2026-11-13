@@ -130,6 +130,7 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                             captionInset={gutter}
                             markers={markerAt >= 0 ? [{ index: markerAt, kind: "buy" }] : []}
                             captions={markerAt >= 0 ? [{ index: markerAt, kind: "buy", label: "Bought here" }] : []}
+                            drawIn
                           />
                         ) : null}
                       </View>

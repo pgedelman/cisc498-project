@@ -6,6 +6,7 @@ import { FilingLead } from "../components/FilingLead";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
+import { Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
@@ -28,6 +29,7 @@ export function FilingsScreen() {
   const feed = useReportFeed();
   const [sort, setSort] = useState<FilingsSort>("newest");
   const rows = useMemo(() => sortReports(feed.data ?? [], sort), [feed.data, sort]);
+  const enter = useEntrance("filings", !feed.isPending);
   const lead = useMemo(() => pickLeadReport(rows, sort !== "newest"), [rows, sort]);
 
   return (
@@ -35,11 +37,13 @@ export function FilingsScreen() {
       style={styles.list}
       data={rows}
       keyExtractor={(r) => r.report_id}
-      renderItem={({ item }) => (
-        <ReportFeedCard
-          row={item}
-          onPress={() => navigation.navigate("FilingReport", { reportId: item.report_id, ticker: item.ticker })}
-        />
+      renderItem={({ item, index }) => (
+        <Rise enter={enter} index={index + 1}>
+          <ReportFeedCard
+            row={item}
+            onPress={() => navigation.navigate("FilingReport", { reportId: item.report_id, ticker: item.ticker })}
+          />
+        </Rise>
       )}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
@@ -50,11 +54,13 @@ export function FilingsScreen() {
         <View>
           <ScreenHeader title="Filings" right={<HeaderActions />} />
           <SegmentedControl variant="chips" inset={gutter} options={SORTS} value={sort} onChange={setSort} />
-          <FilingLead
-            row={lead}
-            loading={feed.isPending}
-            onOpen={(row) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker })}
-          />
+          <Rise enter={enter} index={0}>
+            <FilingLead
+              row={lead}
+              loading={feed.isPending}
+              onOpen={(row) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker })}
+            />
+          </Rise>
           <View style={styles.statusRow}>
             <AppText variant="micro">10-K and 10-Q reports, compared with the last one</AppText>
             <InfoButton

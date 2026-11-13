@@ -1,3 +1,4 @@
+import { Rise, useEntrance } from "../components/Rise";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -73,6 +74,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const [compact, setCompact] = useState(false);
 
   const company = useCompany(companyId);
+  // No shared-element transition from the row (not dependable on the native stack): the header rises in instead.
+  const enter = useEntrance(`company-${companyId}`, !company.isPending);
   const history = usePriceHistory(companyId, RANGE_DAYS[range]);
   const year = usePriceHistory(companyId, RANGE_DAYS["1Y"]);
   const keyTrades = useCompanyTransactions(companyId, "key", 200);
@@ -230,7 +233,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         />
       }
     >
-      <View style={styles.hero}>
+      <Rise enter={enter} index={0} style={styles.hero}>
         <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.identity}>
           {detail.company_name}{detail.industry ? ` · ${detail.industry}` : ""}
         </AppText>
@@ -302,7 +305,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             ) : null}
           </View>
         ) : null}
-      </View>
+      </Rise>
 
       {closes.length >= 2 ? (
         <>
@@ -333,7 +336,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <View style={styles.chartPlaceholder}><Skeleton width="100%" height={200} radius={0} /></View>
       ) : null}
 
-      <View style={styles.stats}>
+      <Rise enter={enter} index={3} style={styles.stats}>
         {next ? (
           <Stat
             label="Next earnings"
@@ -345,7 +348,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         {detail.market_cap ? <Stat label="Market cap" value={formatCompactCurrency(detail.market_cap)} /> : null}
         {yearCloses.length >= 2 ? <Stat label="52-week high" value={formatPrice(Math.max(...yearCloses))} /> : null}
         {yearCloses.length >= 2 ? <Stat label="52-week low" value={formatPrice(Math.min(...yearCloses))} /> : null}
-      </View>
+      </Rise>
 
       <View style={styles.section} onLayout={(e) => { sectionY.current.trades = e.nativeEvent.layout.y; }}>
         <SectionHeader

@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { CompanySummary, InsiderTransaction } from "../lib/api";
 import {
   formatCompactCurrency,
@@ -13,6 +13,7 @@ import {
 import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
+import { RowPressable } from "./Touchable";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
 
@@ -73,12 +74,12 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     : [`${story.action} ${formatShortDay(trade.transaction_date, now)}`, shares, stakePhrase(story.stakeNote)].filter(Boolean).join(" · ");
 
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : "summary"}
       accessibilityLabel={a11y}
-      style={({ pressed }) => [styles.row, highlighted && styles.highlighted, pressed && styles.pressed]}
+      style={[styles.row, highlighted && styles.highlighted]}
     >
       {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} /> : null}
       <View style={styles.body}>
@@ -102,7 +103,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           {company ? `${company.ticker} · ${brief}` : `filed ${brief}`}
         </AppText>
       </View>
-    </Pressable>
+    </RowPressable>
   );
 }
 
@@ -119,7 +120,6 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
-  pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
   right: { alignItems: "flex-end", gap: 3 },
   meta: { textTransform: "uppercase" },

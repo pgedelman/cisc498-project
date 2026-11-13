@@ -8,6 +8,7 @@ import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { HeaderActions } from "../components/HeaderActions";
 import { LeadSkeleton, LeadText } from "../components/Lead";
+import { Rise, useEntrance } from "../components/Rise";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
@@ -241,6 +242,7 @@ export function WatchlistScreen() {
   const extras = useWatchlistExtras(ids);
   const sparks = useSparklines(ids, CHART_POINTS);
   const trades = useWatchlistTrades(ids);
+  const enter = useEntrance("watchlist", !watchlist.isPending && !(ids.length > 0 && sparks.isPending));
   const tradesByCompany = useMemo(() => {
     const map = new Map<string, InsiderTransaction[]>();
     for (const t of trades.data ?? []) map.set(t.company_id, [...(map.get(t.company_id) ?? []), t]);
@@ -302,17 +304,20 @@ export function WatchlistScreen() {
                 {sparks.isPending ? (
                   <LeadSkeleton chart={false} />
                 ) : (
+                  <Rise enter={enter} index={0}>
                   <LeadText
                     label={`Your list \u00b7 ${watched.length} stock${watched.length === 1 ? "" : "s"} \u00b7 last close`}
                     phrase={phrase}
                     byline={watched.length < 2 || extras.isPending || trades.isPending ? null : byline}
                   />
+                  </Rise>
                 )}
               </View>
             ) : null}
           </View>
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <Rise enter={enter} index={index + 1}>
           <WatchlistRow
             item={item}
             extras={extras.data}
@@ -321,6 +326,7 @@ export function WatchlistScreen() {
             onOpen={() => item.company && openCompany(item.company.id, item.company.ticker)}
             onRemove={() => removeItem(item)}
           />
+          </Rise>
         )}
         ListEmptyComponent={
           watchlist.isPending ? (

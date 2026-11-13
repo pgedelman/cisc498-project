@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { Rise, useEntrance } from "../components/Rise";
 import { LeaderLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
@@ -24,11 +25,13 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const rows = board.data ?? [];
   const sparks = useSparklines(rows.map((r) => r.company_id));
   const buying = direction === "buying";
+  const enter = useEntrance("insiders-leaders", !board.isPending);
 
   const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => {
     const value = buying ? item.buy_value : item.sell_value;
     const people = buying ? item.buyers : item.sellers;
     return (
+      <Rise enter={enter} index={index + 1}>
       <StockRow
         ticker={item.ticker}
         name={item.company_name}
@@ -41,6 +44,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
         testID={`leader-row-${item.ticker}`}
       />
+      </Rise>
     );
   };
 
@@ -71,12 +75,14 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               onChange={setDirection}
             />
           </View>
-          <LeaderLead
-            rows={rows}
-            direction={direction}
-            loading={board.isPending}
-            onOpen={(row) => navigation.navigate("CompanyDetail", { companyId: row.company_id, ticker: row.ticker })}
-          />
+          <Rise enter={enter} index={0}>
+            <LeaderLead
+              rows={rows}
+              direction={direction}
+              loading={board.isPending}
+              onOpen={(row) => navigation.navigate("CompanyDetail", { companyId: row.company_id, ticker: row.ticker })}
+            />
+          </Rise>
           <View style={styles.window}>
             <AppText variant="micro">Open-market trades, last 90 days</AppText>
             <InfoButton
