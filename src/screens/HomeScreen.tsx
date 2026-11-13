@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
 import { EarningsRow } from "../components/EarningsRow";
+import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SinceStrip } from "../components/SinceStrip";
@@ -18,6 +19,7 @@ import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
 import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
 import { useEarningsCalendar, useWatchlistExtras } from "../hooks/useEarnings";
+import { useFirstRunOffered } from "../hooks/useDiscover";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useLastVisit } from "../hooks/useLastVisit";
 import { useLivePrice } from "../hooks/useLivePrice";
@@ -26,6 +28,7 @@ import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
 import { useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
+import { shouldOfferFirstRun } from "../lib/discover";
 import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
 import { applyWatchOrder } from "../lib/watchOrder";
@@ -154,6 +157,15 @@ export function HomeScreen() {
     [watchlist.data, order],
   );
   const watched = allWatched.slice(0, WATCHED);
+
+  // First run with nothing followed: offer three companies, once. Never shown to someone who already follows any.
+  const { offered, markOffered } = useFirstRunOffered();
+  const watchingCount = watchlist.data?.length ?? 0;
+  const [firstRunOpen, setFirstRunOpen] = useState(false);
+  useEffect(() => {
+    if (shouldOfferFirstRun({ watchlistLoaded: watchlist.isSuccess, watching: watchingCount, offered })) setFirstRunOpen(true);
+    else if (watchlist.isSuccess && watchingCount > 0 && offered === false && !firstRunOpen) markOffered();
+  }, [watchlist.isSuccess, watchingCount, offered, markOffered, firstRunOpen]);
 
   // What is new at the watched companies since the last visit (the same reads the Watchlist tab makes).
   const since = useLastVisit();
@@ -365,6 +377,13 @@ export function HomeScreen() {
       )}
 
       <TickerSearchModal visible={addOpen} onClose={() => setAddOpen(false)} />
+      <FirstRunSheet
+        visible={firstRunOpen}
+        onDone={() => {
+          setFirstRunOpen(false);
+          markOffered();
+        }}
+      />
     </ScrollView>
   );
 }

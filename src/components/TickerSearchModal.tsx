@@ -8,16 +8,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRecentSearches } from "../hooks/useDiscover";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
-import { type CompanySummary, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
+import { type CompanySummary, fetchLeaderboard, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
+import { pickSuggestions } from "../lib/discover";
+import { formatCompactCurrency } from "../lib/format";
 import { errorMessage } from "../lib/errors";
 import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
 import { EmptyState } from "./StateViews";
-import { RowPressable } from "./Touchable";
-import { Divider, IconButton, TickerAvatar } from "./ui";
+import { RowPressable, RowPressable as Row, Touchable } from "./Touchable";
+import { Divider, IconButton, SkeletonRows, TickerAvatar } from "./ui";
 
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
@@ -60,6 +63,15 @@ export function TickerSearchModal({
     staleTime: 30_000,
   });
 
+  // Before anything is typed: what was looked up lately, and the companies insiders are buying.
+  const { recents, remember, clear } = useRecentSearches(visible);
+  const leaders = useQuery({
+    queryKey: queryKeys.leaderboard("buying"),
+    queryFn: () => fetchLeaderboard("buying"),
+    enabled: visible && term.length === 0,
+  });
+  const suggestions = pickSuggestions(leaders.data ?? [], recents.map((r) => r.id), 4);
+
   useEffect(() => {
     if (!visible) {
       setText("");
@@ -71,6 +83,13 @@ export function TickerSearchModal({
   const candidate = term.toUpperCase();
   const exactMatch = results.data?.some((c) => c.ticker === candidate.replace(/\./g, "-"));
   const canImport = TICKER_PATTERN.test(candidate) && !results.isFetching && !exactMatch && term.length > 0;
+
+  /** A result, a recent search or a suggestion was chosen: open it or add it, and remember it. */
+  function choose(company: CompanySummary) {
+    remember(company);
+    if (onOpen) onOpen(company);
+    else if (!watchedIds.has(company.id)) addCompany(company);
+  }
 
   async function addCompany(company: CompanySummary) {
     setMessage(null);
@@ -89,6 +108,7 @@ export function TickerSearchModal({
       const result = await trackTicker(candidate);
       if (onOpen) {
         queryClient.invalidateQueries({ queryKey: ["search"] });
+        remember({ id: result.companyId, ticker: result.ticker, company_name: result.ticker });
         onOpen({ id: result.companyId, ticker: result.ticker, company_name: result.ticker, cik: "" });
         return;
       }
@@ -158,11 +178,11 @@ export function TickerSearchModal({
                 bleed={gutter}
                 style={styles.row}
                 disabled={onOpen ? false : watched || add.isPending}
-                onPress={() => (onOpen ? onOpen(item) : addCompany(item))}
+                onPress={() => choose(item)}
                 accessibilityRole="button"
                 accessibilityLabel={`${onOpen ? "Open" : watched ? "Already watching" : "Add"} ${item.ticker}, ${item.company_name}`}
               >
-                <TickerAvatar ticker={item.ticker} />
+                <TickerAvatar ticker={item.ticker} logoUrl={item.logo_url} />
                 <View style={styles.rowText}>
                   <AppText variant="bodyStrong">{item.ticker}</AppText>
                   <AppText variant="caption" numberOfLines={1}>
@@ -181,6 +201,80 @@ export function TickerSearchModal({
           }}
           ListEmptyComponent={
             term.length === 0 ? (
+              recents.length || suggestions.length || leaders.isPending ? (
+                <View testID="search-discover">
+                  {recents.length ? (
+                    <View>
+                      <View style={styles.sectionHead}>
+                        <AppText variant="eyebrow" color={colors.accent} accessibilityRole="header">Recent</AppText>
+                        <Touchable onPress={clear} hitSlop={14} haptic="tick" accessibilityRole="button" accessibilityLabel="Clear recent searches" testID="search-clear-recent">
+                          <AppText variant="eyebrow">Clear</AppText>
+                        </Touchable>
+                      </View>
+                      {recents.map((c, i) => (
+                        <View key={c.id}>
+                          {i > 0 ? <Separator /> : null}
+                          <Row
+                            bleed={gutter}
+                            style={styles.row}
+                            disabled={!onOpen && (watchedIds.has(c.id) || add.isPending)}
+                            onPress={() => choose({ ...c, cik: "" })}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${onOpen ? "Open" : watchedIds.has(c.id) ? "Already watching" : "Add"} ${c.ticker}, ${c.company_name}`}
+                            testID={`search-recent-${c.ticker}`}
+                          >
+                            <TickerAvatar ticker={c.ticker} logoUrl={c.logo_url} />
+                            <View style={styles.rowText}>
+                              <AppText variant="bodyStrong">{c.ticker}</AppText>
+                              <AppText variant="caption" numberOfLines={1}>{c.company_name}</AppText>
+                            </View>
+                            {onOpen ? (
+                              <Ionicons name="time-outline" size={18} color={colors.textFaint} />
+                            ) : (
+                              <Ionicons name={watchedIds.has(c.id) ? "checkmark-circle" : "add-circle"} size={28} color={watchedIds.has(c.id) ? colors.textMuted : colors.primary} />
+                            )}
+                          </Row>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  <View style={[styles.sectionHead, recents.length ? styles.sectionGap : null]}>
+                    <AppText variant="eyebrow" color={colors.accent} accessibilityRole="header">Insiders are buying</AppText>
+                    <AppText variant="eyebrow">Last 90 days</AppText>
+                  </View>
+                  {leaders.isPending ? (
+                    <View style={styles.bleed}><SkeletonRows rows={3} /></View>
+                  ) : (
+                    suggestions.map((row, i) => (
+                      <View key={row.company_id}>
+                        {i > 0 ? <Separator /> : null}
+                        <Row
+                          bleed={gutter}
+                          style={styles.row}
+                          disabled={!onOpen && (watchedIds.has(row.company_id) || add.isPending)}
+                          onPress={() => choose({ id: row.company_id, ticker: row.ticker, company_name: row.company_name, cik: "", logo_url: row.logo_url })}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${onOpen ? "Open" : watchedIds.has(row.company_id) ? "Already watching" : "Add"} ${row.ticker}, ${row.company_name}. Insiders bought ${formatCompactCurrency(row.buy_value)}.`}
+                          testID={`search-suggest-${row.ticker}`}
+                        >
+                          <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} />
+                          <View style={styles.rowText}>
+                            <AppText variant="bodyStrong">{row.ticker}</AppText>
+                            <AppText variant="caption" numberOfLines={1}>{row.company_name}</AppText>
+                          </View>
+                          <AppText variant="figure" tabular color={colors.buy}>{`+${formatCompactCurrency(row.buy_value)}`}</AppText>
+                          {onOpen ? null : (
+                            <Ionicons name={watchedIds.has(row.company_id) ? "checkmark-circle" : "add-circle"} size={28} color={watchedIds.has(row.company_id) ? colors.textMuted : colors.primary} />
+                          )}
+                        </Row>
+                      </View>
+                    ))
+                  )}
+                  <AppText variant="micro" style={styles.note}>
+                    Type a ticker or part of a name. Any US ticker that is not tracked yet can be imported from the SEC.
+                  </AppText>
+                </View>
+              ) : (
               <EmptyState
                 compact
                 flush
@@ -188,6 +282,7 @@ export function TickerSearchModal({
                 title="Find a company"
                 message="Type a ticker or part of a name. Any US ticker that is not tracked yet can be imported from the SEC."
               />
+              )
             ) : !results.isFetching && !canImport ? (
               <EmptyState
                 compact
@@ -255,6 +350,10 @@ const styles = themed(() => StyleSheet.create({
     gap: avatarGap,
   },
   rowText: { flex: 1, gap: 2 },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32, paddingTop: spacing.xs },
+  sectionGap: { marginTop: spacing.lg },
+  bleed: { marginHorizontal: -gutter },
+  note: { paddingTop: spacing.lg },
   importBox: {
     marginTop: spacing.lg,
     gap: spacing.md,

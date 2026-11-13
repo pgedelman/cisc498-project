@@ -196,6 +196,15 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   week reads as a heat map; the "Beat +7%" / "−4%" label stays, so colour is never the only
   cue. The list view is unchanged.
 
+- **Search** (the sheet behind the magnifier and "Add a stock"). Before anything is typed it
+  lists Recent (companies opened or added from search on this phone, with Clear) and
+  "Insiders are buying" (the four most bought in 90 days, from the leaderboard), under brass
+  small-caps labels. Typing replaces both with results, which now carry logos.
+- **First run.** The first time Today opens with nothing followed, a sheet offers the eight
+  companies insiders bought most and asks for up to three ("Follow 3 companies"), or "Skip
+  for now". It is offered once per account per phone and never to someone who already
+  follows a company.
+
 ## Controls
 
 1. **Text tabs** switch what a screen shows. The current tab is ink with a brass rule that slides.
