@@ -17,7 +17,7 @@ import { localDay } from "../lib/earnings";
 import { formatPrice } from "../lib/format";
 import { dayChange, type Sparkline } from "../lib/prices";
 import { errorMessage } from "../lib/errors";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
 
 const ACTION_WIDTH = 96;
 
@@ -218,7 +218,7 @@ export function WatchlistScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
@@ -246,4 +246,4 @@ const styles = StyleSheet.create({
   },
   toastError: { backgroundColor: colors.sellMuted },
   undo: { ...fonts.semibold, color: colors.primary, fontSize: 15 },
-});
+}));

@@ -5,7 +5,7 @@ import type { BigBuy } from "../lib/api";
 import { formatCompactCurrency, formatDay, formatPrice, formatShares, prettifyName, timeAgo } from "../lib/format";
 import { changeSince, indexOnOrAfter, type Sparkline as SparkData } from "../lib/prices";
 import { describeTrade, shortRole } from "../lib/signal";
-import { colors, fonts, gutter, spacing } from "../theme";
+import { colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sparkline } from "./Charts";
@@ -167,7 +167,7 @@ export function BuyStory({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, minWidth: 0 },
   medium: { ...fonts.medium },
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   tickOn: { backgroundColor: colors.text },
   text: { paddingHorizontal: gutter },
   company: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
-  amount: { ...fonts.medium, fontSize: 68, lineHeight: 76, letterSpacing: -2.6, color: colors.buy, marginTop: spacing.xl },
+  amount: { ...fonts.serif, fontSize: 76, lineHeight: 80, letterSpacing: -1.6, color: colors.buy, marginTop: spacing.xl },
   who: { fontSize: 18, lineHeight: 25 },
   since: { fontSize: 17, marginTop: spacing.md, marginBottom: spacing.sm },
   fact: {
@@ -190,4 +190,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   factValue: { flexShrink: 1, textAlign: "right" },
-});
+}));

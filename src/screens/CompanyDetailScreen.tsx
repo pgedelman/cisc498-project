@@ -13,11 +13,12 @@ import { ErrorState, LoadingView } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
 import { TradeCard } from "../components/TradeCard";
-import { changeLabel, Divider, SectionHeader, Skeleton, TickerAvatar } from "../components/ui";
+import { changeLabel, Divider, SectionHeader, Skeleton } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
+import { shortCompany } from "../lib/headline";
 import { usePriceHistory } from "../hooks/usePrices";
 import { useCompanyReport } from "../hooks/useReports";
 import { useSetWatchlistMuted } from "../hooks/useAlerts";
@@ -32,7 +33,7 @@ import { getPushPermission, syncPushToken } from "../lib/notifications";
 import { shortRole } from "../lib/signal";
 import { useAuthStore } from "../store/authStore";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, sectionGap, spacing } from "../theme";
+import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "CompanyDetail">;
 
@@ -45,13 +46,13 @@ const COMPACT_AFTER = 150;
 function Stat({ label, value, note, color, loading }: { label: string; value: string; note?: string; color?: string; loading?: boolean }) {
   return (
     <View style={styles.stat} accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ""}`}>
-      <AppText variant="caption" numberOfLines={1}>{label}</AppText>
+      <AppText variant="micro" numberOfLines={1}>{label}</AppText>
       {loading ? (
         <Skeleton width={72} height={20} style={styles.statSkeleton} />
       ) : (
         <AppText style={[styles.statValue, color ? { color } : null]} tabular numberOfLines={1} adjustsFontSizeToFit>
           {value}
-          {note ? <AppText variant="caption">{`  ${note}`}</AppText> : null}
+          {note ? <AppText variant="micro">{`  ${note.toLowerCase()}`}</AppText> : null}
         </AppText>
       )}
     </View>
@@ -162,7 +163,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             accessibilityLabel={watchEntry ? "Remove from watchlist" : "Add to watchlist"}
             testID="detail-watch-toggle"
           >
-            <Ionicons name={watchEntry ? "star" : "star-outline"} size={24} color={colors.text} />
+            <Ionicons name={watchEntry ? "star" : "star-outline"} size={23} color={watchEntry ? colors.accent : colors.text} />
           </Touchable>
         </View>
       ),
@@ -193,7 +194,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const isLive = price.status === "live";
   const lastClose = closes[closes.length - 1];
   const sinceTrade = scrubbed && scrubTrades.length && closes[scrub!] > 0 && scrub! < closes.length - 1 ? lastClose / closes[scrub!] - 1 : null;
-  const tint = closes.length >= 2 ? (lastClose >= closes[0] ? colors.buy : colors.sell) : undefined;
+  const moved = change !== null && shownPrice !== null && change > -1 ? shownPrice - shownPrice / (1 + change) : null;
   const refreshing = company.isRefetching || transactions.isRefetching || history.isRefetching || report.isRefetching;
 
   const bought = (activity.data ?? []).reduce((sum, m) => sum + m.buys, 0);
@@ -230,23 +231,20 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       }
     >
       <View style={styles.hero}>
-        <View style={styles.identity}>
-          <TickerAvatar ticker={detail.ticker} logoUrl={detail.logo_url} size={36} />
-          <View style={styles.flex}>
-            <AppText variant="subheading" numberOfLines={1}>{detail.company_name}</AppText>
-            {detail.industry ? <AppText variant="caption" numberOfLines={1}>{detail.industry}</AppText> : null}
-          </View>
-        </View>
+        <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.identity}>
+          {detail.company_name}{detail.industry ? ` · ${detail.industry}` : ""}
+        </AppText>
         {shownPrice !== null ? (
           <>
             <CountUp variant="hero" value={shownPrice} format={formatPrice} instant={scrubbed} style={styles.price} />
             <View style={styles.changeRow}>
               {change !== null ? (
                 <AppText style={[styles.change, { color: change >= 0 ? colors.buy : colors.sell }]} tabular>
+                  {moved !== null ? `${moved >= 0 ? "+" : "\u2212"}${formatPrice(Math.abs(moved))}  ` : ""}
                   {changeLabel(change)}
                 </AppText>
               ) : null}
-              <AppText variant="body" color={colors.textMuted}>{changeNote}</AppText>
+              <AppText variant="eyebrow">{changeNote}</AppText>
               {isLive && !scrubbed ? (
                 <View style={styles.live}>
                   <StatusPill label="Live" tone="live" />
@@ -259,6 +257,26 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             <Skeleton width={200} height={52} radius={12} style={styles.price} />
             <Skeleton width={130} height={16} style={styles.changeSkeleton} />
           </>
+        ) : null}
+        {!scrubbed && !activity.isPending && activity.data ? (
+          <AppText variant="story" style={styles.story} testID="insider-sentence">
+            {bought > 0 || sold > 0 ? (
+              <>
+                Insiders {bought > 0 ? "bought " : "sold "}
+                <AppText variant="story" color={bought > 0 ? colors.buyInk : colors.sell} style={bought > 0 ? styles.marked : null}>
+                  {formatCompactCurrency(bought > 0 ? bought : sold)}
+                </AppText>
+                {` of ${shortCompany(detail.company_name, detail.ticker)} in the past year and `}
+                {bought > 0 && sold > 0 ? (
+                  <>
+                    sold <AppText variant="story" color={colors.sell}>{formatCompactCurrency(sold)}</AppText>.
+                  </>
+                ) : bought > 0 ? "sold nothing." : "bought nothing."}
+              </>
+            ) : (
+              `No insider has bought or sold ${shortCompany(detail.company_name, detail.ticker)} on the open market in the past year.`
+            )}
+          </AppText>
         ) : null}
         {scrubTrades.length ? (
           <View style={styles.focus} accessibilityLiveRegion="polite">
@@ -299,7 +317,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             height={236}
           />
           <View style={styles.ranges}>
-            <SegmentedControl variant="pills" options={RANGES} value={range} onChange={setRange} tint={tint} />
+            <SegmentedControl variant="pills" options={RANGES} value={range} onChange={setRange} />
           </View>
           {markers.length ? (
             <View style={styles.legend}>
@@ -316,18 +334,6 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       ) : null}
 
       <View style={styles.stats}>
-        <Stat
-          label="Insider buys, 12 months"
-          value={formatCompactCurrency(bought)}
-          color={bought > 0 ? colors.buy : undefined}
-          loading={activity.isPending}
-        />
-        <Stat
-          label="Insider sells, 12 months"
-          value={formatCompactCurrency(sold)}
-          color={sold > 0 ? colors.sell : undefined}
-          loading={activity.isPending}
-        />
         {next ? (
           <Stat
             label="Next earnings"
@@ -430,24 +436,29 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0 },
   padded: { paddingHorizontal: gutter },
   rule: { marginHorizontal: gutter },
   headerTitle: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
-  headerTicker: { ...fonts.semibold, fontSize: 17, color: colors.text },
-  headerPrice: { ...fonts.medium, fontSize: 15, color: colors.textSecondary },
+  headerTicker: { ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text },
+  headerPrice: { ...fonts.monoMedium, fontSize: 13, color: colors.textSecondary },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 20, marginRight: Platform.OS === "web" ? gutter - 4 : 0 },
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  price: { marginTop: spacing.lg },
-  changeRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: 2 },
-  change: { ...fonts.medium, fontSize: 16, lineHeight: 23 },
+  identity: { fontSize: 15, lineHeight: 21 },
+  price: { marginTop: 2 },
+  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
+  change: { ...fonts.monoMedium, fontSize: 13, lineHeight: 18 },
+  story: { marginTop: 18 },
+  marked:
+    Platform.OS === "web" && colors.buyHighlight !== "transparent"
+      ? ({ backgroundImage: `linear-gradient(transparent 58%, ${colors.buyHighlight} 58%)` } as object)
+      : { backgroundColor: colors.buyHighlight },
   changeSkeleton: { marginTop: spacing.sm },
   live: { marginLeft: "auto" },
-  focus: { marginTop: spacing.md, gap: 4 },
+  focus: { marginTop: 18, gap: 4, minHeight: 56 },
   focusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   focusAmount: { ...fonts.medium },
   chartPlaceholder: { height: 236, justifyContent: "center" },
@@ -459,17 +470,17 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: "row",
     flexWrap: "wrap",
-    rowGap: 22,
+    rowGap: 16,
     marginHorizontal: gutter,
-    marginTop: 28,
-    paddingTop: 24,
+    marginTop: 26,
+    paddingTop: 18,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  stat: { width: "50%", gap: 4, paddingRight: spacing.md },
-  statValue: { ...fonts.medium, fontSize: 20, lineHeight: 26, color: colors.text, letterSpacing: -0.4 },
+  stat: { width: "50%", gap: 3, paddingRight: spacing.md },
+  statValue: { ...fonts.monoMedium, fontSize: 15, lineHeight: 20, color: colors.text },
   statSkeleton: { marginVertical: 3 },
   section: { paddingTop: sectionGap },
   sectionHighlighted: { backgroundColor: colors.buyMuted, paddingBottom: spacing.sm },
   disclaimer: { paddingTop: spacing.xxl },
-});
+}));

@@ -5,6 +5,7 @@ import { useAuthStore } from "../store/authStore";
 import { TickerSearchModal } from "./TickerSearchModal";
 import { Touchable } from "./Touchable";
 import { IconButton, UserAvatar } from "./ui";
+import { themed } from "../theme";
 
 /** Search and the account disc, at the top right of every tab. */
 export function HeaderActions() {
@@ -37,7 +38,7 @@ export function HeaderActions() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   account: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-});
+}));

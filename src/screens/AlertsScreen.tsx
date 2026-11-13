@@ -8,7 +8,7 @@ import type { AlertPreferences } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { getPushPermission, type PushPermission, syncPushToken } from "../lib/notifications";
 import { useAuthStore } from "../store/authStore";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const permissionCopy: Record<PushPermission, string> = {
   granted: "Enabled on this device",
@@ -174,9 +174,9 @@ export function AlertsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   test: { paddingHorizontal: gutter, gap: spacing.md },
   note: {},
-});
+}));

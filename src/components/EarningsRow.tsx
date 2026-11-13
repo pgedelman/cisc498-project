@@ -3,17 +3,17 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { type EarningsEvent, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL } from "../lib/earnings";
 import { formatCompactCurrency } from "../lib/format";
-import { colors, fonts } from "../theme";
+import { colors, fonts, themed } from "../theme";
 import { AppText } from "./AppText";
 import { StockRow } from "./StockRow";
 import { changeLabel } from "./ui";
 
-const OUTCOME = {
+const OUTCOME = () => ({
   beat: { text: "Beat", color: colors.buy },
   miss: { text: "Miss", color: colors.sell },
   inline: { text: "In line", color: colors.textSecondary },
   pending: { text: "", color: colors.textMuted },
-} as const;
+}) as const;
 
 const HOUR_ICON = { bmo: "sunny-outline", amc: "moon-outline", dmh: "time-outline" } as const;
 
@@ -32,7 +32,7 @@ export const EarningsRow = memo(function EarningsRow({
   onPress: () => void;
 }) {
   const outcome = earningsOutcome(event);
-  const o = OUTCOME[outcome];
+  const o = OUTCOME()[outcome];
   const reported = outcome !== "pending";
   const hour = event.hour ? HOUR_LABEL[event.hour] : null;
   const insiders = event.insider_buys_30d > 0;
@@ -85,8 +85,8 @@ export const EarningsRow = memo(function EarningsRow({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   insiderBadge: { flexDirection: "row", alignItems: "center", gap: 5 },
   insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
   insiderText: { ...fonts.medium, fontSize: 13, color: colors.buy },
-});
+}));

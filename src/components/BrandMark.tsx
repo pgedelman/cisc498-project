@@ -1,5 +1,5 @@
 import { Image, StyleSheet, View } from "react-native";
-import { spacing } from "../theme";
+import { spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -17,6 +17,6 @@ export function BrandMark({ size = "large" }: { size?: "large" | "small" }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-});
+}));

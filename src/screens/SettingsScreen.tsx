@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
-import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
+import { SettingsChoice, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { UserAvatar } from "../components/ui";
 import { fetchProfile, queryKeys } from "../lib/api";
 import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
 import { useAuthStore } from "../store/authStore";
-import { colors, gutter, spacing } from "../theme";
+import { useThemeStore } from "../store/themeStore";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const permissionCopy: Record<PushPermission, string> = {
   granted: "Enabled on this device",
@@ -26,6 +27,8 @@ export function SettingsScreen() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const queryClient = useQueryClient();
+  const appearance = useThemeStore((s) => s.preference);
+  const setAppearance = useThemeStore((s) => s.setPreference);
   const userId = user?.id ?? "";
 
   const profile = useQuery({
@@ -69,6 +72,19 @@ export function SettingsScreen() {
           <AppText variant="caption">Signed in with email and password</AppText>
         </View>
       </View>
+
+      <SettingsGroup title="Appearance">
+        <SettingsChoice
+          title="Theme"
+          options={[
+            { value: "system", label: "Auto" },
+            { value: "dark", label: "Dark" },
+            { value: "light", label: "Light" },
+          ]}
+          value={appearance}
+          onChange={setAppearance}
+        />
+      </SettingsGroup>
 
       <SettingsGroup title="Notifications">
         <SettingsRow
@@ -129,10 +145,10 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: gutter, marginBottom: spacing.xxl },
   disclaimer: { paddingHorizontal: gutter },
-});
+}));

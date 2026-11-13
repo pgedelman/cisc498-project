@@ -13,7 +13,7 @@ import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 
 /** Index companies ranked by how many dollars insiders put in (or took out) in 90 days. */
 export function SignalsScreen({ segment }: { segment?: ReactNode }) {
@@ -95,7 +95,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   window: {
@@ -106,4 +106,4 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: spacing.xs,
   },
-});
+}));

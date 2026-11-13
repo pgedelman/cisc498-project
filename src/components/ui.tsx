@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Tone } from "../lib/signal";
-import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
@@ -76,9 +76,9 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
   return <View style={[styles.divider, { marginLeft: inset }, style]} />;
 }
 
-/** The hairline between two list rows, from where the row's text starts to the gutter. */
+/** The hairline between two list rows, gutter to gutter. */
 export function RowDivider() {
-  return <View style={[styles.divider, { marginLeft: gutter + avatarSize + avatarGap, marginRight: gutter }]} />;
+  return <View style={[styles.divider, { marginHorizontal: gutter }]} />;
 }
 
 /**
@@ -178,25 +178,25 @@ export function IconButton({
 }
 
 /**
- * How every price move is written: a triangle for the direction, then the
- * size ("▲ 1.24%", "▼ 0.76%"). Dollar amounts use a sign instead ("+$3.0M").
+ * How every price move is written: signed, with a true minus ("+1.24%",
+ * "−0.76%"), in the monospaced face.
  */
 export function changeLabel(change: number, digits = 2): string {
-  return `${change >= 0 ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(digits)}%`;
+  return `${change >= 0 ? "+" : "\u2212"}${Math.abs(change * 100).toFixed(digits)}%`;
 }
 
 /** A price move in green or red text; nothing when the move is unknown. */
 export function ChangeText({ change, digits = 2, style }: { change: number | null | undefined; digits?: number; style?: StyleProp<TextStyle> }) {
   if (change === null || change === undefined || !Number.isFinite(change)) return null;
   return (
-    <AppText variant="caption" color={change >= 0 ? colors.buy : colors.sell} style={style} tabular numberOfLines={1}>
+    <AppText variant="mono" color={change >= 0 ? colors.buy : colors.sell} style={style} tabular numberOfLines={1}>
       {changeLabel(change, digits)}
     </AppText>
   );
 }
 
 /** A signed amount as coloured text ("+$3.0M" green, "−$450K" red), for trade lists. */
-export function AmountText({ text, tone, size = 17 }: { text: string; tone: Tone; size?: number }) {
+export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone; size?: number }) {
   const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
   return (
     <AppText variant="figure" tabular style={{ color, fontSize: size }} numberOfLines={1}>
@@ -236,7 +236,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexShrink: { flexShrink: 1 },
   screenHeader: {
@@ -255,9 +255,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: gutter,
     marginBottom: spacing.sm,
-    minHeight: 32,
+    minHeight: 36,
   },
-  action: { ...fonts.regular, fontSize: 15, color: colors.textSecondary },
+  action: { ...fonts.regular, fontSize: 14, color: colors.textMuted },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg },
   cardPadded: { padding: spacing.lg },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
@@ -268,4 +268,4 @@ const styles = StyleSheet.create({
   iconDisc: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, height: 72 },
   skeletonText: { flex: 1, gap: 8 },
-});
+}));

@@ -19,6 +19,7 @@ export function AppStack() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
         headerTitleStyle: { ...fonts.semibold, fontSize: 16, color: colors.text },
+        headerTitleAlign: "center",
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}

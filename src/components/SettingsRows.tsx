@@ -3,7 +3,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
-import { colors, gutter, radius, spacing } from "../theme";
+import { colors, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Divider } from "./ui";
 
@@ -19,10 +19,10 @@ const ICON = 22;
  */
 const INSET_THUMB = Platform.OS === "ios";
 const THUMB_OFF = "#D1D1D6";
-const THUMB_ON = INSET_THUMB ? colors.onPrimary : "#FFFFFF";
-const TRACK_ON = INSET_THUMB ? colors.primary : colors.textMuted;
+const thumbOn = () => (INSET_THUMB ? colors.onPrimary : "#FFFFFF");
+const trackOn = () => (INSET_THUMB ? colors.primary : colors.textMuted);
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
-const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: THUMB_ON } as object) : {};
+const webSwitch = () => (Platform.OS === "web" ? ({ activeThumbColor: thumbOn() } as object) : {});
 
 export function SettingsGroup({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
@@ -118,10 +118,10 @@ export function SettingsSwitch({
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          trackColor={{ true: TRACK_ON, false: colors.neutralFill }}
-          thumbColor={value ? THUMB_ON : THUMB_OFF}
+          trackColor={{ true: trackOn(), false: colors.neutralFill }}
+          thumbColor={value ? thumbOn() : THUMB_OFF}
           ios_backgroundColor={colors.neutralFill}
-          {...WEB_SWITCH}
+          {...webSwitch()}
           accessibilityLabel={title}
           testID={testID}
         />
@@ -170,7 +170,7 @@ export function SettingsChoice<T extends string | number>({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: { marginBottom: spacing.xxl, paddingHorizontal: gutter },
   groupTitle: { marginBottom: spacing.xs },
   rule: { marginLeft: 0 },
@@ -184,4 +184,4 @@ const styles = StyleSheet.create({
   choices: { flexDirection: "row", gap: 4 },
   choice: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   choiceOn: { backgroundColor: colors.primary },
-});
+}));

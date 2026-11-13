@@ -7,7 +7,7 @@ import { FormField } from "../../components/FormField";
 import { validateEmail, validatePassword } from "../../lib/validation";
 import type { AuthStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
-import { colors, spacing } from "../../theme";
+import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -95,7 +95,7 @@ export function LoginScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   form: { gap: spacing.lg },
   footer: { alignItems: "center", gap: spacing.xs },
-});
+}));

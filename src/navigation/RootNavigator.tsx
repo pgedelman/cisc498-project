@@ -1,4 +1,4 @@
-import { NavigationContainer } from "@react-navigation/native";
+import { type InitialState, NavigationContainer } from "@react-navigation/native";
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -25,6 +25,8 @@ const linking = {
     },
   },
 };
+
+let lastState: InitialState | undefined;
 
 type AlertData = { type?: string; companyId?: string; ticker?: string; reportId?: string; accessionNumber?: string };
 
@@ -70,7 +72,16 @@ export function RootNavigator() {
   if (!initialized) return <LoadingView label="Restoring your session…" />;
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navigationTheme} linking={linking} onReady={() => setReady(true)}>
+    <NavigationContainer ref={navigationRef} 
+      theme={navigationTheme()}
+      linking={linking}
+      // The tree remounts when the palette changes; this puts the person back where they were.
+      initialState={lastState}
+      onStateChange={(state) => {
+        lastState = state as InitialState | undefined;
+      }}
+      onReady={() => setReady(true)}
+    >
       {session ? <AppStack /> : <AuthStack />}
     </NavigationContainer>
   );

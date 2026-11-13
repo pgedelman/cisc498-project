@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 /** A small ⓘ that opens a sheet with the explanation, so screens don't carry paragraphs of text. */
@@ -37,7 +37,7 @@ export function InfoButton({ title, lines }: { title: string; lines: string[] })
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   button: { padding: 2 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" },
   sheet: {
@@ -50,4 +50,4 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: spacing.md },
   line: { lineHeight: 24 },
-});
+}));

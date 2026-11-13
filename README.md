@@ -391,10 +391,11 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * **Navigation.** The spec's "App Stack (Bottom Tab Navigator)" is a native stack wrapping the
   tabs so Company Detail (which needs a ticker) can be pushed from any tab. React Navigation 7 is
   used (the current release; same API as v6).
-* **Visual design.** Described in `DESIGN.md`. A true-black page with content straight on it and
-  almost no boxes; white for everything interactive; green `#00C873` for buying / up and red
-  `#FF5A3C` for selling / down. Direction is never shown by colour alone: values carry a sign and
-  rows say "Bought" / "Sold". One typeface, Geist (bundled), with tabular figures for numbers.
+* **Visual design.** Described in `DESIGN.md`. An editorial look in two modes (warm near-black
+  and warm paper; Settings › Appearance, or follow the phone). Serif headlines say what happened,
+  Geist carries labels and controls, Geist Mono carries every figure. Brass is the one accent;
+  green and red mean buying / up and selling / down only, and direction is never shown by colour
+  alone: values carry a sign and rows say "buys" / "sells". All three typefaces are bundled (OFL).
 * **Offline & resilience.** Queries run `offlineFirst`, retry network/408/429/5xx errors with
   exponential backoff, pause while offline and refetch on reconnect. Finnhub rate limits or missing
   quotes show a status instead of failing; the price socket reconnects with backoff. Realtime rows

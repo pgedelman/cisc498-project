@@ -4,14 +4,15 @@ import type { CompanySummary, InsiderTransaction } from "../lib/api";
 import {
   formatCompactCurrency,
   formatCompactNumber,
-  formatDay,
+  formatShortDay,
   formatPrice,
   formatShares,
   prettifyName,
   timeAgo,
 } from "../lib/format";
+import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
-import { avatarGap, avatarSize, colors, gutter } from "../theme";
+import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
 
@@ -45,6 +46,8 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
   const role = shortRole(trade.owner_title);
   const who = role ? `${owner} · ${role}` : owner;
   const when = timeAgo(trade.filing_date, now);
+  // "2h ago" → "2h": the row is already about when.
+  const brief = when.replace(/ ago$/, "");
   const extras = [
     story.stakeNote,
     relatedFilers > 0 ? `+${relatedFilers} related filer${relatedFilers === 1 ? "" : "s"}` : null,
@@ -60,9 +63,14 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     `filed ${when}`,
   ].filter(Boolean).join(". ");
 
-  // Market-wide list: "Bought · Jane Doe · CEO"; company page: "Bought · Sep 18, 2026".
-  const line = company ? `${story.action} · ${who}` : `${story.action} · ${formatDay(trade.transaction_date)}`;
-  const detail = (company ? extras : [shares, ...extras]).filter(Boolean).join(" · ");
+  // Market-wide list: a headline ("Caterpillar director buys"), then who and how it changed their stake.
+  // Company page: the person, then "Bought Sep 18, 2026 · 10,000 sh @ $125.00".
+  const title = company
+    ? tradeHeadline({ company: shortCompany(company.company_name, company.ticker), role, kind: story.kind, action: story.action })
+    : owner;
+  const line = company
+    ? [shortOwner(owner), stakePhrase(story.stakeNote), relatedFilers > 0 ? extras[extras.length - 1] : null].filter(Boolean).join(" · ")
+    : [`${story.action} ${formatShortDay(trade.transaction_date, now)}`, shares, stakePhrase(story.stakeNote)].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -74,22 +82,25 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     >
       {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} /> : null}
       <View style={styles.body}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
-          {company ? company.ticker : owner}
-          {!company && role ? <AppText variant="caption" color={colors.textMuted}>{`  ${role}`}</AppText> : null}
-        </AppText>
-        <AppText variant="caption" numberOfLines={1} color={story.routine ? colors.textMuted : colors.textSecondary}>
+        {company ? (
+          <AppText variant="rowTitle" numberOfLines={1} color={story.routine ? colors.textSecondary : colors.text}>
+            {title}
+          </AppText>
+        ) : (
+          <AppText variant="bodyStrong" numberOfLines={1}>
+            {title}
+            {role ? <AppText variant="caption" color={colors.textMuted}>{`  ${role}`}</AppText> : null}
+          </AppText>
+        )}
+        <AppText variant="caption" numberOfLines={1}>
           {line}
         </AppText>
-        {detail ? (
-          <AppText variant="micro" numberOfLines={1} color={colors.textMuted}>
-            {detail}
-          </AppText>
-        ) : null}
       </View>
       <View style={styles.right}>
         <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />
-        <AppText variant="micro" tabular>{company ? when : `filed ${when}`}</AppText>
+        <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>
+          {company ? `${company.ticker} · ${brief}` : `filed ${brief}`}
+        </AppText>
       </View>
     </Pressable>
   );
@@ -97,18 +108,19 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
 
 export const TradeCard = memo(TradeCardComponent);
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: avatarGap,
     paddingHorizontal: gutter,
-    paddingVertical: 14,
-    minHeight: 72,
+    paddingVertical: 13,
+    minHeight: 70,
     backgroundColor: colors.background,
   },
   highlighted: { backgroundColor: colors.buyMuted },
   pressed: { backgroundColor: colors.surface },
   body: { flex: 1, gap: 2, minWidth: 0 },
-  right: { alignItems: "flex-end", gap: 2 },
-});
+  right: { alignItems: "flex-end", gap: 3 },
+  meta: { textTransform: "uppercase" },
+}));

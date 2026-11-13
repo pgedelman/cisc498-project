@@ -17,7 +17,7 @@ export function MainTabs() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Home" }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Today" }} />
       <Tab.Screen name="Insiders" component={InsidersScreen} options={{ title: "Insiders" }} />
       <Tab.Screen name="Filings" component={FilingsScreen} options={{ title: "Filings" }} />
       <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: "Earnings" }} />

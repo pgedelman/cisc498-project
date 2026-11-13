@@ -13,7 +13,7 @@ import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
-import { colors, fonts, gutter, radius, spacing } from "../theme";
+import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
 
 const weekday = (day: string) => {
   const [y, m, d] = day.split("-").map(Number);
@@ -139,7 +139,7 @@ export function EarningsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   controls: { paddingHorizontal: gutter, marginTop: spacing.xs },
@@ -185,4 +185,4 @@ const styles = StyleSheet.create({
   chipDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.buy },
   chipDotOn: { backgroundColor: colors.onPrimary },
   chipText: { ...fonts.medium, fontSize: 14, color: colors.text },
-});
+}));

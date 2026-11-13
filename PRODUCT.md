@@ -61,10 +61,12 @@ Massive free tier (daily prices), Claude Haiku for filing summaries. Data arrive
 
 - Simple first. The bar is Robinhood, Uber, Airbnb and Tesla: one focal thing per screen, lots of
   space, almost no boxes. When in doubt, take something away.
-- True black page (#000000) with content straight on it. White is the only interactive colour.
-  Green (#00C873) and red (#FF5A3C) mean money moving and nothing else. Direction is always also
-  carried by a sign, arrow or word, never colour alone.
-- One typeface everywhere: Geist (bundled), mostly Medium and Regular.
+- Editorial, in two modes: a warm near-black page (#0C0B0A) or warm paper (#F4EFE5), content
+  straight on it. Ink is the interactive colour and brass the one accent. Green and red mean money
+  moving and nothing else. Direction is always also carried by a sign or word, never colour alone.
+- Lead with a sentence: Home's story of the day and list rows read as headlines.
+- Three typefaces, each with one job: Instrument Serif for headlines and the big number, Geist for
+  labels and controls, Geist Mono for every figure (all bundled).
 - Company logos are circles.
 - Plain English everywhere ("bought", "sold", "new risk"), no finance jargon in labels.
 - Tone: calm and factual. The product never hypes a trade.

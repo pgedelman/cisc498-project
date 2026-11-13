@@ -1,65 +1,45 @@
 ---
 name: InsiderPulse
-description: Black, white and one green. A true-black page with content straight on it, one typeface (Geist) in medium weights, one big number per screen, thin chart lines, and insider trades captioned on the price line.
+description: The Filing. An editorial finance app in two modes (warm near-black, warm paper). Serif headlines that say what happened, a quiet sans for controls, a monospaced face for every figure, one brass accent, and insider trades captioned on the price line.
 colors:
-  background: "#000000"
-  surface: "#111113"
-  surface-raised: "#1C1C1F"
-  border: "#26262A"
-  border-strong: "#3A3A3F"
-  text: "#FFFFFF"
-  text-secondary: "#A1A1A6"
-  text-muted: "#8E8E93"
-  text-faint: "#55555A"
-  tab-inactive: "#77777D"
-  placeholder: "#86868B"
-  primary: "#FFFFFF"
-  on-primary: "#000000"
-  buy: "#00C873"
-  sell: "#FF5A3C"
-  warning: "#FFC043"
-  bar-neutral: "#5F5F66"
+  dark:
+    background: "#0C0B0A"
+    surface: "#161513"
+    surface-raised: "#211F1C"
+    border: "#2A2723"
+    text: "#F3EFE7"
+    text-secondary: "#B5AFA3"
+    text-muted: "#8C877D"
+    accent: "#D9B26A"
+    buy: "#4FD08A"
+    sell: "#F0605A"
+    warning: "#E9B44C"
+  light:
+    background: "#F4EFE5"
+    surface: "#FFFDF8"
+    surface-raised: "#E7E0D2"
+    border: "#DDD5C6"
+    text: "#1B1815"
+    text-secondary: "#5E574D"
+    text-muted: "#7A7266"
+    accent: "#8F6A16"
+    buy: "#0E7A4E"
+    buy-highlight: "#CDEBD8"
+    sell: "#C2402A"
+    warning: "#9A6B00"
 typography:
-  hero:
-    fontFamily: "Geist Medium"
-    fontSize: "52px"
-    lineHeight: "58px"
-    letterSpacing: "-1.6px"
-  display:
-    fontFamily: "Geist SemiBold"
-    fontSize: "34px"
-    lineHeight: "40px"
-    letterSpacing: "-1.1px"
-  title:
-    fontFamily: "Geist SemiBold"
-    fontSize: "32px"
-    lineHeight: "38px"
-    letterSpacing: "-1px"
-  heading:
-    fontFamily: "Geist SemiBold"
-    fontSize: "22px"
-    lineHeight: "28px"
-    letterSpacing: "-0.5px"
-  row-title:
-    fontFamily: "Geist SemiBold"
-    fontSize: "17px"
-    lineHeight: "22px"
-  figure:
-    fontFamily: "Geist Medium"
-    fontSize: "17px"
-    lineHeight: "22px"
-  body:
-    fontFamily: "Geist Regular"
-    fontSize: "16px"
-    lineHeight: "23px"
-  caption:
-    fontFamily: "Geist Regular"
-    fontSize: "14px"
-    lineHeight: "19px"
-  micro:
-    fontFamily: "Geist Regular"
-    fontSize: "13px"
-    lineHeight: "17px"
+  hero: "Instrument Serif 68/72 (the price on a company page)"
+  headline: "Instrument Serif 40/44 (Home's story, screen titles)"
+  heading: "Instrument Serif 26/32 (section titles)"
+  story: "Instrument Serif 22/28 (the insider sentence, report item titles)"
+  row-title: "Instrument Serif 19/24 (list rows that read as headlines)"
+  row-name: "Geist SemiBold 16/21"
+  body: "Geist Regular 16/23"
+  caption: "Geist Regular 14/19"
+  micro: "Geist Regular 13/17"
+  figure: "Geist Mono Medium 15/20 (amounts, prices, stats)"
+  mono: "Geist Mono Regular 12/16 (ticker and time under an amount)"
+  eyebrow: "Geist Mono Medium 12/16, +0.8 tracking, uppercase (dates, labels, chart footers)"
 rounded:
   sm: "8px"
   md: "14px"
@@ -67,151 +47,124 @@ rounded:
   pill: "999px"
 spacing:
   gutter: "24px"
-  section: "40px above a heading"
-  row: "72px tall, 14px vertical padding"
+  section: "34px above a heading"
+  row: "70px tall, 13px vertical padding"
 motion:
   fast: "180ms"
   chart: "700ms, exponential ease-out"
   spring: "damping 28, stiffness 420, mass 0.6 (no bounce)"
-components:
-  avatar:
-    shape: "circle, 42px in rows; logo on white, letters on #1C1C1F"
-  row:
-    minHeight: "72px"
-    divider: "hairline #26262A from the text to the gutter"
-  button:
-    height: "56px"
-    rounded: "{rounded.pill}"
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-  chip:
-    height: "36px"
-    rounded: "{rounded.pill}"
-    rest: "{colors.surface-raised} with white text"
-    selected: "{colors.primary} with black text"
-  tabs:
-    typography: "17px SemiBold; current white, others #77777D"
-    indicator: "2px white rule under the current tab, slides"
-  caption-pill:
-    height: "24px"
-    backgroundColor: "{colors.surface-raised}"
-    typography: "12px Medium, white"
-  input:
-    height: "56px"
-    rounded: "{rounded.md}"
-    backgroundColor: "{colors.surface-raised}"
 ---
 
 ## Overview
 
-The bar is the simplest apps people already love: Robinhood, Uber, Airbnb, Tesla. What they share
-is what this file asks for: a plain black (or white) page, one clean typeface, one focal thing per
-screen, a great deal of space, and almost nothing boxed. InsiderPulse keeps one idea of its own on
-top of that: **insider trades are dots on the price line, and the biggest are captioned**.
+InsiderPulse reads like a well-set financial page, not a dashboard. Every trade is a small story,
+so the screens lead with a sentence ("A 10% owner just put $48.2 million into Coca-Cola.") and let
+the numbers sit beside it in a monospaced face. One idea is the product's own: **insider trades are
+dots on the price line, and the biggest are captioned**.
 
 When a screen feels busy, the fix is to take something away, not to style it.
 
+## Two modes, one design
+
+Dark and light are the same layout, type and components with two palettes (`src/theme/index.ts`).
+The app follows the phone by default; Settings › Appearance pins Auto, Dark or Light.
+
+- `colors` reads the palette in use each time a colour is used, and every style sheet is wrapped in
+  `themed(() => StyleSheet.create({...}))` so it is rebuilt per mode. Never read `colors` into a
+  module-level constant: it would keep the mode the app started in.
+- `App` keys the whole tree on the mode, so switching repaints every screen, and the navigator
+  restores where the person was.
+
 ## Colors
 
-- The page is true black. Content sits directly on it. `surface-raised` (#1C1C1F) is used for
-  chips at rest, inputs, logo discs and skeletons; `surface` (#111113) for the rare raised group
-  (a sheet, a quote box).
-- White is the only interactive colour: buttons, the current tab, selected chips, the range pill,
-  the switch-on track, links.
+- The page is a warm near-black (dark) or warm paper (light). Content sits directly on it.
+  `surface` is for shelf cards and sheets; `surface-raised` for logo discs, inputs, caption pills
+  and skeletons.
+- **Ink** (the text colour) is the interactive colour: buttons, selected chips, the range pill.
+- **Brass** is the one accent and marks things that are not money: small-caps labels, the current
+  tab's dot, the tab underline, the watchlist star.
 - Green = buying / up, red = selling / down. They colour amounts, price moves, chart lines and
-  trade dots, and nothing else. Direction is always also carried by a sign, triangle or verb.
-- Amber marks a new risk only. Risk severity and management tone are written in white and grey.
-- Greys: `text-secondary` for second lines that should read easily, `text-muted` for captions,
-  `text-faint` only for icons at rest and leaders (it is under 4.5:1).
-- Dark only.
+  trade dots, and nothing else. Direction is always also carried by a sign or a verb.
+- The key number in a headline is green in dark mode. In light mode it stays ink with a pale
+  green highlighter stroke under it (`buy-highlight`), because green text on paper reads weaker.
+- Amber marks a new risk only.
 
 ## Typography
 
-One typeface, **Geist** (bundled in `assets/fonts`, OFL), on every platform. Big type is Medium
-with tight tracking; row titles and headings are SemiBold; everything else is Regular. Nothing is
-bold. The scale is 52 (the one big number on a screen), 34 / 32 (titles), 22 (sections), 17 (row
-titles and values), 16 (body), 14 (second lines), 13 (small print). Numbers are tabular wherever
-they line up or update.
+Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
+
+- **Instrument Serif** for anything that is read as a sentence or a title: Home's story, screen
+  titles, section headings, the company price, headline rows.
+- **Geist** for running text, names and controls. Regular, Medium and SemiBold; nothing is bold.
+- **Geist Mono** for every figure, ticker, date line and small-caps label, so numbers line up and
+  update without shifting.
 
 ## Layout
 
-- 24pt gutter. 40pt above a section heading. Rows are 72pt with a 42pt logo.
-- **No cards by default.** Lists are plain rows separated by a hairline that starts at the text.
-  Sections are separated by space. A filled box is allowed only for something that is genuinely a
-  container: a chip, an input, a quote, a day in the earnings strip.
-- **One hero per screen.** Home: the week's biggest insider buy (amount, who, the stock's line
-  with the buy marked). Company: the price and its chart. Every other screen: the list itself.
+- 24pt gutter. 34pt above a section heading. Rows are 70pt with a 42pt logo disc, separated by a
+  hairline that runs gutter to gutter.
+- **No cards by default.** A filled box is allowed only for a real container: a shelf tile, a
+  chip, an input, a quote, a day in the earnings strip.
+- **One lead per screen.** Home: the story of the day (headline, byline, the stock's line with
+  the buy marked). Company: the price, then one sentence on what insiders did in the past year.
+  Every other screen: the list itself.
 - Charts are full-bleed, edge to edge.
 - Every tappable thing is at least 44pt tall.
 
+## Screens
+
+- **Today (Home).** A mono date line with the S&P's move, search and account. The story of the
+  day, swipeable through the week's biggest buys; tapping opens the full-screen buy story. Then
+  shelves: Notable trades (tiles), Watchlist, Reporting this week, New filings, Just reported, and
+  the three indices in a mono line at the foot.
+- **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
+  sentence (replaced by the trade's details while scrubbing the chart); chart, range pills,
+  legend; a mono stats grid; then insider trades, buying vs. selling, earnings and the latest
+  filing.
+- **Insiders.** Text tabs with a brass underline and the live status beside them, filter chips,
+  small-caps day labels, and rows written as headlines ("Caterpillar director buys") with who and
+  their stake change under it, the amount and "CAT · 2H" on the right.
+
 ## Controls
 
-1. **Text tabs** switch what a screen shows (Live trades / Leaderboard, This week / Just reported,
-   Risks / Positives / Numbers). The current tab is white with a short white rule that slides.
-2. **Chips** filter the list under them. The selected chip is white.
-3. **Range pills** on the chart: one white pill that slides.
+1. **Text tabs** switch what a screen shows. The current tab is ink with a brass rule that slides.
+2. **Chips** filter the list under them. The selected chip is ink.
+3. **Range pills** on the chart: mono labels, one ink pill that slides.
 4. A compact **segmented toggle** sits beside a section heading for a two-way switch.
-
-Header actions are plain icons in 44pt targets; the account button is a disc with the user's
-initial; the one primary action on a screen (add to watchlist) is a white disc.
+5. The **tab bar** is five words; the current one is ink with a brass dot above it.
 
 ## Charts
 
-- One thin line (2pt, 1.5 in rows) on black, never smoothed: the line is the data. The big charts
-  (company page, Home hero, story, welcome) carry a soft glow and a faint wash of the line's
-  colour under it; sparklines in rows stay bare.
+- One thin line, never smoothed, with a faint wash of its colour under it.
 - **The chart is the product.** Dragging across the company chart is magnetic to insider trades:
-  within a thumb's width the crosshair lands on the trade with a firmer tap, the dot grows, and
-  the header shows who traded, how much, and what the stock has done since.
-- The company page takes the stock's direction: the range pill is green or red with the line.
-- The company chart has a dotted rule at the period's opening price, a crosshair with a date label
-  while scrubbing, and, while the price is live, a breathing end dot.
-- **Trade dots** have a ring of black. The two biggest trades in view get a caption ("CEO bought
-  $10.0M"): white text on a dark pill, joined to the dot by a faint leader. Captions keep the page
+  the crosshair lands on the trade with a firmer tap, the dot grows, and the header shows who
+  traded, how much, and what the stock has done since.
+- A dotted rule at the period's opening price; a breathing end dot while the price is live.
+- **Trade dots** have a ring of the page colour. The biggest trades in view get a mono caption
+  ("CEO bought $1.0M") on a raised pill, joined to the dot by a faint leader. Captions keep the
   gutter, never cover another caption or dot, and hide while scrubbing.
-- A dot on the first or last day slides along the line until it clears the edge.
 - Sparklines in rows are grey: the number beside them carries the direction.
 - On the web, sparklines draw on 2D canvases (a page allows only a few WebGL canvases).
-- Bar charts write their values out and their legends name only what is drawn.
 
-## Numbers
+## Numbers and words
 
-Price moves are a triangle and a size ("▲ 1.24%"). Dollar amounts carry a sign ("+$3.0M"). Revenue
-changes and EPS surprise are signed with one decimal ("Revenue +11.5%", "Beat +9.5%"). Always a
-true minus.
-
-## Signature screens
-
-- **Buy story.** Tapping Home's hero opens the trade full screen: a 68pt amount, who bought, a
-  tall chart with the buy marked, what the stock did since, the trade's facts, Share and "View".
-  Swipe sideways through the week's biggest buys.
-- **Welcome.** Signed-out people land on three swipeable pages that show the product working,
-  then choose "Get started" or "I already have an account".
-- **Launch.** The mark settles in on black and the cover fades into the first screen.
+Price moves are signed with a true minus ("+1.24%", "−0.76%"). Dollar amounts carry a sign
+("+$3.0M"). Headlines spell amounts out ("$48.2 million") and drop legal suffixes from names
+("Coca-Cola", not "Coca-Cola Co"). The wording lives in `src/lib/headline.ts`.
 
 ## Motion and touch
 
-Numbers roll to their value (`CountUp`) when they load or change. Home's sections rise in one
-after another.
-
-Tiles, chips and buttons sink slightly under the finger and spring back; full-width rows change
-fill. Tab rules and the range pill slide. The company chart draws in from the left, then its dots
-and captions fade in. Skeletons breathe. A selection tick for tabs, chips and chart scrub; a soft
-tap for buttons; a success tap when a company is added to the watchlist. With Reduce Motion
-everything lands instantly.
-
-## Brand
-
-The mark is a white price line with one green dot on black. `assets/icon.png`,
-`adaptive-icon.png`, `splash-icon.png`, `favicon.png` and the in-app `mark.png` are exported from
-the same drawing.
+Numbers roll to their value when they load or change. Home's sections rise in one after another.
+Tiles, chips and buttons sink slightly under the finger; tab rules and the range pill slide; the
+company chart draws in from the left. A selection tick for tabs, chips and chart scrub; a soft tap
+for buttons; a success tap when a company is added to the watchlist. With Reduce Motion everything
+lands instantly.
 
 ## Do's and Don'ts
 
-- Do remove before you decorate.
-- Do keep one big number per screen.
-- Don't add a card, border, tinted background or icon to make something "pop". Glow and wash
-  belong to the big charts only.
-- Don't colour anything green or red that is not money moving.
+- Do lead with a sentence when there is a story to tell.
+- Do set every number in the mono face.
+- Don't use brass for money, or green and red for anything that is not money moving.
+- Don't add a card, border or icon to make something "pop".
 - Don't add scores, ratings, gauges or labels like Bullish / Strong: removed on purpose.
-- Don't introduce a second typeface or a bold weight.
+- Don't read `colors` outside a component or a `themed()` sheet.

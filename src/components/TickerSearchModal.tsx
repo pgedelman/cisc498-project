@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Divider, IconButton, TickerAvatar } from "./ui";
@@ -204,7 +204,7 @@ function Separator() {
   return <Divider inset={avatarSize + avatarGap} />;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: gutter, gap: spacing.md },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
   searchBox: {
@@ -235,4 +235,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.xl,
   },
-});
+}));

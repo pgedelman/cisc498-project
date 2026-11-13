@@ -1,21 +1,16 @@
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
-import { colors, fonts } from "../theme";
+import { colors, fonts, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export type PillTone = "live" | "neutral" | "warning" | "danger";
 
-const toneColor: Record<PillTone, string> = {
-  live: colors.buy,
-  neutral: colors.textMuted,
-  warning: colors.warning,
-  danger: colors.sell,
-};
+const toneKey = { live: "buy", neutral: "textMuted", warning: "warning", danger: "sell" } as const;
 
 /** A quiet status: coloured dot + label. While live, a ring breathes out of the dot. */
 export function StatusPill({ label, tone }: { label: string; tone: PillTone }) {
-  const color = toneColor[tone];
+  const color = colors[toneKey[tone]];
   const reduceMotion = useReducedMotion();
   const ring = useSharedValue(0);
   const live = tone === "live";
@@ -39,9 +34,9 @@ export function StatusPill({ label, tone }: { label: string; tone: PillTone }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { flexDirection: "row", alignItems: "center", gap: 7 },
   dotBox: { width: 7, height: 7 },
   dot: { position: "absolute", width: 7, height: 7, borderRadius: 3.5 },
-  text: { ...fonts.medium, fontSize: 14 },
-});
+  text: { ...fonts.monoMedium, fontSize: 11, letterSpacing: 0.7, textTransform: "uppercase" },
+}));

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { gutter, spacing } from "../theme";
+import { gutter, spacing, themed } from "../theme";
 import { FeedScreen } from "./FeedScreen";
 import { SignalsScreen } from "./SignalsScreen";
 
@@ -26,6 +26,6 @@ export function InsidersScreen() {
   return view === "feed" ? <FeedScreen segment={segment} /> : <SignalsScreen segment={segment} />;
 }
 
-const styles = StyleSheet.create({
-  segment: { paddingHorizontal: gutter, marginTop: spacing.xs, marginBottom: spacing.lg },
-});
+const styles = themed(() => StyleSheet.create({
+  segment: { paddingHorizontal: gutter, marginTop: spacing.xs, marginBottom: spacing.md },
+}));

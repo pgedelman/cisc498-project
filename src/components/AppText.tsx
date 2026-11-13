@@ -1,8 +1,14 @@
 import { StyleSheet, Text, type TextProps } from "react-native";
-import { colors, fonts } from "../theme";
+import { colors, fonts, themed } from "../theme";
 
 export type TextVariant =
   | "hero"
+  /** The story of the day on Home: a sentence, not a number. */
+  | "headline"
+  | "story"
+  | "rowTitle"
+  | "mono"
+  | "eyebrow"
   | "display"
   | "title"
   | "heading"
@@ -32,21 +38,28 @@ export function AppText({ variant = "body", color, tabular, style, ...rest }: Ap
 }
 
 /**
- * The scale: 52 (the one big number on a screen), 34 / 32 (titles), 22
- * (sections), 17 (row titles and values), 16 (body), 14 (second lines),
- * 13 (small print). Big type is Medium with tight tracking; nothing is bold.
+ * Serif for headlines and the big number (hero 68, headline 40, display 40,
+ * title 34, heading 26, story 22, rowTitle 19); Geist for running text and
+ * controls (17 / 16 / 14 / 13); Geist Mono for figures and small-caps labels.
  */
-const styles = StyleSheet.create({
-  hero: { ...fonts.medium, fontSize: 52, lineHeight: 58, color: colors.text, letterSpacing: -1.6 },
-  display: { ...fonts.semibold, fontSize: 34, lineHeight: 40, color: colors.text, letterSpacing: -1.1 },
-  title: { ...fonts.semibold, fontSize: 32, lineHeight: 38, color: colors.text, letterSpacing: -1 },
-  heading: { ...fonts.semibold, fontSize: 22, lineHeight: 28, color: colors.text, letterSpacing: -0.5 },
-  subheading: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
+const styles = themed(() => StyleSheet.create({
+  hero: { ...fonts.serif, fontSize: 68, lineHeight: 72, color: colors.text, letterSpacing: -1.4 },
+  headline: { ...fonts.serif, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -0.4 },
+  display: { ...fonts.serif, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.4 },
+  title: { ...fonts.serif, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.4 },
+  heading: { ...fonts.serif, fontSize: 26, lineHeight: 32, color: colors.text },
+  story: { ...fonts.serif, fontSize: 22, lineHeight: 28, color: colors.text },
+  rowTitle: { ...fonts.serif, fontSize: 19, lineHeight: 24, color: colors.text },
+  subheading: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
   body: { ...fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
-  bodyStrong: { ...fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
+  bodyStrong: { ...fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text, letterSpacing: -0.1 },
   caption: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   label: { ...fonts.medium, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   micro: { ...fonts.regular, fontSize: 13, lineHeight: 17, color: colors.textMuted },
-  figure: { ...fonts.medium, fontSize: 17, lineHeight: 22, color: colors.text, letterSpacing: -0.2 },
+  figure: { ...fonts.monoMedium, fontSize: 15, lineHeight: 20, color: colors.text },
+  /** A small figure or ticker under a row's amount. */
+  mono: { ...fonts.mono, fontSize: 12, lineHeight: 16, color: colors.textMuted, letterSpacing: 0.3 },
+  /** Small-caps label: dates, section eyebrows, chart footers. */
+  eyebrow: { ...fonts.monoMedium, fontSize: 12, lineHeight: 16, color: colors.textMuted, letterSpacing: 0.8, textTransform: "uppercase" },
   tabular: { fontVariant: ["tabular-nums"] },
-});
+}));

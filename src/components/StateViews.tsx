@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors, spacing } from "../theme";
+import { colors, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 
@@ -55,7 +55,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
   iconDisc: {
     width: 64,
@@ -69,4 +69,4 @@ const styles = StyleSheet.create({
   centerText: { textAlign: "center" },
   message: { maxWidth: 300, lineHeight: 20 },
   action: { marginTop: spacing.md, alignSelf: "stretch", maxWidth: 280, width: "100%" },
-});
+}));

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import { tick } from "../lib/haptics";
-import { colors, fonts, motion, radius, spacing } from "../theme";
+import { colors, fonts, motion, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
@@ -102,7 +102,7 @@ function Sliding<T extends string>({
   }, [tx, tw, reduceMotion, x, w]);
 
   const indicator = useAnimatedStyle(() => ({ width: w.value, opacity: w.value > 0 ? 1 : 0, transform: [{ translateX: x.value }] }));
-  const look = LOOK[variant];
+  const look = LOOK()[variant];
 
   return (
     <View style={look.row} accessibilityRole="tablist">
@@ -135,23 +135,23 @@ function Sliding<T extends string>({
 const PILL_H = 32;
 const SEGMENT_H = 30;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chips: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
-  chip: { height: 36, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: "center", backgroundColor: colors.surfaceRaised },
+  chip: { height: 36, paddingHorizontal: 15, borderRadius: radius.pill, justifyContent: "center", backgroundColor: colors.surface },
   chipSelected: { backgroundColor: colors.primary },
-  chipText: { ...fonts.medium, fontSize: 14, color: colors.text },
+  chipText: { ...fonts.medium, fontSize: 13.5, color: colors.textSecondary },
   chipTextSelected: { color: colors.onPrimary },
 
   tabsRow: { flexDirection: "row", gap: 24, alignItems: "flex-start" },
-  tabsIndicator: { position: "absolute", left: 0, bottom: 0, height: 2, borderRadius: 1, backgroundColor: colors.primary },
-  tab: { height: 40, justifyContent: "flex-start" },
-  tabText: { ...fonts.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: colors.tabInactive },
+  tabsIndicator: { position: "absolute", left: 0, bottom: 0, height: 2, borderRadius: 1, backgroundColor: colors.accent },
+  tab: { height: 34, justifyContent: "flex-start" },
+  tabText: { ...fonts.medium, fontSize: 15, lineHeight: 22, color: colors.textMuted },
   tabTextSelected: { color: colors.text },
 
   pillsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pillsIndicator: { position: "absolute", left: 0, top: 0, height: PILL_H, borderRadius: PILL_H / 2, backgroundColor: colors.primary },
+  pillsIndicator: { position: "absolute", left: 0, top: 2, height: PILL_H - 4, borderRadius: PILL_H / 2, backgroundColor: colors.primary },
   pill: { minWidth: 52, height: PILL_H, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
-  pillText: { ...fonts.semibold, fontSize: 14, color: colors.textMuted },
+  pillText: { ...fonts.monoMedium, fontSize: 12, letterSpacing: 0.7, color: colors.textMuted },
   pillTextSelected: { color: colors.onPrimary },
 
   track: { flexDirection: "row", alignSelf: "flex-start", backgroundColor: colors.surfaceRaised, borderRadius: 10, padding: 2 },
@@ -159,10 +159,10 @@ const styles = StyleSheet.create({
   segment: { height: SEGMENT_H, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
   segmentText: { ...fonts.medium, fontSize: 13, color: colors.textSecondary },
   segmentTextSelected: { color: colors.text },
-});
+}));
 
-const LOOK = {
+const LOOK = () => ({
   tabs: { row: styles.tabsRow, indicator: styles.tabsIndicator, item: styles.tab, text: styles.tabText, textSelected: styles.tabTextSelected },
   pills: { row: styles.pillsRow, indicator: styles.pillsIndicator, item: styles.pill, text: styles.pillText, textSelected: styles.pillTextSelected },
   segmented: { row: styles.track, indicator: styles.thumb, item: styles.segment, text: styles.segmentText, textSelected: styles.segmentTextSelected },
-} as const;
+}) as const;

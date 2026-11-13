@@ -3,7 +3,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Appearance, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Launch } from "./src/components/Launch";
@@ -14,7 +14,8 @@ import { persistOptions, queryClient, registerQueryClientListeners } from "./src
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ConfigErrorScreen } from "./src/screens/ConfigErrorScreen";
 import { useAuthStore } from "./src/store/authStore";
-import { colors, fontFiles } from "./src/theme";
+import { useThemeStore } from "./src/store/themeStore";
+import { colors, fontFiles, themed } from "./src/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -22,7 +23,15 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   const initialize = useAuthStore((s) => s.initialize);
   const authReady = useAuthStore((s) => s.initialized);
-  const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured);
+  const scheme = useThemeStore((s) => s.scheme);
+  const themeReady = useThemeStore((s) => s.initialized);
+  const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured) && themeReady;
+
+  useEffect(() => {
+    useThemeStore.getState().initialize();
+    const subscription = Appearance.addChangeListener(() => useThemeStore.getState().systemChanged());
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => registerQueryClientListeners(), []);
   useFinnhubLifecycle();
@@ -38,10 +47,11 @@ export default function App() {
   if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    // Keyed on the palette: switching between dark and light repaints every screen.
+    <GestureHandlerRootView key={scheme} style={styles.root}>
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-          <StatusBar style="light" />
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           <View style={styles.root}>
             {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
             <OfflineBanner />
@@ -53,6 +63,6 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-});
+}));

@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText } from "../../components/AppText";
 import { BrandMark } from "../../components/BrandMark";
 import { PriceChart } from "../../components/Charts";
-import { colors, gutter, spacing } from "../../theme";
+import { colors, gutter, spacing, themed } from "../../theme";
 
 /** An invented price line for the sign-in illustration: no company, no amounts. */
 const DEMO = [
@@ -56,7 +56,7 @@ export function AuthLayout({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: gutter, paddingTop: spacing.xl, paddingBottom: spacing.xl },
@@ -64,4 +64,4 @@ const styles = StyleSheet.create({
   art: { marginTop: spacing.sm },
   heading: { gap: spacing.sm },
   subtitle: { fontSize: 17, lineHeight: 25 },
-});
+}));

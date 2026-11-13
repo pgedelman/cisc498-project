@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
-import { colors, fonts, radius, tabBarHeight } from "../theme";
+import { colors, fonts, radius, tabBarHeight, themed } from "../theme";
 import { AppText } from "./AppText";
 
 /** The tab bar plus a little air. */
@@ -61,7 +61,7 @@ export function OfflineBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100, elevation: 100 },
   pill: {
     flexDirection: "row",
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   text: { ...fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
-});
+}));

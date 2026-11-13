@@ -11,7 +11,7 @@ import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage } from "../lib/errors";
 import { type FilingsSort, sortReports } from "../lib/reports";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const SORTS: { value: FilingsSort; label: string }[] = [
   { value: "newest", label: "Newest" },
@@ -76,7 +76,7 @@ export function FilingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   statusRow: {
@@ -87,4 +87,4 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: spacing.xs,
   },
-});
+}));

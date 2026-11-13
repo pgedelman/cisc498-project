@@ -1,9 +1,9 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /** The black page: launch screen and the field behind the app icon. */
-const BACKGROUND = "#000000";
+const BACKGROUND = "#0C0B0A";
 /** Green: the notification accent. */
-const BRAND = "#00C873";
+const BRAND = "#4FD08A";
 
 /**
  * Expo app configuration. Public runtime values (Supabase URL, publishable
@@ -19,7 +19,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
-  userInterfaceStyle: "dark",
+  userInterfaceStyle: "automatic",
   backgroundColor: BACKGROUND,
   ios: {
     supportsTablet: true,

@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { avatarGap, avatarSize, colors, fonts, gutter } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Sparkline } from "./Charts";
 import { TickerAvatar } from "./ui";
@@ -98,7 +98,7 @@ export const StockRow = memo(function StockRow({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -114,4 +114,4 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   ticker: { flexShrink: 1 },
   right: { alignItems: "flex-end", gap: 2 },
-});
+}));

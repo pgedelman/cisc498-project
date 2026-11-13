@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode, useState } from "react";
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
-import { colors, fonts, radius, spacing } from "../theme";
+import { colors, fonts, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export interface FormFieldProps extends TextInputProps {
@@ -49,7 +49,7 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(function FormFiel
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { gap: spacing.sm },
   inputRow: {
     flexDirection: "row",
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
     // Web: the row draws its own focus ring.
     outlineWidth: 0,
   },
-});
+}));

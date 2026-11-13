@@ -9,7 +9,7 @@ import { StyleSheet, View } from "react-native";
 import { type CompanyEarnings, earningsOutcome, formatEps, formatSurpriseShort, HOUR_LABEL, localDay, nextEarnings, type Outcome } from "../lib/earnings";
 import { formatChange, formatShortDay } from "../lib/format";
 import { type FilingReport, metricChange } from "../lib/reports";
-import { colors, fonts, gutter, spacing } from "../theme";
+import { colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Chip, FormTag } from "./ReportParts";
 import { Touchable } from "./Touchable";
@@ -73,7 +73,7 @@ export function CompanyReportSection({ report, onOpen }: { report: FilingReport 
   );
 }
 
-const OUTCOME_COLOR = { beat: colors.buy, miss: colors.sell, inline: colors.textSecondary, pending: colors.textMuted } as const;
+const OUTCOME_KEY = { beat: "buy", miss: "sell", inline: "textSecondary", pending: "textMuted" } as const;
 const OUTCOME_TEXT = { beat: "Beat", miss: "Miss", inline: "In line", pending: "Upcoming" } as const;
 
 /** Next report date, then EPS actual vs estimate as paired bars for the last four quarters. */
@@ -124,9 +124,9 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
                 <AppText style={styles.epsValue} tabular numberOfLines={1}>{formatEps(r.eps_actual).replace("-", "−")}</AppText>
                 <View style={[styles.barPair, { height: H }]}>
                   <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_estimate ?? 0) / max) * H), backgroundColor: colors.barNeutral }]} />
-                  <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_actual ?? 0) / max) * H), backgroundColor: OUTCOME_COLOR[outcome] }]} />
+                  <View style={[styles.epsBar, { height: Math.max(2, (Math.abs(r.eps_actual ?? 0) / max) * H), backgroundColor: colors[OUTCOME_KEY[outcome]] }]} />
                 </View>
-                <AppText variant="micro" color={OUTCOME_COLOR[outcome]} style={[styles.center, styles.outcome]} numberOfLines={1} adjustsFontSizeToFit>
+                <AppText variant="micro" color={colors[OUTCOME_KEY[outcome]]} style={[styles.center, styles.outcome]} numberOfLines={1} adjustsFontSizeToFit>
                   {OUTCOME_TEXT[outcome]}{outcome === "inline" ? "" : formatSurpriseShort(r.eps_surprise_pct)}
                 </AppText>
                 <AppText variant="micro" style={styles.center}>Q{r.fiscal_quarter} {String(r.fiscal_year).slice(2)}</AppText>
@@ -141,7 +141,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
           <AppText variant="micro">Expected EPS</AppText>
           {legend.map((o) => (
             <View key={o} style={styles.legendItem}>
-              <View style={[styles.swatch, { backgroundColor: OUTCOME_COLOR[o] }]} />
+              <View style={[styles.swatch, { backgroundColor: colors[OUTCOME_KEY[o]] }]} />
               <AppText variant="micro">Actual, {OUTCOME_TEXT[o].toLowerCase()}</AppText>
             </View>
           ))}
@@ -151,7 +151,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
   padded: { paddingHorizontal: gutter },
@@ -177,4 +177,4 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, rowGap: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 8 },
   swatch: { width: 8, height: 8, borderRadius: 2 },
-});
+}));

@@ -7,7 +7,7 @@ import { BrandMark } from "../../components/BrandMark";
 import { Button } from "../../components/Button";
 import { PriceChart } from "../../components/Charts";
 import type { AuthStackParamList } from "../../navigation/types";
-import { colors, fonts, gutter, spacing } from "../../theme";
+import { colors, fonts, gutter, spacing, themed } from "../../theme";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
@@ -80,17 +80,17 @@ export function WelcomeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   brand: { paddingHorizontal: gutter, paddingTop: spacing.lg },
   page: { flex: 1, justifyContent: "center" },
   art: { height: 230 },
   copy: { paddingHorizontal: gutter, paddingTop: spacing.xxl, gap: spacing.md },
-  title: { ...fonts.semibold, fontSize: 36, lineHeight: 41, letterSpacing: -1.3, color: colors.text },
+  title: { ...fonts.serif, fontSize: 42, lineHeight: 46, letterSpacing: -0.4, color: colors.text },
   body: { fontSize: 18, lineHeight: 26 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingVertical: spacing.lg },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
   dotOn: { width: 20, backgroundColor: colors.text },
   actions: { paddingHorizontal: gutter, paddingBottom: spacing.md, gap: spacing.xs },
-});
+}));

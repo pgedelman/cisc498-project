@@ -12,7 +12,7 @@ import { BarGroup, CartesianChart, useChartPressState } from "victory-native";
 import { scheduleOnRN } from "react-native-worklets";
 import type { ActivityPoint } from "../lib/api";
 import { formatCompactCurrency } from "../lib/format";
-import { colors, spacing } from "../theme";
+import { colors, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export type ChartMetric = "value" | "count";
@@ -134,7 +134,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   summary: { gap: 6, marginBottom: spacing.md },
   legendRow: { flexDirection: "row", gap: spacing.lg, flexWrap: "wrap" },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -148,4 +148,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderStyle: "dashed",
   },
-});
+}));

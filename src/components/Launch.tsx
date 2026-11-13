@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Image, StyleSheet } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
-import { colors } from "../theme";
+import { colors, themed } from "../theme";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mark = require("../../assets/mark.png");
@@ -43,7 +43,7 @@ export function Launch() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   cover: { backgroundColor: colors.background, alignItems: "center", justifyContent: "center", zIndex: 200, elevation: 200 },
   mark: { width: 96, height: 96 },
-});
+}));

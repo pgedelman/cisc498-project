@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { ActivityIndicator, StyleSheet, View, type ViewStyle } from "react-native";
-import { colors, fonts, radius, spacing } from "../theme";
+import { colors, fonts, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
@@ -19,16 +19,16 @@ export interface ButtonProps {
   accessibilityHint?: string;
 }
 
-const palette: Record<Variant, { bg: string; fg: string }> = {
+const palette = (): Record<Variant, { bg: string; fg: string }> => ({
   primary: { bg: colors.primary, fg: colors.onPrimary },
   secondary: { bg: colors.surfaceRaised, fg: colors.text },
   ghost: { bg: "transparent", fg: colors.text },
   danger: { bg: colors.surfaceRaised, fg: colors.sell },
-};
+});
 
 /** Full-width pill button. It sinks slightly under the finger and gives a soft tap. */
 export function Button({ title, onPress, variant = "primary", loading, disabled, icon, style, testID, accessibilityHint }: ButtonProps) {
-  const p = palette[variant];
+  const p = palette()[variant];
   const inactive = disabled || loading;
   return (
     <Touchable
@@ -55,7 +55,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   base: {
     minHeight: 56,
     borderRadius: radius.pill,
@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
   inactive: { opacity: 0.45 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { ...fonts.semibold, fontSize: 17, letterSpacing: -0.2 },
-});
+}));

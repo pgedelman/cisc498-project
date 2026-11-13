@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
 import { EarningsRow } from "../components/EarningsRow";
@@ -11,23 +12,28 @@ import { ReportFeedCard } from "../components/ReportParts";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
-import { changeLabel, ChangeText, RowDivider, ScreenHeader, SectionHeader, SkeletonRows } from "../components/ui";
+import { amountText } from "../components/TradeCard";
+import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
+import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
 import { useWatchlist } from "../hooks/useWatchlist";
-import type { BigBuy, WatchlistItem } from "../lib/api";
+import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
-import { formatPrice } from "../lib/format";
+import { formatPrice, prettifyName } from "../lib/format";
+import { shortOwner } from "../lib/headline";
+import { describeTrade, shortRole } from "../lib/signal";
 import { dayChange, type Sparkline as SparkData } from "../lib/prices";
-import { avatarGap, avatarSize, colors, fonts, gutter, sectionGap, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
 
 const ROWS = 3;
 /** Watched companies and upcoming reports shown on Home; the rest are one tap away. */
 const WATCHED = 5;
 const UPCOMING = 4;
+const NOTABLE = 8;
 
 const MARKETS = [
   { symbol: "SPY", name: "S&P" },
@@ -35,19 +41,21 @@ const MARKETS = [
   { symbol: "DIA", name: "Dow" },
 ] as const;
 
-/**
- * One index in the quiet line under the title: its name and today's move.
- * The move is the tracking fund's (SPY, QQQ, DIA), which is what the label
- * means to a reader. Rendered only when there is data.
- */
-function Market({ symbol, name, closes }: { symbol: string; name: string; closes: number[] }) {
+/** Today's move of one index, read from its tracking fund (SPY, QQQ, DIA). Null until there is data. */
+function useMarketMove(symbol: string, closes: number[]) {
   const live = useLivePrice(symbol);
   const change = live.changePercent !== null ? live.changePercent / 100 : dayChange(closes);
   const price = live.price ?? (closes.length ? closes[closes.length - 1] : null);
+  return { change, price };
+}
+
+/** One index and its move, in the small-caps mono line: "S&P −0.54%". */
+function Market({ symbol, name, closes }: { symbol: string; name: string; closes: number[] }) {
+  const { change, price } = useMarketMove(symbol, closes);
   if (change === null) return null;
   return (
     <AppText
-      variant="caption"
+      variant="eyebrow"
       tabular
       numberOfLines={1}
       accessibilityLabel={`${name} ${change >= 0 ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}% today${
@@ -55,10 +63,37 @@ function Market({ symbol, name, closes }: { symbol: string; name: string; closes
       }`}
     >
       {name}{" "}
-      <AppText variant="caption" tabular color={change >= 0 ? colors.buy : colors.sell} style={styles.medium}>
+      <AppText variant="eyebrow" tabular color={change >= 0 ? colors.buy : colors.sell}>
         {changeLabel(change)}
       </AppText>
     </AppText>
+  );
+}
+
+/** A notable trade on Home's shelf: ticker, the amount in the serif, who. */
+function TradeTile({ item, onPress }: { item: FeedItem; onPress: () => void }) {
+  const story = describeTrade(item);
+  const role = shortRole(item.owner_title);
+  const tone = story.routine ? colors.text : story.tone === "buy" ? colors.buy : story.tone === "sell" ? colors.sell : colors.text;
+  return (
+    <Touchable
+      onPress={onPress}
+      style={styles.tile}
+      scale={0.97}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.company?.ticker}: ${prettifyName(item.reporting_owner_name)}${role ? `, ${role}` : ""}. ${story.headline}`}
+      testID={`home-trade-${item.company?.ticker}`}
+    >
+      <View style={styles.tileTop}>
+        <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={26} />
+        <AppText variant="figure" style={styles.tileTicker} numberOfLines={1}>{item.company?.ticker}</AppText>
+      </View>
+      <AppText variant="heading" color={tone} numberOfLines={1} adjustsFontSizeToFit style={styles.tileAmount}>
+        {amountText(item, story)}
+      </AppText>
+      <AppText variant="micro" color={colors.textSecondary} numberOfLines={1}>{shortOwner(prettifyName(item.reporting_owner_name))}</AppText>
+      <AppText variant="micro" numberOfLines={1}>{role ?? story.action}</AppText>
+    </Touchable>
   );
 }
 
@@ -86,7 +121,7 @@ function WatchRow({ item, spark, onPress }: { item: WatchlistItem; spark?: Spark
   );
 }
 
-/** Home: the week's biggest insider buy, then your watchlist, who reports next, and new filings. */
+/** Home: the story of the day, a shelf of notable trades, then your watchlist, who reports next, and new filings. */
 export function HomeScreen() {
   const navigation = useNavigation();
   const now = useNow();
@@ -96,6 +131,8 @@ export function HomeScreen() {
   const upcoming = useEarningsCalendar(0, 7);
   const reported = useEarningsCalendar(-4, 0);
   const watchlist = useWatchlist();
+  const feed = useInsiderFeed("key");
+  const insets = useSafeAreaInsets();
   const watched = (watchlist.data ?? []).filter((w) => w.company).slice(0, WATCHED);
   const watchSparks = useSparklines(watched.map((w) => w.company!.id));
   const today = localDay(0);
@@ -109,6 +146,8 @@ export function HomeScreen() {
   const refreshing = reports.isRefetching || upcoming.isRefetching || reported.isRefetching || markets.isRefetching;
   const nextUp = pickUpcoming(upcoming.data ?? [], today, UPCOMING);
   const results = pickReported(reported.data ?? [], ROWS);
+  const notable = feed.items.filter((t) => t.company).slice(0, NOTABLE);
+  const dateline = new Date(now).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const hasMarket = MARKETS.some((m) => (markets.data?.[m.symbol]?.length ?? 0) > 0);
 
   return (
@@ -129,17 +168,33 @@ export function HomeScreen() {
         />
       }
     >
-      <ScreenHeader title="Today" right={<HeaderActions />} />
-
-      {hasMarket ? (
-        <View style={styles.markets}>
-          {MARKETS.map((m) => <Market key={m.symbol} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
+      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+        <View style={styles.dateline} accessibilityRole="header">
+          <AppText variant="eyebrow" numberOfLines={1}>{dateline}</AppText>
+          {hasMarket ? (
+            <>
+              <AppText variant="eyebrow" color={colors.textFaint}>·</AppText>
+              <Market symbol={MARKETS[0].symbol} name={MARKETS[0].name} closes={markets.data?.[MARKETS[0].symbol] ?? []} />
+            </>
+          ) : null}
         </View>
-      ) : null}
+        <HeaderActions />
+      </View>
 
       <Animated.View style={styles.hero} entering={FadeInDown.duration(480).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
       </Animated.View>
+
+      {notable.length ? (
+        <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(50)}>
+          <SectionHeader title="Notable trades" actionLabel="See all" onAction={() => navigation.navigate("MainTabs", { screen: "Insiders" })} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+            {notable.map((item) => (
+              <TradeTile key={item.id} item={item} onPress={() => item.company && openCompany(item.company.id, item.company.ticker)} />
+            ))}
+          </ScrollView>
+        </Animated.View>
+      ) : null}
 
       <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(70)}>
         <SectionHeader
@@ -236,19 +291,43 @@ export function HomeScreen() {
         </Animated.View>
       ) : null}
 
+      {hasMarket ? (
+        <View style={styles.markets}>
+          {MARKETS.map((m) => <Market key={m.symbol} symbol={m.symbol} name={m.name} closes={markets.data?.[m.symbol] ?? []} />)}
+          <AppText variant="eyebrow" color={colors.textFaint}>Today</AppText>
+        </View>
+      ) : null}
+
       <TickerSearchModal visible={addOpen} onClose={() => setAddOpen(false)} />
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   padded: { paddingHorizontal: gutter },
   medium: { ...fonts.medium },
-  markets: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 2, paddingHorizontal: gutter },
-  hero: { paddingTop: 36 },
+  header: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10, minHeight: 44 },
+  dateline: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
+  markets: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 18,
+    rowGap: 4,
+    marginHorizontal: gutter,
+    marginTop: sectionGap,
+    paddingTop: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  hero: { paddingTop: 22 },
+  shelf: { paddingHorizontal: gutter, gap: 10 },
+  tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
+  tileTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tileTicker: { fontSize: 13, letterSpacing: 0.5, flex: 1 },
+  tileAmount: { fontSize: 30, lineHeight: 36, marginTop: 12, marginBottom: 2 },
   section: { paddingTop: sectionGap },
   prompt: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, paddingVertical: 14 },
   promptDisc: {
@@ -259,4 +338,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

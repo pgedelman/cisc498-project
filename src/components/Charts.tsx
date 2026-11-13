@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { tap, tick } from "../lib/haptics";
-import { colors, fonts, motion } from "../theme";
+import { colors, fonts, motion, themed } from "../theme";
 
 /** Green when the line ends higher than it started, red when lower. */
 export function trendColor(values: number[]): string {
@@ -567,7 +567,7 @@ export function PriceChart({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chart: { width: "100%" },
   pill: {
     position: "absolute",
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
   },
   measure: { opacity: 0, left: 0, top: 0 },
-  pillText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.text, fontVariant: ["tabular-nums"] },
+  pillText: { ...fonts.mono, fontSize: 11, lineHeight: 16, color: colors.text },
   leader: { position: "absolute", width: 1, backgroundColor: colors.textFaint },
   scrub: {
     position: "absolute",
@@ -590,5 +590,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scrubText: { ...fonts.medium, fontSize: 12, color: colors.text, fontVariant: ["tabular-nums"] },
-});
+  scrubText: { ...fonts.mono, fontSize: 11, color: colors.text },
+}));

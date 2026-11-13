@@ -8,7 +8,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
 import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { avatarGap, avatarSize, colors, fonts, gutter, spacing } from "../theme";
+import { avatarGap, avatarSize, colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { TickerAvatar } from "./ui";
 
@@ -66,7 +66,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
           <AppText variant="micro">{formatShortDay(row.filed_at)}</AppText>
         </View>
         {row.biggest_change ? (
-          <AppText variant="body" numberOfLines={2} color={colors.textSecondary} style={styles.headline}>
+          <AppText variant="rowTitle" numberOfLines={2} style={styles.headline}>
             {row.biggest_change}
           </AppText>
         ) : null}
@@ -81,7 +81,7 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
 });
 
 /** Severity is a fact from the filing, not a verdict: weight of white, never green, red or amber. */
-const SEVERITY_COLOR = { high: colors.text, medium: colors.textSecondary, low: colors.textMuted } as const;
+const SEVERITY_KEY = { high: "text", medium: "textSecondary", low: "textMuted" } as const;
 
 /**
  * One risk or positive in the report's list: its facts, title, why it matters
@@ -97,12 +97,12 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
         {positive ? (
           <Chip text="Positive" color={colors.buy} />
         ) : item.severity && item.change !== "removed" ? (
-          <Chip text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={SEVERITY_COLOR[item.severity]} />
+          <Chip text={`${item.severity[0].toUpperCase()}${item.severity.slice(1)} risk`} color={colors[SEVERITY_KEY[item.severity]]} />
         ) : null}
         {change ? <Chip text={change} color={item.change === "new" && !positive ? colors.warning : colors.textSecondary} /> : null}
         <AppText variant="caption">{item.section === "mdna" ? "MD&A" : "Risk Factors"}</AppText>
       </View>
-      <AppText variant="subheading" style={styles.itemTitle}>{item.title}</AppText>
+      <AppText variant="story" style={styles.itemTitle}>{item.title}</AppText>
       {item.why_it_matters ? <AppText variant="body" color={colors.textSecondary}>{item.why_it_matters}</AppText> : null}
       {item.quote ? (
         <Pressable
@@ -194,7 +194,7 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   pressed: { backgroundColor: colors.surface },
   chipText: { ...fonts.medium },
@@ -219,4 +219,4 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.lg },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   swatchGap: { marginLeft: 8 },
-});
+}));

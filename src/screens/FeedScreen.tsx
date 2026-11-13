@@ -13,7 +13,7 @@ import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/u
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const FILTERS: { value: FeedFilter; label: string }[] = [
   { value: "key", label: "Key trades" },
@@ -39,6 +39,16 @@ const EMPTY_COPY: Record<FeedFilter, string> = {
   all: "New Form 4 filings appear here automatically as the SEC sync runs.",
 };
 
+/** "Today", "Yesterday", or "Mon, Nov 9" for the day a trade was filed. */
+function dayLabel(iso: string, now: number): string {
+  const date = new Date(iso);
+  const start = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+  const days = Math.round((start(now) - start(date.getTime())) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
 const liveCopy: Record<RealtimeStatus, { label: string; tone: "live" | "neutral" | "warning" }> = {
   live: { label: "Live", tone: "live" },
   connecting: { label: "Connecting", tone: "neutral" },
@@ -61,17 +71,25 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: FeedItem & { relatedFilers: number } }) => (
-      <TradeCard
+    ({ item, index }: { item: FeedItem & { relatedFilers: number }; index: number }) => {
+      // A small-caps day label opens each day's trades: TODAY, YESTERDAY, then the date.
+      const day = dayLabel(item.filing_date, now);
+      const previous = index > 0 ? dayLabel(feed.items[index - 1].filing_date, now) : null;
+      return (
+        <View>
+          {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
+          <TradeCard
         trade={item}
         company={item.company}
         now={now}
         highlighted={freshIds.has(item.id)}
         relatedFilers={item.relatedFilers}
-        onPress={() => openCompany(item)}
-      />
-    ),
-    [now, freshIds, openCompany],
+            onPress={() => openCompany(item)}
+          />
+        </View>
+      );
+    },
+    [now, freshIds, openCompany, feed.items],
   );
 
   const loadMore = () => {
@@ -91,12 +109,15 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          {segment}
-          <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
-          <View style={styles.statusRow}>
-            <StatusPill label={live.label} tone={live.tone} />
-            <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
+          <View>
+            {segment}
+            <View style={styles.status}>
+              <StatusPill label={live.label} tone={live.tone} />
+              <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
+            </View>
           </View>
+          <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
+          <View style={styles.gap} />
         </View>
       }
       onEndReached={loadMore}
@@ -133,17 +154,12 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: gutter,
-    minHeight: 44,
-    marginTop: spacing.xs,
-  },
+  status: { position: "absolute", right: gutter - 6, top: 0, height: 34, flexDirection: "row", alignItems: "center", gap: 6 },
+  gap: { height: spacing.sm },
+  day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   footer: { marginVertical: spacing.lg },
   end: { textAlign: "center", marginVertical: spacing.xl },
-});
+}));

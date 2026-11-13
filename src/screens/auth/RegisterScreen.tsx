@@ -9,7 +9,7 @@ import { FormField } from "../../components/FormField";
 import { MIN_PASSWORD_LENGTH, type RegistrationErrors, validateRegistration } from "../../lib/validation";
 import type { AuthStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
-import { colors, spacing } from "../../theme";
+import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -134,8 +134,8 @@ export function RegisterScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   form: { gap: spacing.lg },
   footer: { alignItems: "center", gap: spacing.xs },
   confirm: { gap: spacing.md, alignItems: "flex-start" },
-});
+}));

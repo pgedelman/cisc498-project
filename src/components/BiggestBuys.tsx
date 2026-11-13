@@ -1,28 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, View } from "react-native";
+import { type NativeScrollEvent, type NativeSyntheticEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSparklines } from "../hooks/usePrices";
 import { type BigBuy, fetchBiggestBuys, queryKeys } from "../lib/api";
-import { formatCompactCurrency, prettifyName, timeAgo } from "../lib/format";
+import { formatCompactCurrency, formatPrice, formatShortDay, prettifyName, timeAgo } from "../lib/format";
+import { buyHeadline, shortCompany, shortOwner } from "../lib/headline";
 import { changeSince, indexOnOrAfter } from "../lib/prices";
 import { shortRole } from "../lib/signal";
-import { colors, fonts, gutter, spacing } from "../theme";
+import { colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { BuyStory } from "./BuyStory";
 import { Sparkline } from "./Charts";
-import { CountUp } from "./CountUp";
 import { Touchable } from "./Touchable";
-import { changeLabel, Skeleton, TickerAvatar } from "./ui";
+import { changeLabel, Skeleton } from "./ui";
 
 const DAYS = 7;
 const WIDE_DAYS = 30;
 const CHART_H = 172;
 
 /**
- * Home's hero: the largest insider purchases, one per page, straight on the
- * page with no card. Each page is the amount (the one big number on the
- * screen), who bought, and the stock's last three months with the buy marked
- * and captioned on the line. A quiet week falls back to the month.
+ * Home's story of the day: the largest insider purchases, one per page,
+ * straight on the page with no card. Each page is a sentence ("A 10% owner
+ * just put $48.2 million into Coca-Cola."), who bought and at what price, and
+ * the stock's last three months with the buy marked on the line. A quiet week
+ * falls back to the month.
  */
 export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBuy) => void }) {
   const [width, setWidth] = useState(0);
@@ -48,9 +49,10 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
   if (buys.isPending) {
     return (
       <View key="loading" style={styles.loading} accessibilityLabel="Loading" accessibilityRole="progressbar">
-        <Skeleton width={190} height={14} />
-        <Skeleton width={230} height={52} radius={12} style={styles.loadingAmount} />
-        <Skeleton width={260} height={14} />
+        <Skeleton width={210} height={12} />
+        <Skeleton width="92%" height={36} radius={10} style={styles.loadingAmount} />
+        <Skeleton width="70%" height={36} radius={10} />
+        <Skeleton width={240} height={14} style={styles.loadingAmount} />
         <Skeleton width="100%" height={CHART_H - 40} radius={12} style={styles.loadingChart} />
       </View>
     );
@@ -84,6 +86,12 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
               const hasChart = !!line && line.closes.length >= 2;
               const markerAt = line ? indexOnOrAfter(line.days, item.transaction_date) : -1;
               const since = changeSince(line, item.transaction_date);
+              const [before, amount, after] = buyHeadline({
+                role,
+                value: item.total_value,
+                company: shortCompany(item.company?.company_name, item.company?.ticker),
+                recent: !quiet,
+              });
               return (
                 <Touchable
                   key={item.id}
@@ -98,31 +106,17 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                   testID={`big-buy-${item.company?.ticker}`}
                 >
                   <View style={styles.text}>
-                    <AppText variant="caption">
+                    <AppText variant="eyebrow" color={colors.accent}>
                       {i === 0 ? `Biggest insider buy ${period}` : `No. ${i + 1} ${period}`}
                     </AppText>
-                    {near ? (
-                      <CountUp
-                        variant="hero"
-                        color={colors.buy}
-                        value={item.total_value}
-                        format={(v) => `+${formatCompactCurrency(v)}`}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        style={styles.amount}
-                      />
-                    ) : (
-                      <AppText variant="hero" style={styles.amount}> </AppText>
-                    )}
-                    <View style={styles.company}>
-                      <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={24} />
-                      <AppText variant="bodyStrong" numberOfLines={1}>{item.company?.ticker ?? "—"}</AppText>
-                      <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.flex}>
-                        {item.company?.company_name}
-                      </AppText>
-                    </View>
-                    <AppText variant="caption" numberOfLines={1}>
-                      {role ? `${owner}, ${role}` : owner} · {timeAgo(item.filing_date, now)}
+                    <AppText variant="headline" style={styles.headline}>
+                      {before}
+                      <AppText variant="headline" color={colors.buyInk} style={styles.marked}>{amount}</AppText>
+                      {after}
+                    </AppText>
+                    <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.byline}>
+                      {shortOwner(owner)} · bought {formatShortDay(item.transaction_date, now)}
+                      {item.price_per_share > 0 ? ` at ${formatPrice(item.price_per_share)}` : ""}
                     </AppText>
                   </View>
                   {hasChart ? (
@@ -135,18 +129,18 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                             height={CHART_H}
                             captionInset={gutter}
                             markers={markerAt >= 0 ? [{ index: markerAt, kind: "buy" }] : []}
-                            captions={markerAt >= 0 ? [{ index: markerAt, kind: "buy", label: `${role ?? "Insider"} bought` }] : []}
+                            captions={markerAt >= 0 ? [{ index: markerAt, kind: "buy", label: "Bought here" }] : []}
                           />
                         ) : null}
                       </View>
                       <View style={styles.footer}>
-                        <AppText variant="micro">3 months</AppText>
+                        <AppText variant="eyebrow">{item.company?.ticker} · 3 months</AppText>
                         {since !== null ? (
-                          <AppText variant="micro" tabular>
-                            <AppText variant="micro" tabular color={since >= 0 ? colors.buy : colors.sell} style={styles.medium}>
+                          <AppText variant="eyebrow" tabular>
+                            <AppText variant="eyebrow" tabular color={since >= 0 ? colors.buy : colors.sell}>
                               {changeLabel(since, 1)}
                             </AppText>{" "}
-                            since the buy
+                            since
                           </AppText>
                         ) : null}
                       </View>
@@ -180,18 +174,28 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
+/**
+ * The key number in the headline. Dark mode colours it green; light mode
+ * keeps it ink and runs a highlighter under it (a half-height stroke on the
+ * web, a full tint on phones, where text cannot carry a gradient).
+ */
+const marker = () =>
+  Platform.OS === "web" && colors.buyHighlight !== "transparent"
+    ? ({ backgroundImage: `linear-gradient(transparent 58%, ${colors.buyHighlight} 58%)` } as object)
+    : { backgroundColor: colors.buyHighlight };
+
+const styles = themed(() => StyleSheet.create({
   medium: { ...fonts.medium },
   loading: { paddingHorizontal: gutter, gap: spacing.sm },
-  loadingAmount: { marginVertical: 2 },
+  loadingAmount: { marginTop: 6 },
   loadingChart: { marginTop: spacing.xl },
   text: { paddingHorizontal: gutter },
-  amount: { marginTop: 2 },
-  company: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm, marginBottom: 2 },
-  chart: { marginTop: spacing.lg, height: CHART_H },
-  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: gutter, paddingTop: spacing.sm },
+  headline: { marginTop: 10 },
+  marked: marker(),
+  byline: { marginTop: 10, fontSize: 15, lineHeight: 21 },
+  chart: { marginTop: spacing.sm, height: CHART_H },
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: gutter, paddingTop: 6 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: spacing.lg },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
   dotOn: { backgroundColor: colors.text },
-});
+}));

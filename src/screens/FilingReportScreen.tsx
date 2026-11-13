@@ -16,16 +16,16 @@ import { errorMessage } from "../lib/errors";
 import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay } from "../lib/format";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, type ReportMetric } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, radius, sectionGap, spacing } from "../theme";
+import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "FilingReport">;
 type Tab = "risks" | "positives" | "numbers";
 
-const OUTLOOK = {
+const OUTLOOK = () => ({
   improving: { text: "Management sounds upbeat", color: colors.textSecondary },
   stable: { text: "Management sounds steady", color: colors.textSecondary },
   deteriorating: { text: "Management sounds cautious", color: colors.textSecondary },
-} as const;
+}) as const;
 
 function formatMetric(m: Pick<ReportMetric, "unit">, v: number | null): string {
   if (v === null) return "—";
@@ -63,7 +63,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
   const positives = r.items.filter((i) => i.kind === "positive");
   const revenue = r.metrics.find((m) => m.metric === "revenue");
   const revenueChange = revenue ? metricChange(revenue) : null;
-  const outlook = r.outlook ? OUTLOOK[r.outlook] : null;
+  const outlook = r.outlook ? OUTLOOK()[r.outlook] : null;
   // Quarters with quarters, years with years (a 10-K's annual revenue would dwarf the quarters).
   const bars = (financials.data ?? []).filter((f) => f.form === r.filing.form.slice(0, 4)).map((f) => ({
     label: f.form === "10-K" ? `FY${String(f.fiscal_year ?? "").slice(2)}` : `${f.fiscal_period ?? "Q"} ${String(f.fiscal_year ?? "").slice(2)}`,
@@ -210,7 +210,7 @@ function Numbers({ metrics }: { metrics: ReportMetric[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
@@ -246,4 +246,4 @@ const styles = StyleSheet.create({
   },
   edgarText: { flex: 1, ...fonts.semibold, fontSize: 16, color: colors.text },
   aiNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+}));
