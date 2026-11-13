@@ -123,6 +123,33 @@ it("sums the tape in one sentence for screen readers", () => {
   expect(tapeSummary([])).toBe("");
 });
 
+it("says what the prices are when they are not live", () => {
+  const { tapeTag } = require("../lib/tape");
+  const closed = { phase: "closed" as const, lastSession: "2026-11-13" };
+  const items = buildTape({ markets: {}, companies: [company("KO")], lines: { "id-KO": { closes: [70, 71] } }, today: "2026-11-14" });
+  expect(tapeTag(items, closed, "2026-11-13")).toBe("At close");
+  expect(tapeTag(items, { phase: "after", lastSession: "2026-11-13" }, "2026-11-13")).toBe("At close");
+  // The market trades but nothing is streaming: these are yesterday's closes.
+  expect(tapeTag(items, { phase: "open", lastSession: "2026-11-12" }, "2026-11-12")).toBe("Last close");
+  // Closes older than the last finished session carry their day.
+  expect(tapeTag(items, closed, "2026-10-28")).toBe("Close of Oct 28");
+  expect(tapeTag(items, closed, null)).toBe("At close");
+  // Live prices need no tag, and an empty tape has none.
+  const live = buildTape({ markets: {}, companies: [company("KO")], lines: { "id-KO": { closes: [70, 71] } }, live: { KO: 72 }, today: "2026-11-13" });
+  expect(tapeTag(live, { phase: "open", lastSession: "2026-11-12" }, "2026-11-12")).toBeNull();
+  expect(tapeTag([], closed, "2026-11-13")).toBeNull();
+});
+
+it("shows the market's state in one labelled line", async () => {
+  const { MarketLine } = require("../components/MarketLine");
+  jest.useFakeTimers().setSystemTime(nyInstant("2026-11-14", 11 * 60));
+  const view = await render(<MarketLine />);
+  expect(view.getByText("Market closed, opens Mon 9:30 AM ET")).toBeTruthy();
+  expect(view.getByLabelText("The market is closed. It opens Monday at 9:30 AM Eastern.")).toBeTruthy();
+  view.unmount();
+  jest.useRealTimers();
+});
+
 it("refuses a subscription past the plan's symbol limit", () => {
   const sent: string[] = [];
   const socket = new FinnhubSocket({

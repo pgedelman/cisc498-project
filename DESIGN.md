@@ -122,8 +122,9 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 
 ## Screens
 
-- **Today (Home).** A mono date line with the S&P's move, search and account, and under it
-  the ticker tape (see The tape). When something
+- **Today (Home).** A mono date line with, under it, one quiet line on the market ("Market
+  open, closes in 2h 14m"; see Market hours), search and account, then the ticker tape (see
+  The tape). When something
   is new at a watched company since the last visit, a strip sits above the story: a brass
   small-caps "SINCE YOU WERE LAST HERE" with how long ago, and one row of chips (logo, ticker,
   "CEO bought $1.0M", "New report, 1 new risk", "Beat expectations"), each opening the company
@@ -227,10 +228,34 @@ second in a seamless loop (`TickerTape`, `src/lib/tape.ts`, `src/hooks/useTape.t
 - **Motion.** One frame callback on the UI thread moves it; nothing re-renders per frame. It
   stops when another tab or screen is in front and when the app is in the background. With
   Reduce Motion it is a still row that can be swiped.
+- **Not live.** When no quote is streaming, each lap opens with a grey small-caps tag saying
+  what the prices are: "AT CLOSE" outside trading hours, "LAST CLOSE" while the market trades,
+  or "CLOSE OF OCT 28" when the stored closes are older than the last finished session.
 - **Edges** fade into the page colour over 34pt.
 - **States.** Four short skeleton bars while loading; if nothing loads the line is absent.
 - **Screen readers** get one sentence ("Markets: S&P down 0.54% ... Your watchlist: ...")
   instead of every moving quote.
+
+## Market hours
+
+`src/lib/marketClock.ts` knows the US stock market's day: New York time from the
+daylight-saving rule (not the phone's time zone), weekends, the ten market holidays with
+their observed days, the 1:00 PM early closes, pre-market from 4:00 AM and after hours for
+four hours past the close.
+
+- **Today** carries one line under the date (`MarketLine`): a 7pt dot and a sentence in the
+  caption face. Green dot: "Market open, closes in 2h 14m" ("closes early in" on a 1:00 PM
+  day). Grey dot: "Pre-market, opens in 1h 20m", "After hours, opens Mon 9:30 AM ET". Ring:
+  "Market closed, opens Mon 9:30 AM ET", or the holiday by name ("Thanksgiving, opens Fri 9:30
+  AM ET"). Screen readers hear it spelled out. It keeps its own 15-second clock.
+- **Company page.** Outside regular hours the price's note reads "AT CLOSE" instead of
+  "TODAY", and where the Live pill sits there is a grey "PRE-MARKET", "AFTER HOURS" or
+  "MARKET CLOSED" (a ring when closed). It gives way to the "AS OF" note when prices are old.
+- **Keeping it right.** Holidays and early closes are computed from the exchanges' standing
+  rules, and the tests compare them with the published calendars for 2025 to 2027. Nothing
+  needs typing in for a new year, but: add an unscheduled closure (a day of mourning, a
+  storm) to `SPECIAL_CLOSURES` or `SPECIAL_EARLY_CLOSES` when one is announced, and each
+  year add the newly published calendar to `marketClock.test.ts` so a rule change is caught.
 
 ## Controls
 

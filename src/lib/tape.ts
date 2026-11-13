@@ -120,6 +120,21 @@ export function buildTape(input: {
   return items.slice(0, TAPE_MAX);
 }
 
+/**
+ * What the prices on the tape are, when they are not streaming: "At close"
+ * outside trading hours, "Last close" while the market trades but no live
+ * price has arrived, and the day itself when the closes are older than the
+ * last finished session ("Close of Oct 28"). Null while any quote is live.
+ */
+export function tapeTag(items: TapeItem[], market: { phase: "open" | "pre" | "after" | "closed"; lastSession: string }, lastDay?: string | null): string | null {
+  if (items.length === 0 || items.some((i) => i.live)) return null;
+  if (lastDay && lastDay < market.lastSession) {
+    const d = new Date(`${lastDay}T12:00:00Z`);
+    return `Close of ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
+  }
+  return market.phase === "open" ? "Last close" : "At close";
+}
+
 const moveWords = (change: number) => `${change >= 0 ? "up" : "down"} ${Math.abs(change * 100).toFixed(2)}%`;
 
 /** One sentence for screen readers in place of every moving item. */

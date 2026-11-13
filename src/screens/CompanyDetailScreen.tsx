@@ -22,6 +22,7 @@ import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActiv
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
+import { marketState } from "../lib/marketClock";
 import { shortCompany } from "../lib/headline";
 import { usePriceHistory } from "../hooks/usePrices";
 import { useCompanyReport } from "../hooks/useReports";
@@ -212,10 +213,11 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const change = scrubbed ? rangeChange(closes.slice(0, scrub! + 1)) : price.changePercent !== null ? price.changePercent / 100 : rangeChange(closes);
   // End-of-day prices that have stopped arriving say which day they end on.
   const pricesStale = price.changePercent === null ? staleness(days[days.length - 1], now, STALE_AFTER.prices) : null;
+  const market = marketState(now);
   const changeNote = scrubbed
     ? formatDay(days[scrub!])
     : price.changePercent !== null
-      ? "Today"
+      ? market.phase === "open" ? "Today" : "At close"
       : `Past ${range}${pricesStale ? ` \u00b7 as of ${formatShortDay(days[days.length - 1], now)}` : ""}`;
   const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
   const isLive = price.status === "live";
@@ -282,10 +284,14 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
                   {changeLabel(change)}
                 </AppText>
               ) : null}
-              <AppText variant="eyebrow">{changeNote}</AppText>
+              <AppText variant="eyebrow" numberOfLines={1} style={styles.changeNote}>{changeNote}</AppText>
               {isLive && !scrubbed ? (
                 <View style={styles.live}>
                   <StatusPill label="Live" tone="live" />
+                </View>
+              ) : market.phase !== "open" && !scrubbed && !pricesStale ? (
+                <View style={styles.live} accessible accessibilityLabel={market.spoken} testID="market-pill">
+                  <StatusPill label={market.short} tone="neutral" hollow={market.phase === "closed"} />
                 </View>
               ) : null}
             </View>
@@ -504,6 +510,7 @@ const styles = themed(() => StyleSheet.create({
       : { backgroundColor: colors.buyHighlight },
   changeSkeleton: { marginTop: spacing.sm },
   live: { marginLeft: "auto" },
+  changeNote: { flexShrink: 1 },
   focus: { marginTop: 18, gap: 4, minHeight: 56 },
   focusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   focusAmount: { ...fonts.medium },

@@ -9,8 +9,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hasFinnhubKey } from "../config/env";
 import { type CompanySummary, fetchLargestCompanies, queryKeys } from "../lib/api";
 import { finnhubSocket } from "../lib/finnhub";
-import { nyTime } from "../lib/marketClock";
-import { buildTape, freshPrices, type StreamedPrice, TAPE_INDEXES, TAPE_MAX, type TapeItem, tapeCompanies } from "../lib/tape";
+import { marketState, nyTime } from "../lib/marketClock";
+import { buildTape, freshPrices, type StreamedPrice, TAPE_INDEXES, TAPE_MAX, type TapeItem, tapeCompanies, tapeTag } from "../lib/tape";
 import { useNetworkStatus } from "./useNetworkStatus";
 import { useMarketHistory, useSparklines } from "./usePrices";
 
@@ -58,6 +58,8 @@ const waiting = (q: { isPending: boolean; fetchStatus: string }) => q.isPending 
 
 export interface Tape {
   items: TapeItem[];
+  /** "At close", "Last close", "Close of Oct 28", or null while prices are live. */
+  tag: string | null;
   /** Nothing to show yet, and something is still on its way. */
   loading: boolean;
 }
@@ -104,5 +106,7 @@ export function useTape({
     [markets.data, companies, lines.data, streamed, now, today],
   );
   const loading = waiting(markets) || !settled || (companies.length > 0 && waiting(lines));
-  return { items: loading ? [] : items, loading };
+  const market = marketState(now);
+  const lastDay = markets.data?.[TAPE_INDEXES[0].symbol]?.lastDay ?? Object.values(lines.data ?? {})[0]?.days.slice(-1)[0] ?? null;
+  return { items: loading ? [] : items, tag: loading ? null : tapeTag(items, market, lastDay), loading };
 }

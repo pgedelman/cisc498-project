@@ -97,12 +97,15 @@ function EdgeFade({ side }: { side: "left" | "right" }) {
  */
 export function TickerTape({
   items,
+  tag,
   loading,
   summary,
   active,
   onOpen,
 }: {
   items: TapeItem[];
+  /** What the prices are when they are not live ("At close"); leads each lap of the tape. */
+  tag?: string | null;
   loading: boolean;
   /** Read by screen readers in place of the quotes. */
   summary: string;
@@ -195,8 +198,11 @@ export function TickerTape({
       setMeasured(w);
     }
   };
-  const quotes = items.map((item) => <Quote key={item.key} item={item} onPress={open} />);
-  const a11y = { accessible: true, accessibilityRole: "text" as const, accessibilityLabel: summary };
+  const quotes = [
+    tag ? <AppText key="tag" style={styles.tag} allowFontScaling={false}>{tag}</AppText> : null,
+    ...items.map((item) => <Quote key={item.key} item={item} onPress={open} />),
+  ];
+  const a11y = { accessible: true, accessibilityRole: "text" as const, accessibilityLabel: tag ? `${summary} Prices ${tag.charAt(0).toLowerCase()}${tag.slice(1)}.` : summary };
 
   if (reduceMotion) {
     return (
@@ -251,6 +257,7 @@ const styles = themed(() => StyleSheet.create({
   quote: { flexDirection: "row", flexShrink: 0, alignItems: "center", gap: 7, height: HEIGHT, marginRight: gutter },
   pressed: { opacity: 0.55 },
   label: { ...quoteText, ...fonts.monoMedium, color: colors.text, letterSpacing: 0.6, textTransform: "uppercase" },
+  tag: { ...quoteText, color: colors.textMuted, letterSpacing: 0.8, textTransform: "uppercase", marginRight: gutter },
   price: { ...quoteText, color: colors.textSecondary, fontVariant: ["tabular-nums"] },
   change: { ...quoteText, fontVariant: ["tabular-nums"] },
   fade: { position: "absolute", top: 0, bottom: 0, width: FADE },
