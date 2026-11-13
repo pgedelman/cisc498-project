@@ -52,6 +52,20 @@ export function localDay(offset = 0, now: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** When a report is due, as a word: "Today", "Tomorrow", then the weekday ("Mon"), then the date past a week out. */
+export function reportDayLabel(reportDate: string, today: string): { short: string; long: string } {
+  const at = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
+  const days = Math.round((at(reportDate) - at(today)) / 86_400_000);
+  if (days === 0) return { short: "Today", long: "today" };
+  if (days === 1) return { short: "Tomorrow", long: "tomorrow" };
+  const weekday = new Date(at(reportDate)).getUTCDay();
+  if (days > 1 && days < 7) return { short: DAY_SHORT[weekday], long: `on ${DAY_LONG[weekday]}` };
+  return { short: formatShortDay(reportDate), long: `on ${formatShortDay(reportDate)}` };
+}
+
 export async function fetchEarningsCalendar(from: string, to: string): Promise<EarningsEvent[]> {
   const { data, error, status } = await supabase.rpc("get_earnings_calendar", { from_date: from, to_date: to });
   if (error) throw toApiError(error, status);

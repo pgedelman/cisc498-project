@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Image, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
+import { brandMark } from "../components/BrandMark";
 import { EarningsRow } from "../components/EarningsRow";
 import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
@@ -31,15 +32,15 @@ import { useTape } from "../hooks/useTape";
 import { useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { shouldOfferFirstRun } from "../lib/discover";
-import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
+import { type EarningsEvent, formatEps, HOUR_LABEL, localDay, pickReported, pickUpcoming, reportDayLabel } from "../lib/earnings";
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
 import { type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
 import { useAuthStore } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
 import { errorMessage } from "../lib/errors";
-import { formatPrice, prettifyName } from "../lib/format";
-import { shortOwner } from "../lib/headline";
+import { formatCompactCurrency, formatPrice, prettifyName } from "../lib/format";
+import { shortCompany, shortOwner } from "../lib/headline";
 import { describeTrade, shortRole } from "../lib/signal";
 import { dayChange, type Sparkline as SparkData } from "../lib/prices";
 import { avatarGap, avatarSize, colors, fonts, gutter, motion, sectionGap, spacing, themed } from "../theme";
@@ -47,7 +48,7 @@ import { avatarGap, avatarSize, colors, fonts, gutter, motion, sectionGap, spaci
 const ROWS = 3;
 /** Watched companies and upcoming reports shown on Home; the rest are one tap away. */
 const WATCHED = 5;
-const UPCOMING = 4;
+const UPCOMING = 8;
 const NOTABLE = 8;
 
 /** A notable trade on Home's shelf: ticker, the amount in the serif, who. */
@@ -73,6 +74,41 @@ function TradeTile({ item, onPress }: { item: FeedItem; onPress: () => void }) {
       </AppText>
       <AppText variant="micro" color={colors.textSecondary} numberOfLines={1}>{shortOwner(prettifyName(item.reporting_owner_name))}</AppText>
       <AppText variant="micro" numberOfLines={1}>{role ?? story.action}</AppText>
+    </Touchable>
+  );
+}
+
+/** A company reporting soon on Home's shelf: logo and ticker, the day in the serif, when and how big, the estimate, and insiders who bought before it. */
+function ReportingTile({ event, today, onPress }: { event: EarningsEvent; today: string; onPress: () => void }) {
+  const day = reportDayLabel(event.report_date, today);
+  const hour = event.hour ? HOUR_LABEL[event.hour] : null;
+  const buys = event.insider_buys_30d;
+  return (
+    <Touchable
+      onPress={onPress}
+      style={[styles.tile, styles.tileWide]}
+      scale={0.97}
+      accessibilityRole="button"
+      accessibilityLabel={`${event.ticker}, ${event.company_name}. Reports ${day.long}${hour ? `, ${hour.toLowerCase()}` : ""}. EPS estimate ${formatEps(event.eps_estimate)}.${
+        buys > 0 ? ` Insiders bought ${buys} time${buys === 1 ? "" : "s"} in the 30 days before.` : ""
+      }`}
+      testID={`home-reporting-${event.ticker}`}
+    >
+      <View style={styles.tileTop}>
+        <TickerAvatar ticker={event.ticker} logoUrl={event.logo_url} size={26} />
+        <AppText variant="figure" style={styles.tileTicker} numberOfLines={1}>{event.ticker}</AppText>
+      </View>
+      <AppText variant="heading" numberOfLines={1} adjustsFontSizeToFit style={styles.tileAmount}>{day.short}</AppText>
+      <AppText variant="micro" color={colors.textSecondary} numberOfLines={1}>
+        {[hour, event.market_cap ? formatCompactCurrency(event.market_cap) : null].filter(Boolean).join(" \u00b7 ") || shortCompany(event.company_name, event.ticker)}
+      </AppText>
+      <AppText variant="micro" numberOfLines={1}>EPS est. {formatEps(event.eps_estimate)}</AppText>
+      {buys > 0 ? (
+        <View style={styles.tileInsiders}>
+          <View style={styles.insiderDot} />
+          <AppText style={styles.insiderText} numberOfLines={1}>{buys} insider{buys === 1 ? "" : "s"} bought</AppText>
+        </View>
+      ) : null}
     </Touchable>
   );
 }
@@ -288,18 +324,17 @@ export function HomeScreen() {
           onAction={() => navigation.navigate("MainTabs", { screen: "Earnings" })}
         />
         {upcoming.isPending ? (
-          <SkeletonRows rows={3} />
+          <TileShelfSkeleton />
         ) : upcoming.isError && nextUp.length === 0 ? (
           <ErrorState compact message={errorMessage(upcoming.error)} onRetry={() => upcoming.refetch()} />
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
         ) : (
-          nextUp.map((e, i) => (
-            <View key={`${e.company_id}-${e.fiscal_quarter}`}>
-              {i > 0 ? <RowDivider /> : null}
-              <EarningsRow event={e} onPress={() => openCompany(e.company_id, e.ticker)} />
-            </View>
-          ))
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+            {nextUp.map((e) => (
+              <ReportingTile key={`${e.company_id}-${e.fiscal_quarter}`} event={e} today={today} onPress={() => openCompany(e.company_id, e.ticker)} />
+            ))}
+          </ScrollView>
         )}
       </Animated.View>
 
@@ -340,6 +375,14 @@ export function HomeScreen() {
         </Animated.View>
       ) : null}
 
+      <View style={styles.foot}>
+        <View style={styles.footBrand}>
+          <Image source={brandMark()} style={styles.footMark} accessibilityElementsHidden importantForAccessibility="no" />
+          <AppText variant="eyebrow" color={colors.textSecondary}>InsiderPulse</AppText>
+        </View>
+        <AppText variant="micro">From SEC filings and market data. For education and analysis, not investment advice.</AppText>
+      </View>
+
       </>
       )}
 
@@ -367,10 +410,17 @@ const styles = themed(() => StyleSheet.create({
   updated: { paddingTop: spacing.lg },
   shelf: { paddingHorizontal: gutter, gap: 10 },
   tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
+  tileWide: { width: 172 },
   tileTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   tileTicker: { fontSize: 13, letterSpacing: 0.5, flex: 1 },
   tileAmount: { fontSize: 30, lineHeight: 36, marginTop: 12, marginBottom: 2 },
+  tileInsiders: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
+  insiderDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.buy },
+  insiderText: { ...fonts.medium, fontSize: 13, lineHeight: 17, color: colors.buy },
   section: { paddingTop: sectionGap },
+  foot: { marginHorizontal: gutter, marginTop: sectionGap, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, gap: 6 },
+  footBrand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  footMark: { width: 18, height: 18 },
   prompt: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, paddingVertical: 14 },
   promptDisc: {
     width: avatarSize,

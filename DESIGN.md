@@ -135,7 +135,14 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   compares with what the insider already held ("It added 8% to their stake, now 9,850,000
   shares."), from the filing's own share counts; tapping opens the full-screen buy story.
   The Watchlist shelf follows the order and pins set on the Watchlist tab. Then
-  shelves: Notable trades (tiles), Watchlist, Reporting this week, New filings and Just reported.
+  shelves, alternating tiles and rows so the page does not read as one long list: Notable
+  trades (tiles), Watchlist (rows), Reporting this week (tiles: logo and ticker, the day in
+  the serif as "Today", "Tomorrow" or "Mon", when and how big, the EPS estimate, and a green
+  "1 insider bought" when insiders bought in the 30 days before; up to eight, swiped
+  sideways), New filings (rows) and Just reported (rows). Every company on Today carries its
+  logo: the story, the chips, both tile shelves, every row and the tape. The page ends with a
+  hairline, the mark beside "INSIDERPULSE" and one line: "From SEC filings and market data.
+  For education and analysis, not investment advice."
 - **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
   sentence (replaced by the trade's details while scrubbing the chart); chart, range pills,
   legend; a mono stats grid; then the Timeline, insider trades, buying vs. selling, earnings
@@ -214,7 +221,8 @@ second in a seamless loop (`TickerTape`, `src/lib/tape.ts`, `src/hooks/useTape.t
 - **What it carries, in order:** the three indexes (S&P, Nasdaq, Dow), the watchlist in the
   owner's order (twelve at most), then the largest companies in the universe by market value,
   without repeats, 22 symbols in all.
-- **Each quote** is the ticker in ink, the price in the secondary grey and the day's move in
+- **Each quote** is the company's logo on an 18pt disc (its initial when there is none), the
+  ticker in ink, the price in the secondary grey and the day's move in
   green or red with its sign: "NVDA 192.57 +1.24%". An index shows its name and move only: the
   app follows the indexes through the funds that track them (SPY, QQQ, DIA), and a fund's
   price is not the index level, so no price is printed for it.

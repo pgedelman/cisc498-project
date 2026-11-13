@@ -123,6 +123,22 @@ it("sums the tape in one sentence for screen readers", () => {
   expect(tapeSummary([])).toBe("");
 });
 
+it("words the day a company reports", () => {
+  const { reportDayLabel } = require("../lib/earnings");
+  expect(reportDayLabel("2026-11-13", "2026-11-13")).toEqual({ short: "Today", long: "today" });
+  expect(reportDayLabel("2026-11-14", "2026-11-13")).toEqual({ short: "Tomorrow", long: "tomorrow" });
+  expect(reportDayLabel("2026-11-16", "2026-11-13")).toEqual({ short: "Mon", long: "on Monday" });
+  // A week out the weekday would be ambiguous: the date instead.
+  expect(reportDayLabel("2026-11-20", "2026-11-13").short).toBe("Nov 20");
+  // Across a month end.
+  expect(reportDayLabel("2026-12-01", "2026-11-30").short).toBe("Tomorrow");
+});
+
+it("carries each company's logo on the tape", () => {
+  const [ko] = buildTape({ markets: {}, companies: [{ ...company("KO"), logoUrl: "https://example.com/ko.png" }], lines: { "id-KO": { closes: [70, 71] } }, today: "2026-11-13" });
+  expect(ko.logoUrl).toBe("https://example.com/ko.png");
+});
+
 it("says what the prices are when they are not live", () => {
   const { tapeTag } = require("../lib/tape");
   const closed = { phase: "closed" as const, lastSession: "2026-11-13" };

@@ -71,7 +71,7 @@ export function useTape({
   now,
 }: {
   /** Watched companies in the owner's order. */
-  watched: Pick<CompanySummary, "id" | "ticker" | "company_name">[];
+  watched: Pick<CompanySummary, "id" | "ticker" | "company_name" | "logo_url">[];
   watchedPending: boolean;
   /** Today is in front and the app is open: stream prices. */
   active: boolean;
@@ -85,8 +85,8 @@ export function useTape({
   });
   const companies = useMemo(
     () => tapeCompanies(
-      watched.map((c) => ({ id: c.id, ticker: c.ticker, name: c.company_name })),
-      (largest.data ?? []).map((c) => ({ id: c.id, ticker: c.ticker, name: c.company_name })),
+      watched.map((c) => ({ id: c.id, ticker: c.ticker, name: c.company_name, logoUrl: c.logo_url })),
+      (largest.data ?? []).map((c) => ({ id: c.id, ticker: c.ticker, name: c.company_name, logoUrl: c.logo_url })),
     ),
     [watched, largest.data],
   );

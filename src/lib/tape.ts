@@ -24,6 +24,7 @@ export interface TapeCompany {
   id: string;
   ticker: string;
   name?: string | null;
+  logoUrl?: string | null;
 }
 
 /** Daily closes, oldest first, with their days (or at least the last one) when known. */
@@ -42,6 +43,7 @@ export interface TapeItem {
   symbol: string;
   companyId?: string;
   name?: string | null;
+  logoUrl?: string | null;
   /** Null for an index: the fund's price is not the index level, so only its move is shown. */
   price: number | null;
   /** The day's move as a fraction (0.012 = +1.2%), or null when there is one close only. */
@@ -115,7 +117,7 @@ export function buildTape(input: {
   for (const c of companies) {
     const quote = tapeQuote(lines?.[c.id], live[c.ticker], today);
     if (!quote) continue;
-    items.push({ key: c.id, kind: "company", label: c.ticker, symbol: c.ticker, companyId: c.id, name: c.name, ...quote });
+    items.push({ key: c.id, kind: "company", label: c.ticker, symbol: c.ticker, companyId: c.id, name: c.name, logoUrl: c.logoUrl, ...quote });
   }
   return items.slice(0, TAPE_MAX);
 }

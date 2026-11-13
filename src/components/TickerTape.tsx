@@ -15,7 +15,7 @@ import { tick } from "../lib/haptics";
 import type { TapeItem } from "../lib/tape";
 import { colors, fonts, gutter, motion, themed } from "../theme";
 import { AppText } from "./AppText";
-import { changeLabel, Skeleton } from "./ui";
+import { changeLabel, Skeleton, TickerAvatar } from "./ui";
 
 /** Points a second: slow enough to read a quote as it passes. */
 const DRIFT = 26;
@@ -23,6 +23,8 @@ const DRIFT = 26;
 const SETTLE = 0.45;
 const HEIGHT = 40;
 const FADE = 34;
+/** The company's logo before its ticker: small enough to sit inside the line of type. */
+const LOGO = 18;
 
 /** True while the app is in the foreground. */
 function useAppActive(): boolean {
@@ -45,6 +47,7 @@ export function useTapeActive(): boolean {
 const Quote = memo(function Quote({ item, onPress }: { item: TapeItem; onPress?: (item: TapeItem) => void }) {
   const body = (
     <>
+      {item.kind === "company" ? <TickerAvatar ticker={item.label} logoUrl={item.logoUrl} size={LOGO} /> : null}
       <AppText style={styles.label} allowFontScaling={false}>{item.label}</AppText>
       {item.price !== null ? (
         <AppText style={styles.price} allowFontScaling={false}>{formatPrice(item.price).replace("$", "")}</AppText>
