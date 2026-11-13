@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from "react";
+import { Modal, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { BigBuy } from "../lib/api";
+import { formatCompactCurrency, formatDay, formatPrice, formatShares, prettifyName, timeAgo } from "../lib/format";
+import { changeSince, indexOnOrAfter, type Sparkline as SparkData } from "../lib/prices";
+import { describeTrade, shortRole } from "../lib/signal";
+import { colors, fonts, gutter, spacing } from "../theme";
+import { AppText } from "./AppText";
+import { Button } from "./Button";
+import { Sparkline } from "./Charts";
+import { CountUp } from "./CountUp";
+import { changeLabel, IconButton, TickerAvatar } from "./ui";
+
+/**
+ * One insider buy as a full-screen story: the amount, who bought, the stock's
+ * three months with the buy marked, what it did since, and the trade's
+ * details. Swipe sideways for the next one; share it or open the company.
+ */
+export function BuyStory({
+  items,
+  sparks,
+  startIndex,
+  visible,
+  now,
+  onClose,
+  onOpenCompany,
+}: {
+  items: BigBuy[];
+  sparks?: Record<string, SparkData>;
+  startIndex: number;
+  visible: boolean;
+  now: number;
+  onClose: () => void;
+  onOpenCompany: (item: BigBuy) => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scroller = useRef<ScrollView>(null);
+  const [page, setPage] = useState(startIndex);
+  const chartH = Math.max(180, Math.min(300, height * 0.3));
+
+  useEffect(() => {
+    if (!visible) return;
+    setPage(startIndex);
+    const t = setTimeout(() => scroller.current?.scrollTo({ x: startIndex * width, animated: false }), 0);
+    return () => clearTimeout(t);
+  }, [visible, startIndex, width]);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (next !== page) setPage(next);
+  };
+
+  const current = items[page];
+  const share = () => {
+    if (!current) return;
+    const role = shortRole(current.owner_title);
+    const who = `${prettifyName(current.reporting_owner_name)}${role ? ` (${role})` : ""}`;
+    Share.share({
+      message: `${who} bought ${formatCompactCurrency(current.total_value)} of ${current.company?.ticker ?? "their company"} on ${formatDay(
+        current.transaction_date,
+      )}. Seen on InsiderPulse, from SEC Form 4.`,
+    }).catch(() => {});
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.lg }]}>
+        <View style={styles.bar}>
+          <IconButton icon="close" label="Close" onPress={onClose} size={28} />
+          <View style={styles.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {items.map((item, i) => (
+              <View key={item.id} style={[styles.tick, i === page && styles.tickOn]} />
+            ))}
+          </View>
+          <IconButton icon="share-outline" label="Share this trade" onPress={share} />
+        </View>
+        <ScrollView
+          ref={scroller}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          style={styles.flex}
+        >
+          {items.map((item, i) => {
+            const role = shortRole(item.owner_title);
+            const owner = prettifyName(item.reporting_owner_name);
+            const line = sparks?.[item.company_id];
+            const near = Math.abs(i - page) <= 1;
+            const markerAt = line ? indexOnOrAfter(line.days, item.transaction_date) : -1;
+            const since = changeSince(line, item.transaction_date);
+            const story = describeTrade(item);
+            const facts = [
+              ["Bought", formatDay(item.transaction_date)],
+              item.shares > 0 ? ["Shares", `${formatShares(item.shares)}${item.price_per_share > 0 ? ` at ${formatPrice(item.price_per_share)}` : ""}`] : null,
+              story.stakeNote ? ["Their stake", story.stakeNote] : null,
+              ["Filed with the SEC", timeAgo(item.filing_date, now)],
+            ].filter(Boolean) as [string, string][];
+            return (
+              <View key={item.id} style={{ width }}>
+                <View style={styles.text}>
+                  <View style={styles.company}>
+                    <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={40} />
+                    <View style={styles.flex}>
+                      <AppText variant="subheading" numberOfLines={1}>{item.company?.ticker ?? "—"}</AppText>
+                      <AppText variant="caption" numberOfLines={1}>{item.company?.company_name}</AppText>
+                    </View>
+                  </View>
+                  {near ? (
+                    <CountUp
+                      value={item.total_value}
+                      format={(v) => `+${formatCompactCurrency(v)}`}
+                      style={styles.amount}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    />
+                  ) : (
+                    <AppText style={styles.amount}> </AppText>
+                  )}
+                  <AppText variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.who}>
+                    {role ? `${owner}, ${role}` : owner}
+                  </AppText>
+                </View>
+                <View style={{ height: chartH, marginTop: spacing.xl }}>
+                  {near && line && line.closes.length >= 2 ? (
+                    <Sparkline
+                      values={line.closes}
+                      width={width}
+                      height={chartH}
+                      captionInset={gutter}
+                      markers={markerAt >= 0 ? [{ index: markerAt, kind: "buy" }] : []}
+                      captions={markerAt >= 0 ? [{ index: markerAt, kind: "buy", label: `${role ?? "Insider"} bought` }] : []}
+                    />
+                  ) : null}
+                </View>
+                <View style={styles.text}>
+                  {since !== null ? (
+                    <AppText variant="body" color={colors.textSecondary} style={styles.since}>
+                      The stock is{" "}
+                      <AppText variant="body" tabular color={since >= 0 ? colors.buy : colors.sell} style={styles.medium}>
+                        {changeLabel(since, 1)}
+                      </AppText>{" "}
+                      since the buy
+                    </AppText>
+                  ) : null}
+                  {facts.map(([label, value]) => (
+                    <View key={label} style={styles.fact}>
+                      <AppText variant="caption">{label}</AppText>
+                      <AppText variant="figure" tabular numberOfLines={1} style={styles.factValue}>{value}</AppText>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </ScrollView>
+        {current ? (
+          <View style={styles.text}>
+            <Button title={`View ${current.company?.ticker ?? "company"}`} onPress={() => onOpenCompany(current)} testID="story-open-company" />
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1, minWidth: 0 },
+  medium: { ...fonts.medium },
+  bar: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter - 10, gap: spacing.sm, height: 52 },
+  progress: { flex: 1, flexDirection: "row", gap: 4 },
+  tick: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.borderStrong },
+  tickOn: { backgroundColor: colors.text },
+  text: { paddingHorizontal: gutter },
+  company: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
+  amount: { ...fonts.medium, fontSize: 68, lineHeight: 76, letterSpacing: -2.6, color: colors.buy, marginTop: spacing.xl },
+  who: { fontSize: 18, lineHeight: 25 },
+  since: { fontSize: 17, marginTop: spacing.md, marginBottom: spacing.sm },
+  fact: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  factValue: { flexShrink: 1, textAlign: "right" },
+});

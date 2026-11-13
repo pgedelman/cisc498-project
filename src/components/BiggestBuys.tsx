@@ -8,13 +8,15 @@ import { changeSince, indexOnOrAfter } from "../lib/prices";
 import { shortRole } from "../lib/signal";
 import { colors, fonts, gutter, spacing } from "../theme";
 import { AppText } from "./AppText";
+import { BuyStory } from "./BuyStory";
 import { Sparkline } from "./Charts";
+import { CountUp } from "./CountUp";
 import { Touchable } from "./Touchable";
 import { changeLabel, Skeleton, TickerAvatar } from "./ui";
 
 const DAYS = 7;
 const WIDE_DAYS = 30;
-const CHART_H = 148;
+const CHART_H = 172;
 
 /**
  * Home's hero: the largest insider purchases, one per page, straight on the
@@ -25,6 +27,7 @@ const CHART_H = 148;
 export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBuy) => void }) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
+  const [story, setStory] = useState<number | null>(null);
   const week = useQuery({
     queryKey: queryKeys.biggestBuys(DAYS),
     queryFn: () => fetchBiggestBuys(DAYS),
@@ -86,7 +89,8 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                   key={item.id}
                   style={{ width }}
                   scale={0.99}
-                  onPress={() => onOpen(item)}
+                  onPress={() => setStory(i)}
+                  accessibilityHint="Opens the full story of this trade"
                   accessibilityRole="button"
                   accessibilityLabel={`${item.company?.ticker}: ${role ?? "insider"} ${owner} bought ${
                     formatCompactCurrency(item.total_value)
@@ -97,9 +101,19 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                     <AppText variant="caption">
                       {i === 0 ? `Biggest insider buy ${period}` : `No. ${i + 1} ${period}`}
                     </AppText>
-                    <AppText variant="hero" color={colors.buy} tabular numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>
-                      +{formatCompactCurrency(item.total_value)}
-                    </AppText>
+                    {near ? (
+                      <CountUp
+                        variant="hero"
+                        color={colors.buy}
+                        value={item.total_value}
+                        format={(v) => `+${formatCompactCurrency(v)}`}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={styles.amount}
+                      />
+                    ) : (
+                      <AppText variant="hero" style={styles.amount}> </AppText>
+                    )}
                     <View style={styles.company}>
                       <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={24} />
                       <AppText variant="bodyStrong" numberOfLines={1}>{item.company?.ticker ?? "—"}</AppText>
@@ -150,6 +164,18 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
           ))}
         </View>
       ) : null}
+      <BuyStory
+        items={buys.data}
+        sparks={sparks.data}
+        startIndex={story ?? 0}
+        visible={story !== null}
+        now={now}
+        onClose={() => setStory(null)}
+        onOpenCompany={(item) => {
+          setStory(null);
+          onOpen(item);
+        }}
+      />
     </View>
   );
 }

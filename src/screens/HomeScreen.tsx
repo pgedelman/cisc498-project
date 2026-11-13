@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
 import { EarningsRow } from "../components/EarningsRow";
@@ -136,11 +137,11 @@ export function HomeScreen() {
         </View>
       ) : null}
 
-      <View style={styles.hero}>
+      <Animated.View style={styles.hero} entering={FadeInDown.duration(480).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
-      </View>
+      </Animated.View>
 
-      <View style={styles.section}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(70)}>
         <SectionHeader
           title="Watchlist"
           actionLabel={watched.length ? "See all" : undefined}
@@ -178,9 +179,9 @@ export function HomeScreen() {
             </View>
           ))
         )}
-      </View>
+      </Animated.View>
 
-      <View style={styles.section}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(140)}>
         <SectionHeader
           title="Reporting this week"
           actionLabel="Calendar"
@@ -198,9 +199,9 @@ export function HomeScreen() {
             </View>
           ))
         )}
-      </View>
+      </Animated.View>
 
-      <View style={styles.section}>
+      <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(210)}>
         <SectionHeader
           title="New filings"
           actionLabel="See all"
@@ -221,10 +222,10 @@ export function HomeScreen() {
             </View>
           ))
         )}
-      </View>
+      </Animated.View>
 
       {results.length ? (
-        <View style={styles.section}>
+        <Animated.View style={styles.section} entering={FadeInDown.duration(480).delay(280)}>
           <SectionHeader title="Just reported" />
           {results.map((e, i) => (
             <View key={`${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}>
@@ -232,7 +233,7 @@ export function HomeScreen() {
               <EarningsRow event={e} onPress={() => openCompany(e.company_id, e.ticker)} />
             </View>
           ))}
-        </View>
+        </Animated.View>
       ) : null}
 
       <TickerSearchModal visible={addOpen} onClose={() => setAddOpen(false)} />

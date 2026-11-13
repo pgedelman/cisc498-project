@@ -157,7 +157,13 @@ initial; the one primary action on a screen (add to watchlist) is a white disc.
 
 ## Charts
 
-- One thin line (2pt, 1.5 in rows) on black. No fill, no glow, no smoothing: the line is the data.
+- One thin line (2pt, 1.5 in rows) on black, never smoothed: the line is the data. The big charts
+  (company page, Home hero, story, welcome) carry a soft glow and a faint wash of the line's
+  colour under it; sparklines in rows stay bare.
+- **The chart is the product.** Dragging across the company chart is magnetic to insider trades:
+  within a thumb's width the crosshair lands on the trade with a firmer tap, the dot grows, and
+  the header shows who traded, how much, and what the stock has done since.
+- The company page takes the stock's direction: the range pill is green or red with the line.
 - The company chart has a dotted rule at the period's opening price, a crosshair with a date label
   while scrubbing, and, while the price is live, a breathing end dot.
 - **Trade dots** have a ring of black. The two biggest trades in view get a caption ("CEO bought
@@ -174,7 +180,19 @@ Price moves are a triangle and a size ("▲ 1.24%"). Dollar amounts carry a sign
 changes and EPS surprise are signed with one decimal ("Revenue +11.5%", "Beat +9.5%"). Always a
 true minus.
 
+## Signature screens
+
+- **Buy story.** Tapping Home's hero opens the trade full screen: a 68pt amount, who bought, a
+  tall chart with the buy marked, what the stock did since, the trade's facts, Share and "View".
+  Swipe sideways through the week's biggest buys.
+- **Welcome.** Signed-out people land on three swipeable pages that show the product working,
+  then choose "Get started" or "I already have an account".
+- **Launch.** The mark settles in on black and the cover fades into the first screen.
+
 ## Motion and touch
+
+Numbers roll to their value (`CountUp`) when they load or change. Home's sections rise in one
+after another.
 
 Tiles, chips and buttons sink slightly under the finger and spring back; full-width rows change
 fill. Tab rules and the range pill slide. The company chart draws in from the left, then its dots
@@ -192,7 +210,8 @@ the same drawing.
 
 - Do remove before you decorate.
 - Do keep one big number per screen.
-- Don't add a card, border, gradient, glow, tinted background or icon to make something "pop".
+- Don't add a card, border, tinted background or icon to make something "pop". Glow and wash
+  belong to the big charts only.
 - Don't colour anything green or red that is not money moving.
 - Don't add scores, ratings, gauges or labels like Bullish / Strong: removed on purpose.
 - Don't introduce a second typeface or a bold weight.

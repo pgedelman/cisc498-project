@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Launch } from "./src/components/Launch";
 import { OfflineBanner } from "./src/components/OfflineBanner";
 import { isConfigured } from "./src/config/env";
 import { useFinnhubLifecycle } from "./src/hooks/useAppLifecycle";
@@ -44,6 +45,7 @@ export default function App() {
           <View style={styles.root}>
             {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
             <OfflineBanner />
+            <Launch />
           </View>
         </PersistQueryClientProvider>
       </SafeAreaProvider>

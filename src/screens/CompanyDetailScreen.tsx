@@ -6,6 +6,7 @@ import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
+import { CountUp } from "../components/CountUp";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ErrorState, LoadingView } from "../components/StateViews";
@@ -190,6 +191,9 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const changeNote = scrubbed ? formatDay(days[scrub!]) : price.changePercent !== null ? "Today" : `Past ${range}`;
   const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
   const isLive = price.status === "live";
+  const lastClose = closes[closes.length - 1];
+  const sinceTrade = scrubbed && scrubTrades.length && closes[scrub!] > 0 && scrub! < closes.length - 1 ? lastClose / closes[scrub!] - 1 : null;
+  const tint = closes.length >= 2 ? (lastClose >= closes[0] ? colors.buy : colors.sell) : undefined;
   const refreshing = company.isRefetching || transactions.isRefetching || history.isRefetching || report.isRefetching;
 
   const bought = (activity.data ?? []).reduce((sum, m) => sum + m.buys, 0);
@@ -235,7 +239,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </View>
         {shownPrice !== null ? (
           <>
-            <AppText variant="hero" tabular style={styles.price}>{formatPrice(shownPrice)}</AppText>
+            <CountUp variant="hero" value={shownPrice} format={formatPrice} instant={scrubbed} style={styles.price} />
             <View style={styles.changeRow}>
               {change !== null ? (
                 <AppText style={[styles.change, { color: change >= 0 ? colors.buy : colors.sell }]} tabular>
@@ -257,13 +261,27 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           </>
         ) : null}
         {scrubTrades.length ? (
-          <View style={styles.scrubTrades}>
+          <View style={styles.focus} accessibilityLiveRegion="polite">
             {scrubTrades.slice(0, 2).map((t) => (
-              <AppText key={t.id} variant="caption" color={t.signal_direction > 0 ? colors.buy : colors.sell} numberOfLines={1}>
-                {prettifyName(t.reporting_owner_name)}{shortRole(t.owner_title) ? ` (${shortRole(t.owner_title)})` : ""}{" "}
-                {t.signal_direction > 0 ? "bought" : "sold"} {formatCompactCurrency(t.total_value)}
-              </AppText>
+              <View key={t.id} style={styles.focusRow}>
+                <View style={[styles.dot, { backgroundColor: t.signal_direction > 0 ? colors.buy : colors.sell }]} />
+                <AppText variant="body" numberOfLines={1} style={styles.flex}>
+                  {prettifyName(t.reporting_owner_name)}{shortRole(t.owner_title) ? `, ${shortRole(t.owner_title)}` : ""}{" "}
+                  <AppText variant="body" color={t.signal_direction > 0 ? colors.buy : colors.sell} style={styles.focusAmount}>
+                    {t.signal_direction > 0 ? "bought" : "sold"} {formatCompactCurrency(t.total_value)}
+                  </AppText>
+                </AppText>
+              </View>
             ))}
+            {sinceTrade !== null ? (
+              <AppText variant="caption">
+                The stock is{" "}
+                <AppText variant="caption" tabular color={sinceTrade >= 0 ? colors.buy : colors.sell} style={styles.focusAmount}>
+                  {changeLabel(sinceTrade, 1)}
+                </AppText>{" "}
+                since
+              </AppText>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -281,7 +299,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             height={236}
           />
           <View style={styles.ranges}>
-            <SegmentedControl variant="pills" options={RANGES} value={range} onChange={setRange} />
+            <SegmentedControl variant="pills" options={RANGES} value={range} onChange={setRange} tint={tint} />
           </View>
           {markers.length ? (
             <View style={styles.legend}>
@@ -429,7 +447,9 @@ const styles = StyleSheet.create({
   change: { ...fonts.medium, fontSize: 16, lineHeight: 23 },
   changeSkeleton: { marginTop: spacing.sm },
   live: { marginLeft: "auto" },
-  scrubTrades: { marginTop: 4 },
+  focus: { marginTop: spacing.md, gap: 4 },
+  focusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  focusAmount: { ...fonts.medium },
   chartPlaceholder: { height: 236, justifyContent: "center" },
   ranges: { paddingHorizontal: gutter - 4, marginTop: spacing.xs },
   legend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.xl },

@@ -19,6 +19,7 @@ const linking = {
       MainTabs: {
         screens: { Home: "home", Insiders: "insiders", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
       },
+      Welcome: "welcome",
       Login: "login",
       Register: "register",
     },

@@ -25,9 +25,11 @@ interface Props<T extends string> {
   variant?: "tabs" | "chips" | "pills" | "segmented";
   /** Horizontal padding inside a chips row, so it scrolls edge to edge. */
   inset?: number;
+  /** Colour of the sliding pill ("pills" only): the chart's direction colour. */
+  tint?: string;
 }
 
-export function SegmentedControl<T extends string>({ options, value, onChange, variant = "segmented", inset = 0 }: Props<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, variant = "segmented", inset = 0, tint }: Props<T>) {
   const select = (next: T) => {
     if (next === value) return;
     tick();
@@ -61,7 +63,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
       </ScrollView>
     );
   }
-  return <Sliding options={options} value={value} onSelect={select} variant={variant} />;
+  return <Sliding options={options} value={value} onSelect={select} variant={variant} tint={tint} />;
 }
 
 /** A row of labels with one indicator that slides (and resizes) to the selected label. */
@@ -70,11 +72,13 @@ function Sliding<T extends string>({
   value,
   onSelect,
   variant,
+  tint,
 }: {
   options: SegmentOption<T>[];
   value: T;
   onSelect: (value: T) => void;
   variant: "tabs" | "pills" | "segmented";
+  tint?: string;
 }) {
   const [layouts, setLayouts] = useState<Record<string, { x: number; w: number }>>({});
   const reduceMotion = useReducedMotion();
@@ -102,7 +106,7 @@ function Sliding<T extends string>({
 
   return (
     <View style={look.row} accessibilityRole="tablist">
-      <Animated.View style={[look.indicator, indicator]} pointerEvents="none" />
+      <Animated.View style={[look.indicator, tint ? { backgroundColor: tint } : null, indicator]} pointerEvents="none" />
       {options.map((option) => {
         const selected = option.value === value;
         return (

@@ -6,7 +6,7 @@
  * ("CEO bought $10.0M"): the app's signature.
  */
 
-import { Canvas, Circle, DashPathEffect, Group, Line, Path, Skia, vec } from "@shopify/react-native-skia";
+import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -19,7 +19,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { tick } from "../lib/haptics";
+import { tap, tick } from "../lib/haptics";
 import { colors, fonts, motion } from "../theme";
 
 /** Green when the line ends higher than it started, red when lower. */
@@ -50,6 +50,17 @@ function dotAt(values: number[], s: ReturnType<typeof scale>, width: number, i: 
   const lo = Math.max(0, Math.min(values.length - 2, Math.floor(f)));
   const v = values[lo] + (values[lo + 1] - values[lo]) * (f - lo);
   return { x: cx, y: s.y(v) };
+}
+
+/** The area under the line, for the soft wash of the line's colour beneath it. */
+function areaPath(values: number[], width: number, height: number, pad: number) {
+  const { x, y } = scale(values, width, height, pad);
+  const b = Skia.PathBuilder.Make();
+  b.moveTo(x(0), height);
+  values.forEach((v, i) => b.lineTo(x(i), y(v)));
+  b.lineTo(x(values.length - 1), height);
+  b.close();
+  return b.detach();
 }
 
 function linePath(values: number[], width: number, height: number, pad: number) {
@@ -204,6 +215,7 @@ function WebLine({
   stroke,
   strokeWidth,
   dots,
+  wash,
 }: {
   values: number[];
   width: number;
@@ -212,6 +224,7 @@ function WebLine({
   stroke: string;
   strokeWidth: number;
   dots: { x: number; y: number; r: number; color: string }[];
+  wash: boolean;
 }) {
   const ref = useRef<unknown>(null);
   const dotKey = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)},${d.color}`).join("|");
@@ -227,6 +240,20 @@ function WebLine({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const s = scale(values, width, height, pad);
+    if (wash) {
+      const g = ctx.createLinearGradient(0, 0, 0, height);
+      g.addColorStop(0, `${stroke}38`);
+      g.addColorStop(1, `${stroke}00`);
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      values.forEach((v, i) => ctx.lineTo(s.x(i), s.y(v)));
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.shadowColor = stroke;
+      ctx.shadowBlur = 14;
+    }
     ctx.beginPath();
     values.forEach((v, i) => (i === 0 ? ctx.moveTo(s.x(i), s.y(v)) : ctx.lineTo(s.x(i), s.y(v))));
     ctx.lineWidth = strokeWidth;
@@ -234,6 +261,7 @@ function WebLine({
     ctx.lineCap = "round";
     ctx.strokeStyle = stroke;
     ctx.stroke();
+    ctx.shadowBlur = 0;
     const disc = (cx: number, cy: number, r: number, color: string) => {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -245,7 +273,7 @@ function WebLine({
       disc(d.x, d.y, d.r, d.color);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values, width, height, pad, stroke, strokeWidth, dotKey]);
+  }, [values, width, height, pad, stroke, strokeWidth, dotKey, wash]);
   return createElement("canvas", { ref, style: { width, height, display: "block", pointerEvents: "none" } });
 }
 
@@ -277,6 +305,7 @@ export function Sparkline({
   const lineW = strokeWidth ?? (big ? 2 : 1.5);
   const web = Platform.OS === "web";
   const path = useMemo(() => (!web && values.length >= 2 ? linePath(values, width, height, pad) : null), [web, values, width, height, pad]);
+  const area = useMemo(() => (!web && big && values.length >= 2 ? areaPath(values, width, height, pad) : null), [web, big, values, width, height, pad]);
   const s = useMemo(() => scale(values, width, height, pad), [values, width, height, pad]);
   const point = useMemo(() => (i: number) => dotAt(values, s, width, i, dotR + 4), [s, values, width, dotR]);
   if (values.length < 2) return <View style={{ width, height }} />;
@@ -291,10 +320,21 @@ export function Sparkline({
           pad={pad}
           stroke={stroke}
           strokeWidth={lineW}
+          wash={big}
           dots={shown.map((m) => ({ ...point(m.index), r: dotR, color: m.kind === "buy" ? colors.buy : colors.sell }))}
         />
       ) : path ? (
         <Canvas style={{ width, height }}>
+          {area ? (
+            <>
+              <Path path={area}>
+                <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}38`, `${stroke}00`]} />
+              </Path>
+              <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35}>
+                <BlurMask blur={8} style="normal" />
+              </Path>
+            </>
+          ) : null}
           <Path path={path} style="stroke" strokeWidth={lineW} strokeJoin="round" strokeCap="round" color={stroke} />
           {shown.map((m, i) => {
             const d = point(m.index);
@@ -316,6 +356,8 @@ export function Sparkline({
   );
 }
 
+/** How close (in points) the finger must be to a trade dot to land on it. */
+const SNAP = 14;
 /** Width of the date label that rides the crosshair while scrubbing. */
 const SCRUB_W = 108;
 const SCRUB_H = 24;
@@ -390,15 +432,30 @@ export function PriceChart({
   const captionStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, (progress.value - 0.8) * 5) }));
 
   const path = useMemo(() => (width > 0 && values.length >= 2 ? linePath(values, width, height, pad) : null), [values, width, height]);
+  const area = useMemo(() => (width > 0 && values.length >= 2 ? areaPath(values, width, height, pad) : null), [values, width, height]);
 
+  /** The finger is magnetic to insider trades: within a thumb's width it lands on the trade, with a firmer tap. */
   const pick = (x: number) => {
     if (values.length < 2 || width <= 0) return;
-    const i = Math.max(0, Math.min(values.length - 1, Math.round((x / width) * (values.length - 1))));
+    const n = values.length - 1;
+    let i = Math.max(0, Math.min(n, Math.round((x / width) * n)));
+    let onTrade = false;
+    let best = SNAP;
+    for (const m of markers) {
+      if (m.index < 0 || m.index > n) continue;
+      const d = Math.abs((m.index / n) * width - x);
+      if (d < best) {
+        best = d;
+        i = m.index;
+        onTrade = true;
+      }
+    }
     if (i !== lastIndex.current) {
       lastIndex.current = i;
       setActive(i);
       onScrub?.(i);
-      tick();
+      if (onTrade) tap();
+      else tick();
     }
   };
   const release = () => {
@@ -418,6 +475,7 @@ export function PriceChart({
       .filter((m) => m.index >= 0 && m.index < values.length)
       .sort((a, b) => Number(captioned.has(a.index)) - Number(captioned.has(b.index)));
   }, [markers, shownCaptions, values.length]);
+  const activeKind = active !== null ? markers.find((m) => m.index === active)?.kind : undefined;
   const end = s ? dotAt(values, s, width, values.length - 1, 6) : { x: 0, y: 0 };
   const responder = interactive
     ? {
@@ -447,6 +505,14 @@ export function PriceChart({
           <Line p1={vec(0, s.y(values[0]))} p2={vec(width, s.y(values[0]))} color={colors.borderStrong} strokeWidth={1.5} strokeCap="round" opacity={ruleOpacity}>
             <DashPathEffect intervals={[0.5, 6]} />
           </Line>
+          {area ? (
+            <Path path={area} opacity={ruleOpacity}>
+              <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}33`, `${stroke}00`]} />
+            </Path>
+          ) : null}
+          <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35} end={progress}>
+            <BlurMask blur={9} style="normal" />
+          </Path>
           <Path path={path} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
           <Group opacity={dotOpacity}>
             {live ? (
@@ -463,8 +529,18 @@ export function PriceChart({
           {active !== null ? (
             <>
               <Line p1={vec(s.x(active), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(active), height)} color={colors.textFaint} strokeWidth={1} />
-              <Circle cx={s.x(active)} cy={s.y(values[active])} r={7.5} color={colors.background} />
-              <Circle cx={s.x(active)} cy={s.y(values[active])} r={5} color={colors.text} />
+              {activeKind ? (
+                <>
+                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={16} color={activeKind === "buy" ? colors.buy : colors.sell} opacity={0.22} />
+                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={9.5} color={colors.background} />
+                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={7} color={activeKind === "buy" ? colors.buy : colors.sell} />
+                </>
+              ) : (
+                <>
+                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={7.5} color={colors.background} />
+                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={5} color={colors.text} />
+                </>
+              )}
             </>
           ) : null}
         </Canvas>
