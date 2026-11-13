@@ -15,6 +15,7 @@ import { ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components
 import { ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
+import { Timeline } from "../components/Timeline";
 import { TradeCard } from "../components/TradeCard";
 import { changeLabel, Divider, SectionHeader, Skeleton, useBottomSpace } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
@@ -34,6 +35,7 @@ import { success, tick } from "../lib/haptics";
 import { type ChartRange, RANGE_DAYS, rangeChange, tradeCaptions, tradeMarkers } from "../lib/prices";
 import { getPushPermission, syncPushToken } from "../lib/notifications";
 import { shortRole } from "../lib/signal";
+import { buildTimeline, type TimelineEntry } from "../lib/timeline";
 import { useAuthStore } from "../store/authStore";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
@@ -226,6 +228,17 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const sold = (activity.data ?? []).reduce((sum, m) => sum + m.sells, 0);
   const next = nextEarnings(earnings.data ?? [], localDay(0));
   const yearCloses = (year.data ?? []).map((p) => p.close);
+  // One list of what happened lately, from what this page has already loaded.
+  const timeline = buildTimeline({ trades: keyTrades.data ?? [], earnings: earnings.data ?? [], report: report.data, today: localDay(0) });
+  const openTimeline = (entry: TimelineEntry) => {
+    const target = entry.target;
+    if (target.type === "form4") Linking.openURL(secFilingUrl(detail.cik, target.accession));
+    else if (target.type === "report") navigation.navigate("FilingReport", { reportId: target.reportId, ticker: detail.ticker });
+    else {
+      const y = target.type === "trades" ? sectionY.current.trades : sectionY.current.earnings;
+      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    }
+  };
 
   return (
     <ScrollView
@@ -371,6 +384,13 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         {yearCloses.length >= 2 ? <Stat label="52-week high" value={formatPrice(Math.max(...yearCloses))} /> : null}
         {yearCloses.length >= 2 ? <Stat label="52-week low" value={formatPrice(Math.min(...yearCloses))} /> : null}
       </Rise>
+
+      {timeline.length ? (
+        <View style={styles.section}>
+          <SectionHeader title="Timeline" right={<AppText variant="eyebrow">Past year</AppText>} />
+          <Timeline entries={timeline} now={now} onOpen={openTimeline} />
+        </View>
+      ) : null}
 
       <View style={styles.section} onLayout={(e) => { sectionY.current.trades = e.nativeEvent.layout.y; }}>
         <SectionHeader

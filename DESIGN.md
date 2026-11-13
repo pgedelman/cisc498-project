@@ -128,8 +128,14 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   the three indices in a mono line at the foot.
 - **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
   sentence (replaced by the trade's details while scrubbing the chart); chart, range pills,
-  legend; a mono stats grid; then insider trades, buying vs. selling, earnings and the latest
-  filing.
+  legend; a mono stats grid; then the Timeline, insider trades, buying vs. selling, earnings
+  and the latest filing. The Timeline merges the past year's open-market trades (one entry
+  per day and direction), earnings and the latest filing, newest first, with the next
+  earnings date leading: a rule down the left with a green or red dot where money moved and
+  a ring otherwise, the day and a brass tag, a serif line ("The CEO bought $1.0M") and a quiet
+  detail. Six show; the rest open in place. An entry opens what it refers to: the Form 4 on
+  EDGAR, the report, or the section further down. It uses only what the page already loads
+  (`src/lib/timeline.ts`).
 - **Insiders.** Text tabs with a brass underline and the live status beside them, filter chips,
   then the lead: the biggest open-market trade among the latest filings in the current filter,
   sales included ("A 10% owner sold $45.8 million of Talos Energy."), with the stock's three
