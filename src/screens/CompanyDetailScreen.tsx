@@ -13,6 +13,7 @@ import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components/Skeletons";
 import { ErrorState } from "../components/StateViews";
+import { ShareCardSheet } from "../components/ShareCardSheet";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
 import { Timeline } from "../components/Timeline";
@@ -23,12 +24,13 @@ import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { marketState } from "../lib/marketClock";
-import { shortCompany } from "../lib/headline";
+import { pickLeadTrade, shortCompany } from "../lib/headline";
+import { tradeShareCard } from "../lib/shareCard";
 import { usePriceHistory } from "../hooks/usePrices";
 import { useCompanyReport } from "../hooks/useReports";
 import { useSetWatchlistMuted } from "../hooks/useAlerts";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
-import type { TradeScope } from "../lib/api";
+import type { InsiderTransaction, TradeScope } from "../lib/api";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { HOUR_LABEL, localDay, nextEarnings } from "../lib/earnings";
 import { formatCompactCurrency, formatDay, formatPrice, formatShortDay, prettifyName, secFilingUrl } from "../lib/format";
@@ -120,6 +122,16 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const { markers, byIndex } = useMemo(() => tradeMarkers(days, keyTrades.data ?? []), [days, keyTrades.data]);
   const captions = useMemo(() => tradeCaptions(byIndex, 2), [byIndex]);
 
+  // Sharing: the header shares the past year's biggest open-market trade; touch and hold a row shares that one.
+  const [shared, setShared] = useState<InsiderTransaction | null>(null);
+  const leadTrade = useMemo(() => pickLeadTrade(keyTrades.data ?? []), [keyTrades.data]);
+  const shareSpec = useMemo(() => {
+    if (!shared || !company.data) return null;
+    // The three months around today, as on the cards elsewhere.
+    const recent = (year.data ?? []).slice(-64);
+    return tradeShareCard(shared, company.data, { days: recent.map((p) => p.day), closes: recent.map((p) => p.close) }, now);
+  }, [shared, company.data, year.data, now]);
+
   // Once the big price scrolls away it moves up beside the ticker in the navigation bar.
   const headerPrice = price.price ?? closes[closes.length - 1] ?? null;
   const liveChange = price.changePercent;
@@ -141,6 +153,19 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       ),
       headerRight: () => (
         <View style={styles.headerRight}>
+          {leadTrade ? (
+            <Touchable
+              hitSlop={10}
+              scale={0.9}
+              haptic="tick"
+              onPress={() => setShared(leadTrade)}
+              accessibilityRole="button"
+              accessibilityLabel="Share the biggest insider trade of the past year"
+              testID="detail-share"
+            >
+              <Ionicons name="share-outline" size={23} color={colors.text} />
+            </Touchable>
+          ) : null}
           {watchEntry ? (
             <Touchable
               disabled={setMuted.isPending}
@@ -177,7 +202,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </View>
       ),
     });
-  }, [navigation, ticker, compact, headerPrice, liveChange, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts]);
+  }, [navigation, ticker, compact, headerPrice, liveChange, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts, leadTrade]);
 
   // Opened from an alert: bring the trade or the earnings section into view once it has loaded.
   const target = highlight === "earnings" ? "earnings" : highlightAccession ? "trades" : null;
@@ -427,6 +452,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
                 now={now}
                 highlighted={trade.accession_number === highlightAccession}
                 onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))}
+                onShare={() => setShared(trade)}
               />
             </View>
           ))
@@ -483,6 +509,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       <View style={[styles.padded, styles.disclaimer]}>
         <Disclaimer />
       </View>
+      <ShareCardSheet spec={shareSpec} visible={!!shared} onClose={() => setShared(null)} />
     </ScrollView>
   );
 }

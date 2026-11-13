@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View, type ViewToken } from "react-nativ
 import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
 import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
+import { ShareCardSheet } from "../components/ShareCardSheet";
 import { ClusterRow } from "../components/ClusterRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
@@ -20,6 +21,7 @@ import { useLazySparklines } from "../hooks/usePrices";
 import type { FeedFilter, FeedItem } from "../lib/api";
 import { clusterFeed, type FeedRow } from "../lib/clusters";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
+import { tradeShareCard } from "../lib/shareCard";
 import { colors, gutter, spacing, themed } from "../theme";
 
 const FILTERS: { value: FeedFilter; label: string }[] = [
@@ -113,6 +115,14 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
     }));
   }).current;
 
+  // Touch and hold a row: its share card.
+  const [shared, setShared] = useState<FeedItem | null>(null);
+  const shareTrade = useCallback((item: FeedItem) => setShared(item), []);
+  const shareSpec = useMemo(
+    () => (shared?.company ? tradeShareCard(shared, shared.company, lines[shared.company_id], now) : null),
+    [shared, lines, now],
+  );
+
   const renderItem = useCallback(
     ({ item: row, index }: { item: Row; index: number }) => {
       // A small-caps day label opens each day's trades: TODAY, YESTERDAY, then the date.
@@ -130,6 +140,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
               onOpenTrade={openCompany}
               chart={lines[row.items[0].company_id] ?? null}
               freshIds={freshIds}
+              onShareTrade={shareTrade}
             />
           ) : (
             <TradeCard
@@ -140,12 +151,13 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
               relatedFilers={row.item.relatedFilers}
               chart={lines[row.item.company_id] ?? null}
               onPress={() => openCompany(row.item)}
+              onShare={() => shareTrade(row.item)}
             />
           )}
         </Rise>
       );
     },
-    [now, freshIds, openCompany, rows, enter, openClusters, toggleCluster, lines],
+    [now, freshIds, openCompany, rows, enter, openClusters, toggleCluster, lines, shareTrade],
   );
 
   const loadMore = () => {
@@ -210,6 +222,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       windowSize={9}
       removeClippedSubviews
     />
+    <ShareCardSheet spec={shareSpec} visible={!!shared} onClose={() => setShared(null)} />
     </BrandRefreshView>
   );
 }

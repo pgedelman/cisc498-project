@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { Modal, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Modal, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BigBuy } from "../lib/api";
 import { formatCompactCurrency, formatDay, formatPrice, formatShares, prettifyName, timeAgo } from "../lib/format";
 import { changeSince, indexOnOrAfter, type Sparkline as SparkData } from "../lib/prices";
+import { tradeShareCard } from "../lib/shareCard";
 import { describeTrade, shortRole } from "../lib/signal";
 import { colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sparkline } from "./Charts";
 import { CountUp } from "./CountUp";
+import { ShareCardSheet } from "./ShareCardSheet";
 import { changeLabel, IconButton, TickerAvatar } from "./ui";
 
 /**
@@ -53,16 +55,12 @@ export function BuyStory({
   };
 
   const current = items[page];
-  const share = () => {
-    if (!current) return;
-    const role = shortRole(current.owner_title);
-    const who = `${prettifyName(current.reporting_owner_name)}${role ? ` (${role})` : ""}`;
-    Share.share({
-      message: `${who} bought ${formatCompactCurrency(current.total_value)} of ${current.company?.ticker ?? "their company"} on ${formatDay(
-        current.transaction_date,
-      )}. Seen on InsiderPulse, from SEC Form 4.`,
-    }).catch(() => {});
-  };
+  // The card (and the text beside it) for the buy on screen.
+  const [sharing, setSharing] = useState(false);
+  const shareSpec = useMemo(
+    () => (current?.company ? tradeShareCard(current, current.company, sparks?.[current.company_id], now) : null),
+    [current, sparks, now],
+  );
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -74,7 +72,7 @@ export function BuyStory({
               <View key={item.id} style={[styles.tick, i === page && styles.tickOn]} />
             ))}
           </View>
-          <IconButton icon="share-outline" label="Share this trade" onPress={share} />
+          <IconButton icon="share-outline" label="Share this trade" onPress={() => setSharing(true)} testID="story-share" />
         </View>
         <ScrollView
           ref={scroller}
@@ -163,6 +161,7 @@ export function BuyStory({
           </View>
         ) : null}
       </View>
+      <ShareCardSheet spec={shareSpec} visible={sharing} onClose={() => setSharing(false)} />
     </Modal>
   );
 }

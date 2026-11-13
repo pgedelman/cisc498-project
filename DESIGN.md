@@ -244,6 +244,31 @@ second in a seamless loop (`TickerTape`, `src/lib/tape.ts`, `src/hooks/useTape.t
 - **Screen readers** get one sentence ("Markets: S&P down 0.54% ... Your watchlist: ...")
   instead of every moving quote.
 
+## Share cards
+
+A trade or a filing report can leave the app as an image (`src/lib/shareCard.ts` for what it
+says, `src/lib/shareCardDraw.ts` for the drawing, `ShareCardSheet` for the sheet).
+
+- **The card** is 1080 by 1350 (4:5), drawn with Skia in the app's own type and colours, in
+  the mode the app is in. From the top: the company's logo beside a brass small-caps line
+  ("INSIDER BUY · FILED NOV 12"); the sentence in the serif with its key number marked as in
+  the app (green or red in dark, a highlighter stroke in light); a quiet byline; then, for a
+  trade, the stock's three months edge to edge with the trade as a captioned dot and the move
+  since, or, for a filing, the newest risk in the company's own words beside a brass rule
+  with its page; up to four figures in the mono face; a hairline; the Keyhole P with
+  "InsiderPulse", and the small print: the source and "Not investment advice."
+- **Never cut, never invented.** The headline steps down in size until it fits; a quote steps
+  down before it is ever shortened; a routine filing (a tax sale, a plan sale) is worded as
+  what it is, without a marked number or a chart; a card with no prices has no chart.
+- **Where from.** The share button on the buy story; the share button in a report's bar; the
+  share button in a company's bar (the past year's biggest open-market trade); touch and
+  hold any trade row (Insiders, a group's trades, the company page), which is also a
+  screen-reader action. A group row shares its biggest trade.
+- **The sheet** shows the card as it will be sent, then "Share image" (the system share sheet
+  with a PNG file) and "Share as text" (the same sentence as before the cards existed). On a
+  desktop browser the button reads "Save image" and downloads the PNG; a browser that can
+  share files shares it. If the image cannot be drawn, the text share is still there.
+
 ## Market hours
 
 `src/lib/marketClock.ts` knows the US stock market's day: New York time from the

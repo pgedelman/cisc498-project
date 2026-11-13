@@ -10,6 +10,7 @@ import {
   prettifyName,
   timeAgo,
 } from "../lib/format";
+import { tap } from "../lib/haptics";
 import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
 import type { Sparkline as SparkData } from "../lib/prices";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
@@ -28,6 +29,8 @@ export interface TradeCardProps {
   /** Other group members who filed the same trade (fund, general partner, ...). */
   relatedFilers?: number;
   onPress?: () => void;
+  /** Touch and hold (and a screen-reader action): share this trade. */
+  onShare?: () => void;
   /**
    * Feed rows: the stock's recent closes with this trade as a dot, under the
    * amount. Pass `null` while the line is loading (the space is kept), leave
@@ -49,7 +52,19 @@ export function amountText(trade: InsiderTransaction, story: TradeStory): string
  * One insider trade as a list row: logo, ticker and what happened, the amount
  * in green or red on the right with the time under it.
  */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, chart }: TradeCardProps) {
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, onShare, chart }: TradeCardProps) {
+  const sharing = onShare
+    ? {
+        onLongPress: () => {
+          tap();
+          onShare();
+        },
+        accessibilityActions: [{ name: "share", label: "Share this trade" }],
+        onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+          if (e.nativeEvent.actionName === "share") onShare();
+        },
+      }
+    : null;
   const charted = chart !== undefined && !!company;
   const story = describeTrade(trade);
   const owner = prettifyName(trade.reporting_owner_name);
@@ -89,7 +104,8 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     return (
       <RowPressable
         onPress={onPress}
-        disabled={!onPress}
+        {...sharing}
+        disabled={!onPress && !onShare}
         accessibilityRole={onPress ? "button" : "summary"}
         accessibilityLabel={a11y}
         style={[styles.row, highlighted && styles.highlighted]}
@@ -117,7 +133,8 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
   return (
     <RowPressable
       onPress={onPress}
-      disabled={!onPress}
+      {...sharing}
+      disabled={!onPress && !onShare}
       accessibilityRole={onPress ? "button" : "summary"}
       accessibilityLabel={a11y}
       style={[styles.row, highlighted && styles.highlighted]}

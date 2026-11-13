@@ -2,15 +2,16 @@ import { Rise, useEntrance } from "../components/Rise";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { useLayoutEffect, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
 import { InfoButton } from "../components/InfoButton";
 import { leadFigures } from "../components/FilingLead";
 import { PhraseText } from "../components/Lead";
 import { Chip, FinancialBars, PullQuote, ReportItemCard } from "../components/ReportParts";
-import { RowPressable } from "../components/Touchable";
+import { ShareCardSheet } from "../components/ShareCardSheet";
+import { RowPressable, Touchable } from "../components/Touchable";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ReportSkeleton } from "../components/Skeletons";
 import { EmptyState, ErrorState } from "../components/StateViews";
@@ -20,6 +21,7 @@ import { useFilingReport } from "../hooks/useReports";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay, formatShortDay } from "../lib/format";
 import { filingLead, phraseText, shortCompany } from "../lib/headline";
+import { filingShareCard } from "../lib/shareCard";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, pullQuotes, type ReportMetric, splitStandfirst } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
@@ -55,9 +57,33 @@ export function FilingReportScreen({ route, navigation }: Props) {
   });
   const [tab, setTab] = useState<Tab>("risks");
 
+  const [sharing, setSharing] = useState(false);
+  const canShare = !!report.data && !!company.data;
   useLayoutEffect(() => {
-    navigation.setOptions({ title: ticker ?? company.data?.ticker ?? "Report" });
-  }, [navigation, ticker, company.data?.ticker]);
+    navigation.setOptions({
+      title: ticker ?? company.data?.ticker ?? "Report",
+      headerRight: canShare
+        ? () => (
+            <Touchable
+              hitSlop={10}
+              scale={0.9}
+              haptic="tick"
+              onPress={() => setSharing(true)}
+              style={styles.headerShare}
+              accessibilityRole="button"
+              accessibilityLabel="Share this report"
+              testID="report-share"
+            >
+              <Ionicons name="share-outline" size={23} color={colors.text} />
+            </Touchable>
+          )
+        : undefined,
+    });
+  }, [navigation, ticker, company.data?.ticker, canShare]);
+  const shareSpec = useMemo(
+    () => (report.data && company.data ? filingShareCard(report.data, company.data) : null),
+    [report.data, company.data],
+  );
 
   if (waitingForConnection(report)) {
     return (
@@ -245,6 +271,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
         </View>
         <Disclaimer />
       </View>
+      <ShareCardSheet spec={shareSpec} visible={sharing} onClose={() => setSharing(false)} />
     </ScrollView>
   );
 }
@@ -303,6 +330,7 @@ function Numbers({ metrics }: { metrics: ReportMetric[] }) {
 }
 
 const styles = themed(() => StyleSheet.create({
+  headerShare: { marginRight: Platform.OS === "web" ? gutter - 4 : 0 },
   screen: { backgroundColor: colors.background },
   stateScreen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },

@@ -41,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-status-bar",
     "expo-secure-store",
     "expo-font",
+    "expo-sharing",
     [
       "expo-splash-screen",
       {

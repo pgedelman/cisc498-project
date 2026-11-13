@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import type { FeedItem } from "../lib/api";
 import { clusterHeadline, clusterRoles, type TradeCluster } from "../lib/clusters";
 import { formatCompactCurrency, formatShortDay, timeAgo } from "../lib/format";
-import { tick } from "../lib/haptics";
+import { tap, tick } from "../lib/haptics";
 import { shortCompany } from "../lib/headline";
 import type { Sparkline as SparkData } from "../lib/prices";
 import { shortRole } from "../lib/signal";
@@ -31,6 +31,7 @@ function ClusterRowComponent({
   open,
   onToggle,
   onOpenTrade,
+  onShareTrade,
   chart,
   freshIds,
 }: {
@@ -39,6 +40,8 @@ function ClusterRowComponent({
   open: boolean;
   onToggle: (id: string) => void;
   onOpenTrade: (item: Item) => void;
+  /** Touch and hold one of the trades inside: share it. */
+  onShareTrade?: (item: Item) => void;
   chart: SparkData | null;
   freshIds: ReadonlySet<string>;
 }) {
@@ -72,6 +75,15 @@ function ClusterRowComponent({
         onPress={() => {
           tick();
           onToggle(cluster.id);
+        }}
+        // Touch and hold: share the biggest trade of the group.
+        onLongPress={onShareTrade ? () => {
+          tap();
+          onShareTrade(biggestFirst[0]);
+        } : undefined}
+        accessibilityActions={onShareTrade ? [{ name: "share", label: "Share the biggest of these trades" }] : undefined}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "share") onShareTrade?.(biggestFirst[0]);
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -117,6 +129,7 @@ function ClusterRowComponent({
               relatedFilers={item.relatedFilers}
               chart={chart}
               onPress={() => onOpenTrade(item)}
+              onShare={onShareTrade ? () => onShareTrade(item) : undefined}
             />
           ))}
           <View style={styles.rule} pointerEvents="none" />
