@@ -266,6 +266,13 @@ and never pretends (`src/lib/freshness.ts`, `UpdatedLine` in `ui.tsx`):
   app (`BrandMark`, the launch hand-off) follows the app's mode.
 - **Back.** The Android back button closes every sheet and the buy story.
 
+## Logo
+
+The Keyhole P: a heavy P whose hollow is a keyhole, which is also a lowercase i with a green dot.
+The Insider, inside the Pulse. Ink, paper and green only; never brass. `assets/icon.png`,
+`adaptive-icon.png`, `favicon.png`, `mark.png`, `mark-light.png` and the two splash images are
+exported from the same drawing.
+
 ## Do's and Don'ts
 
 - Do lead with a sentence when there is a story to tell.
