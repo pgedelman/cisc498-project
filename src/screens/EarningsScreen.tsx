@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { Modal, Platform, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { calendarSentence, EarningsCalendar } from "../components/EarningsCalendar";
 import { EarningsRow } from "../components/EarningsRow";
@@ -9,7 +10,7 @@ import { HeaderActions } from "../components/HeaderActions";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { Touchable } from "../components/Touchable";
-import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
@@ -22,27 +23,25 @@ const weekday = (day: string) => {
   return { short: new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short" }), date: d };
 };
 
-type Layout = "calendar" | "list";
-
 /**
  * Who reports this week (and whether insiders bought first), and how the
- * latest results landed. Opens as a calendar of logos, one band per day; the
- * list button switches to rows with the estimates and times written out.
+ * latest results landed: a strip of days, then every company as a row. The
+ * Calendar button opens the same week as a full-screen wall of logos.
  */
 export function EarningsScreen() {
   const navigation = useNavigation();
   const [view, setView] = useState<CalendarView>("upcoming");
   const [insidersOnly, setInsidersOnly] = useState(false);
   const [day, setDay] = useState<string | null>(null);
-  const [layout, setLayout] = useState<Layout>("calendar");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const calendar = useEarningsCalendar(view === "upcoming" ? 0 : -7, view === "upcoming" ? 7 : 0);
   const today = localDay(0);
   const tomorrow = localDay(1);
   const yesterday = localDay(-1);
   const all = useMemo(() => prepareCalendar(calendar.data ?? [], view, insidersOnly), [calendar.data, view, insidersOnly]);
-  const grid = layout === "calendar";
-  const sections = grid ? [] : day ? all.filter((s) => s.day === day) : all;
-  const sentence = grid ? calendarSentence(all, view) : null;
+  const sections = day ? all.filter((s) => s.day === day) : all;
+  const sentence = calendarSentence(all, view);
   // Next-session moves for the biggest reported companies (sparklines are capped at 200).
   const reportedIds = view === "reported" ? sections.flatMap((s) => s.data.map((e) => e.company_id)).slice(0, 200) : [];
   const sparks = useSparklines(reportedIds, 15);
@@ -91,26 +90,19 @@ export function EarningsScreen() {
               value={view}
               onChange={changeView}
             />
-            <View style={styles.layouts} accessibilityRole="tablist">
-              {(["calendar", "list"] as const).map((l) => (
-                <Touchable
-                  key={l}
-                  onPress={() => setLayout(l)}
-                  haptic="tick"
-                  scale={0.9}
-                  style={[styles.layout, layout === l && styles.layoutOn]}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: layout === l }}
-                  accessibilityLabel={l === "calendar" ? "Show as a calendar of logos" : "Show as a list"}
-                  testID={`earnings-layout-${l}`}
-                >
-                  <Ionicons name={l === "calendar" ? "grid-outline" : "list-outline"} size={17} color={layout === l ? colors.onPrimary : colors.textMuted} />
-                </Touchable>
-              ))}
-            </View>
+            <Touchable
+              onPress={() => setCalendarOpen(true)}
+              haptic="tick"
+              scale={0.95}
+              style={styles.open}
+              accessibilityRole="button"
+              accessibilityLabel="Open the earnings calendar"
+              testID="earnings-open-calendar"
+            >
+              <Ionicons name="grid-outline" size={15} color={colors.onPrimary} />
+              <AppText style={styles.openText}>Calendar</AppText>
+            </Touchable>
           </View>
-          {sentence ? <AppText variant="story" style={styles.sentence}>{sentence}</AppText> : null}
-          {grid ? null : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {all.map((s) => {
               const w = weekday(s.day);
@@ -137,7 +129,6 @@ export function EarningsScreen() {
               );
             })}
           </ScrollView>
-          )}
           <Touchable
             onPress={() => setInsidersOnly((v) => !v)}
             haptic="tick"
@@ -151,19 +142,44 @@ export function EarningsScreen() {
             <View style={[styles.chipDot, insidersOnly && styles.chipDotOn]} />
             <AppText style={[styles.chipText, insidersOnly && styles.onPrimary]}>Insiders bought before</AppText>
           </Touchable>
-          {grid && all.length ? (
-            <EarningsCalendar
-              days={all}
-              view={view}
-              today={today}
-              heading={(d) => dayHeading(d, today, tomorrow, yesterday)}
-              onOpen={(e) => navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker })}
-            />
-          ) : null}
+          <Modal
+            visible={calendarOpen}
+            animationType="slide"
+            presentationStyle="pageSheet"
+            onRequestClose={() => setCalendarOpen(false)}
+          >
+            <ScrollView style={styles.list} contentContainerStyle={[styles.sheet, { paddingTop: Platform.OS === "ios" ? spacing.lg : insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xxl }]}>
+              <View style={styles.sheetHead}>
+                <AppText variant="title" accessibilityRole="header" style={styles.flex}>
+                  {view === "upcoming" ? "This week" : "Just reported"}
+                </AppText>
+                <IconButton icon="close" label="Close the calendar" onPress={() => setCalendarOpen(false)} testID="earnings-close-calendar" />
+              </View>
+              {sentence ? <AppText variant="story" style={styles.sentence}>{sentence}</AppText> : null}
+              {all.length ? (
+                <EarningsCalendar
+                  days={all}
+                  view={view}
+                  today={today}
+                  heading={(d) => dayHeading(d, today, tomorrow, yesterday)}
+                  onOpen={(e) => {
+                    setCalendarOpen(false);
+                    navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker });
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon="calendar-outline"
+                  title={insidersOnly ? "No insider buying before these reports" : "Nothing on the calendar"}
+                  message={view === "upcoming" ? "No company reports in the next 7 days." : "No company reported in the last 7 days."}
+                />
+              )}
+            </ScrollView>
+          </Modal>
         </View>
       }
       ListEmptyComponent={
-        grid && all.length ? null : calendar.isPending ? (
+        calendar.isPending ? (
           <SkeletonRows />
         ) : calendar.isError ? (
           <ErrorState message={errorMessage(calendar.error)} onRetry={() => calendar.refetch()} />
@@ -183,10 +199,12 @@ const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   controls: { paddingHorizontal: gutter, marginTop: spacing.xs, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  layouts: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: 17, padding: 2 },
-  layout: { width: 36, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  layoutOn: { backgroundColor: colors.primary },
-  sentence: { paddingHorizontal: gutter, marginTop: spacing.lg },
+  open: { flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 13, borderRadius: radius.pill, backgroundColor: colors.primary },
+  openText: { ...fonts.medium, fontSize: 13.5, color: colors.onPrimary },
+  flex: { flex: 1 },
+  sheet: { flexGrow: 1 },
+  sheetHead: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10 },
+  sentence: { paddingHorizontal: gutter, marginTop: spacing.sm },
   strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg },
   dayCard: {
     minWidth: 84,
