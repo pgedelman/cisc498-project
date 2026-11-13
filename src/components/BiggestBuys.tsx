@@ -6,6 +6,7 @@ import { type BigBuy, fetchBiggestBuys, queryKeys } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatPrice, formatShortDay, prettifyName, timeAgo } from "../lib/format";
 import { buyHeadline, shortCompany, shortOwner } from "../lib/headline";
+import { stakeContext } from "../lib/lastVisit";
 import { changeSince, indexOnOrAfter } from "../lib/prices";
 import { shortRole } from "../lib/signal";
 import { colors, fonts, gutter, spacing, themed } from "../theme";
@@ -14,7 +15,7 @@ import { BuyStory } from "./BuyStory";
 import { Sparkline } from "./Charts";
 import { ErrorState } from "./StateViews";
 import { Touchable } from "./Touchable";
-import { changeLabel, Skeleton } from "./ui";
+import { changeLabel, Skeleton, TickerAvatar } from "./ui";
 
 const DAYS = 7;
 const WIDE_DAYS = 30;
@@ -91,6 +92,8 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
               const hasChart = !!line && line.closes.length >= 2;
               const markerAt = line ? indexOnOrAfter(line.days, item.transaction_date) : -1;
               const since = changeSince(line, item.transaction_date);
+              // How the purchase compares with what they already held, from the filing's own counts.
+              const context = stakeContext(item);
               const [before, amount, after] = buyHeadline({
                 role,
                 value: item.total_value,
@@ -107,13 +110,16 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                   accessibilityRole="button"
                   accessibilityLabel={`${item.company?.ticker}: ${role ?? "insider"} ${owner} bought ${
                     formatCompactCurrency(item.total_value)
-                  }, filed ${timeAgo(item.filing_date, now)}${since !== null ? `, stock ${since >= 0 ? "up" : "down"} ${Math.abs(since * 100).toFixed(1)}% since` : ""}`}
+                  }, filed ${timeAgo(item.filing_date, now)}${context ? `. ${context}` : ""}${since !== null ? `, stock ${since >= 0 ? "up" : "down"} ${Math.abs(since * 100).toFixed(1)}% since` : ""}`}
                   testID={`big-buy-${item.company?.ticker}`}
                 >
                   <View style={styles.text}>
-                    <AppText variant="eyebrow" color={colors.accent}>
-                      {i === 0 ? `Biggest insider buy ${period}` : `No. ${i + 1} ${period}`}
-                    </AppText>
+                    <View style={styles.kicker}>
+                      <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={26} />
+                      <AppText variant="eyebrow" color={colors.accent} numberOfLines={1} style={styles.kickerText}>
+                        {i === 0 ? `Biggest insider buy ${period}` : `No. ${i + 1} ${period}`}
+                      </AppText>
+                    </View>
                     <AppText variant="headline" style={styles.headline}>
                       {before}
                       <AppText variant="headline" color={colors.buyInk} style={styles.marked}>{amount}</AppText>
@@ -123,6 +129,9 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
                       {shortOwner(owner)} · bought {formatShortDay(item.transaction_date, now)}
                       {item.price_per_share > 0 ? ` at ${formatPrice(item.price_per_share)}` : ""}
                     </AppText>
+                    {context ? (
+                      <AppText variant="caption" numberOfLines={2} style={styles.context} testID="story-context">{context}</AppText>
+                    ) : null}
                   </View>
                   {hasChart ? (
                     <>
@@ -196,9 +205,12 @@ const styles = themed(() => StyleSheet.create({
   loadingAmount: { marginTop: 6 },
   loadingChart: { marginTop: spacing.xl },
   text: { paddingHorizontal: gutter },
-  headline: { marginTop: 10 },
+  headline: { marginTop: 12 },
   marked: marker(),
+  kicker: { flexDirection: "row", alignItems: "center", gap: 10 },
+  kickerText: { flex: 1, minWidth: 0 },
   byline: { marginTop: 10, fontSize: 15, lineHeight: 21 },
+  context: { marginTop: 3 },
   chart: { marginTop: spacing.sm, height: CHART_H },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: gutter, paddingTop: 6 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: spacing.lg },

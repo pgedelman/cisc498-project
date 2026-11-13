@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +9,7 @@ import { BiggestBuys } from "../components/BiggestBuys";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { ReportFeedCard } from "../components/ReportParts";
+import { SinceStrip } from "../components/SinceStrip";
 import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
@@ -16,15 +17,20 @@ import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
 import { changeLabel, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
-import { useEarningsCalendar } from "../hooks/useEarnings";
+import { useEarningsCalendar, useWatchlistExtras } from "../hooks/useEarnings";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
+import { useLastVisit } from "../hooks/useLastVisit";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
-import { useWatchlist } from "../hooks/useWatchlist";
+import { useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
+import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
+import { applyWatchOrder } from "../lib/watchOrder";
+import { useAuthStore } from "../store/authStore";
+import { useWatchOrderStore } from "../store/watchOrderStore";
 import { errorMessage } from "../lib/errors";
 import { formatPrice, prettifyName } from "../lib/format";
 import { shortOwner } from "../lib/headline";
@@ -136,7 +142,24 @@ export function HomeScreen() {
   const watchlist = useWatchlist();
   const feed = useInsiderFeed("key");
   const insets = useSafeAreaInsets();
-  const watched = (watchlist.data ?? []).filter((w) => w.company).slice(0, WATCHED);
+  // The list in the order arranged on this phone (pins first), as on the Watchlist tab.
+  const userId = useAuthStore((st) => st.user?.id);
+  const order = useWatchOrderStore((st) => st.prefs);
+  const loadOrder = useWatchOrderStore((st) => st.load);
+  useEffect(() => {
+    if (userId) loadOrder(userId);
+  }, [userId, loadOrder]);
+  const allWatched = useMemo(
+    () => applyWatchOrder((watchlist.data ?? []).filter((w) => w.company), (w) => w.company?.id, order),
+    [watchlist.data, order],
+  );
+  const watched = allWatched.slice(0, WATCHED);
+
+  // What is new at the watched companies since the last visit (the same reads the Watchlist tab makes).
+  const since = useLastVisit();
+  const watchedIds = allWatched.map((w) => w.company!.id);
+  const watchTrades = useWatchlistTrades(since !== null ? watchedIds : []);
+  const watchExtras = useWatchlistExtras(since !== null ? watchedIds : []);
   const watchSparks = useSparklines(watched.map((w) => w.company!.id));
   const today = localDay(0);
 
@@ -152,6 +175,21 @@ export function HomeScreen() {
   const notable = feed.items.filter((t) => t.company).slice(0, NOTABLE);
   const dateline = new Date(now).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const hasMarket = MARKETS.some((m) => (markets.data?.[m.symbol]?.length ?? 0) > 0);
+
+  const news = useMemo(
+    () => sinceLastVisit({
+      since,
+      companies: allWatched.map((w) => w.company!),
+      trades: watchTrades.data ?? [],
+      reports: watchExtras.data?.reports ?? {},
+      reported: reported.data ?? [],
+    }),
+    [since, allWatched, watchTrades.data, watchExtras.data, reported.data],
+  );
+  const openNews = (item: SinceItem) => {
+    if (item.kind === "filing" && item.reportId) navigation.navigate("FilingReport", { reportId: item.reportId, ticker: item.ticker });
+    else navigation.navigate("CompanyDetail", { companyId: item.companyId, ticker: item.ticker, highlight: item.kind === "earnings" ? "earnings" : undefined });
+  };
 
   const refreshAll = () => {
     markets.refetch();
@@ -193,6 +231,7 @@ export function HomeScreen() {
         <ErrorState message={errorMessage(upcoming.error ?? reports.error ?? feed.error)} onRetry={refreshAll} />
       ) : (
       <>
+      <SinceStrip items={news} since={since} now={now} onOpen={openNews} />
       <Animated.View style={styles.hero} entering={FadeInDown.duration(motion.enter).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
         <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" what="Insider trades" now={now} style={styles.updated} />

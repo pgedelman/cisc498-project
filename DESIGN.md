@@ -122,8 +122,17 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 
 ## Screens
 
-- **Today (Home).** A mono date line with the S&P's move, search and account. The story of the
-  day, swipeable through the week's biggest buys; tapping opens the full-screen buy story. Then
+- **Today (Home).** A mono date line with the S&P's move, search and account. When something
+  is new at a watched company since the last visit, a strip sits above the story: a brass
+  small-caps "SINCE YOU WERE LAST HERE" with how long ago, and one row of chips (logo, ticker,
+  "CEO bought $1.0M", "New report, 1 new risk", "Beat expectations"), each opening the company
+  or the report. It is absent on the first run and when nothing is new; the time of the last
+  visit is kept on the phone (`src/lib/lastVisit.ts`), and a visit ends after half an hour
+  away. Then the story of the day, swipeable through the week's biggest buys, with the
+  company's logo beside its label and, under the byline, one line on how the purchase
+  compares with what the insider already held ("It added 8% to their stake, now 9,850,000
+  shares."), from the filing's own share counts; tapping opens the full-screen buy story.
+  The Watchlist shelf follows the order and pins set on the Watchlist tab. Then
   shelves: Notable trades (tiles), Watchlist, Reporting this week, New filings, Just reported, and
   the three indices in a mono line at the foot.
 - **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
