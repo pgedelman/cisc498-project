@@ -7,7 +7,10 @@ import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
 import { InfoButton } from "../components/InfoButton";
-import { Chip, FinancialBars, FormTag, ReportItemCard } from "../components/ReportParts";
+import { leadFigures } from "../components/FilingLead";
+import { PhraseText } from "../components/Lead";
+import { Chip, FinancialBars, PullQuote, ReportItemCard } from "../components/ReportParts";
+import { RowPressable } from "../components/Touchable";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ReportSkeleton } from "../components/Skeletons";
 import { EmptyState, ErrorState } from "../components/StateViews";
@@ -15,8 +18,9 @@ import { Divider, SectionHeader, TickerAvatar, useBottomSpace } from "../compone
 import { useCompany } from "../hooks/useCompany";
 import { useFilingReport } from "../hooks/useReports";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
-import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay } from "../lib/format";
-import { fetchCompanyFinancials, METRIC_LABEL, metricChange, type ReportMetric } from "../lib/reports";
+import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay, formatShortDay } from "../lib/format";
+import { filingLead, phraseText, shortCompany } from "../lib/headline";
+import { fetchCompanyFinancials, METRIC_LABEL, metricChange, pullQuotes, type ReportMetric, splitStandfirst } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
 
@@ -86,6 +90,20 @@ export function FilingReportScreen({ route, navigation }: Props) {
   const revenueChange = revenue ? metricChange(revenue) : null;
   const outlook = r.outlook ? OUTLOOK()[r.outlook] : null;
   // Quarters with quarters, years with years (a 10-K's annual revenue would dwarf the quarters).
+  const tickerShown = company.data?.ticker ?? ticker ?? "";
+  const name = company.data?.company_name ?? ticker ?? "This company";
+  const period = [r.filing.fiscal_period, r.filing.fiscal_year].filter(Boolean).join(" ");
+  const headline = filingLead({
+    company: shortCompany(company.data?.company_name, tickerShown),
+    form: r.filing.form,
+    newRisks: r.risk_factors_unchanged ? 0 : r.counts.new_risks,
+    removedRisks: r.counts.removed_risks,
+    revenueYoy: revenueChange,
+  });
+  const { standfirst, rest } = splitStandfirst(r.summary);
+  const figures = leadFigures(r);
+  const pulls = pullQuotes(r);
+  const source = `${shortCompany(company.data?.company_name, tickerShown)} ${r.filing.form}`;
   const bars = (financials.data ?? []).filter((f) => f.form === r.filing.form.slice(0, 4)).map((f) => ({
     label: f.form === "10-K" ? `FY${String(f.fiscal_year ?? "").slice(2)}` : `${f.fiscal_period ?? "Q"} ${String(f.fiscal_year ?? "").slice(2)}`,
     revenue: f.revenue,
@@ -100,21 +118,34 @@ export function FilingReportScreen({ route, navigation }: Props) {
         <RefreshControl refreshing={report.isRefetching} onRefresh={() => report.refetch()} tintColor={colors.textMuted} />
       }
     >
-      <Rise enter={enter} index={0} style={styles.hero}>
-        <TickerAvatar ticker={company.data?.ticker ?? ticker} logoUrl={company.data?.logo_url} size={36} />
-        <View style={styles.flex}>
-          <AppText variant="subheading" numberOfLines={1}>{company.data?.company_name ?? ticker}</AppText>
-          <View style={styles.heroMeta}>
-            <FormTag form={r.filing.form} />
-            <AppText variant="caption">
-              {[r.filing.fiscal_period, r.filing.fiscal_year].filter(Boolean).join(" ")}
-              {r.filing.period_end ? ` · ended ${formatDay(r.filing.period_end)}` : ""}
-            </AppText>
-          </View>
-        </View>
+      {/* The article's head: where and when, the headline from the report's own counts, who filed it. */}
+      <Rise enter={enter} index={0} style={styles.head}>
+        <AppText variant="eyebrow" color={colors.accent} numberOfLines={1}>
+          {[r.filing.form, period, `Filed ${formatShortDay(r.filing.filed_at)}`].filter(Boolean).join(" \u00b7 ")}
+        </AppText>
+        <PhraseText phrase={headline} variant={phraseText(headline).length > 58 ? "lead" : "headline"} style={styles.headline} />
       </Rise>
 
-      <Rise enter={enter} index={1} style={styles.chips}>
+      <Rise enter={enter} index={1}>
+        <RowPressable
+          style={styles.byline}
+          onPress={() => navigation.navigate("CompanyDetail", { companyId: r.company_id, ticker: tickerShown })}
+          accessibilityRole="button"
+          accessibilityLabel={`${name}. Opens the company`}
+          testID="report-company"
+        >
+          <TickerAvatar ticker={tickerShown} logoUrl={company.data?.logo_url} size={34} />
+          <View style={styles.flex}>
+            <AppText variant="subheading" numberOfLines={1}>{name}</AppText>
+            <AppText variant="micro" numberOfLines={1}>
+              {r.filing.period_end ? `Period ended ${formatDay(r.filing.period_end)}` : r.filing.form}
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+        </RowPressable>
+      </Rise>
+
+      <Rise enter={enter} index={2} style={styles.chips}>
         {revenueChange !== null ? (
           <Chip text={`Revenue ${formatChange(revenueChange)}`} color={revenueChange >= 0 ? colors.buy : colors.sell} />
         ) : null}
@@ -129,12 +160,30 @@ export function FilingReportScreen({ route, navigation }: Props) {
         {outlook ? <Chip text={outlook.text} color={outlook.color} /> : null}
       </Rise>
 
+      {/* The standfirst, then the rest of the summary with the period's figures set beside it. */}
       {r.summary ? (
-        <Rise enter={enter} index={2} style={styles.summary}>
-          <AppText variant="body" style={styles.summaryText}>{r.summary}</AppText>
-          <AppText variant="micro">AI summary</AppText>
+        <Rise enter={enter} index={3} style={styles.summary}>
+          <AppText variant="story" style={styles.standfirst}>{standfirst}</AppText>
+          {rest || figures.length ? (
+            <View style={styles.columns}>
+              {rest ? (
+                <View style={styles.flex}>
+                  <AppText variant="body" color={colors.textSecondary} style={styles.rest}>{rest}</AppText>
+                  <AppText variant="micro" style={styles.aiLabel}>AI summary</AppText>
+                </View>
+              ) : null}
+              {figures.length ? <Figures figures={figures} beside={!!rest} /> : null}
+            </View>
+          ) : null}
+          {!rest ? <AppText variant="micro" style={styles.aiLabel}>AI summary</AppText> : null}
         </Rise>
+      ) : figures.length ? (
+        <View style={styles.summary}>
+          <Figures figures={figures} beside={false} />
+        </View>
       ) : null}
+
+      {pulls[0] ? <PullQuote item={pulls[0]} source={source} onOpenFiling={openFiling} /> : null}
 
       {bars.length >= 2 ? (
         <View style={styles.section}>
@@ -144,6 +193,8 @@ export function FilingReportScreen({ route, navigation }: Props) {
           </View>
         </View>
       ) : null}
+
+      {pulls[1] && bars.length >= 2 ? <PullQuote item={pulls[1]} source={source} onOpenFiling={openFiling} /> : null}
 
       <View style={styles.tabs}>
         <SegmentedControl
@@ -198,6 +249,26 @@ export function FilingReportScreen({ route, navigation }: Props) {
   );
 }
 
+/**
+ * The period's money figures. Beside the text they stack in a narrow rail
+ * with a hairline on its left; on their own they run across the page.
+ */
+function Figures({ figures, beside }: { figures: ReturnType<typeof leadFigures>; beside: boolean }) {
+  return (
+    <View style={beside ? styles.rail : styles.strip}>
+      {figures.map((f) => (
+        <View key={f.label} style={beside ? styles.railFigure : styles.flex} accessibilityLabel={`${f.label} ${f.value}${f.change !== null ? `, ${formatChange(f.change)} from a year earlier` : ""}`}>
+          <AppText variant="eyebrow" numberOfLines={1}>{f.label}</AppText>
+          <AppText variant="heading" tabular numberOfLines={1} adjustsFontSizeToFit style={styles.figureValue}>{f.value}</AppText>
+          {f.change !== null ? (
+            <AppText variant="mono" tabular color={f.change >= 0 ? colors.buy : colors.sell}>{formatChange(f.change)}</AppText>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Numbers({ metrics }: { metrics: ReportMetric[] }) {
   if (metrics.length === 0) {
     return (
@@ -237,11 +308,30 @@ const styles = themed(() => StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },
-  hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingTop: spacing.sm },
-  heroMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, paddingHorizontal: gutter, paddingTop: spacing.xl },
-  summary: { paddingHorizontal: gutter, marginTop: spacing.lg, gap: spacing.sm },
-  summaryText: { fontSize: 18, lineHeight: 27, letterSpacing: -0.2 },
+  head: { paddingHorizontal: gutter, paddingTop: spacing.md },
+  headline: { marginTop: 12 },
+  byline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginHorizontal: gutter,
+    marginTop: 22,
+    paddingVertical: 12,
+    minHeight: 60,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, paddingHorizontal: gutter, paddingTop: spacing.lg },
+  summary: { paddingHorizontal: gutter, marginTop: 22 },
+  standfirst: { fontSize: 23, lineHeight: 30, letterSpacing: -0.1 },
+  columns: { flexDirection: "row", gap: 18, marginTop: 18 },
+  rest: { fontSize: 16, lineHeight: 25 },
+  aiLabel: { marginTop: 10 },
+  rail: { width: 112, paddingLeft: 16, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, gap: 18, alignSelf: "flex-start" },
+  railFigure: {},
+  strip: { flex: 1, flexDirection: "row", gap: spacing.md, marginTop: 4 },
+  figureValue: { marginTop: 3 },
   section: { paddingTop: sectionGap },
   tabs: { paddingHorizontal: gutter, paddingTop: sectionGap },
   items: { paddingTop: spacing.xs },

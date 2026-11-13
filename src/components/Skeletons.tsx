@@ -179,8 +179,13 @@ export function CompanySkeleton() {
 export function ReportSkeleton() {
   return (
     <View style={styles.page} {...busy}>
+      <View style={[styles.inset, styles.reportHead]}>
+        <Skeleton width={200} height={12} />
+        <Skeleton width="94%" height={34} radius={9} />
+        <Skeleton width="70%" height={34} radius={9} />
+      </View>
       <View style={[styles.inset, styles.reportHero]}>
-        <Skeleton width={36} height={36} radius={18} />
+        <Skeleton width={34} height={34} radius={17} />
         <View style={styles.rowText}>
           <Skeleton width={170} height={15} />
           <Skeleton width={132} height={12} />
@@ -245,6 +250,7 @@ const styles = themed(() => StyleSheet.create({
   pills: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter + 12, paddingTop: 18 },
   stats: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: gutter, paddingTop: sectionGap - 6, rowGap: 20 },
   stat: { width: "50%" },
+  reportHead: { paddingTop: spacing.md, gap: 10 },
   reportHero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: spacing.lg },
   reportFacts: { flexDirection: "row", gap: 14, paddingTop: 18 },
   summary: { gap: 10, paddingTop: 22 },

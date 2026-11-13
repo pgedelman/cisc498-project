@@ -147,7 +147,18 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   the report's own counts ("Microsoft added 7 new risks while revenue grew 18.8%."), the passage
   behind it in the company's words beside a brass rule (the most severe new risk, its quote and
   page), and three figures with their change. A sorted list (New risks, Growing, Shrinking)
-  leads with its first row. Tapping opens the report, already loaded.
+  leads with its first row. Tapping opens the report, already loaded. Each row's headline opens
+  with a one-word, small-caps description from the report's own counts: MORE RISK (more risks
+  added than dropped, amber), SHRINKING or GROWING (revenue against a year earlier, red or
+  green), FEWER RISKS or STEADY (grey). It restates a fact; it is never advice
+  (`filingVerdict` in `src/lib/reports.ts`).
+- **Report.** Set as an article. A brass line (form, period, filed), a large serif headline
+  built from the counts with its numbers marked, a byline row with the logo that opens the
+  company, the facts line, then the AI summary: its first sentence as a serif standfirst and
+  the rest in a column with the period's figures in a rail beside it. The most severe new risk
+  is pulled out large in the company's own words with its page; a second passage (a positive)
+  follows the revenue and profit bars. Then the Risks / Positives / Numbers tabs, the EDGAR
+  link and the notes, as before.
 - **Watchlist.** The owner's own page. A sentence on the last close ("Two of your four stocks
   rose. Palantir moved most, up 3.05%.") and a line counting what changed. Each company is a
   panel: the usual row, its two months edge to edge in the colour of its direction with insider

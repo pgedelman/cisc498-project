@@ -29,7 +29,7 @@ export function leadPassage(report: FilingReport | null | undefined): ReportItem
 }
 
 /** Up to three money figures from the report, in the order a reader asks for them. */
-function leadFigures(report: FilingReport | null | undefined) {
+export function leadFigures(report: FilingReport | null | undefined) {
   const order = ["revenue", "net_income", "operating_cash_flow", "operating_income", "cash"];
   return order
     .map((key) => report?.metrics.find((m) => m.metric === key && m.unit === "USD"))

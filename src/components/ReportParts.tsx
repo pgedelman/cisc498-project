@@ -7,7 +7,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
-import { CHANGE_LABEL, filingTitle, type ReportFeedRow, type ReportItem } from "../lib/reports";
+import { CHANGE_LABEL, type FilingVerdict, filingTitle, filingVerdict, PULL_MAX, pullText, type ReportFeedRow, type ReportItem } from "../lib/reports";
 import { avatarGap, avatarSize, colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { RowPressable } from "./Touchable";
@@ -45,15 +45,33 @@ export function reportChips(row: Pick<ReportFeedRow, "new_risks" | "removed_risk
   return chips;
 }
 
-/** A report in a list: logo, form and period, the headline change and its facts. */
+/** The colour of a verdict word: amber for risk, green and red for revenue, grey otherwise. */
+export function verdictColor(tone: FilingVerdict["tone"]): string {
+  return tone === "risk" ? colors.warning : tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.textMuted;
+}
+
+/**
+ * The one-word description of a filing ("MORE RISK", "GROWING") as a
+ * small-caps run-in, the way a newspaper opens a brief. Set inside a headline.
+ */
+export function VerdictWord({ verdict }: { verdict: FilingVerdict }) {
+  return (
+    <AppText style={[styles.verdict, { color: verdictColor(verdict.tone) }]} testID="filing-verdict">
+      {`${verdict.word} `}
+    </AppText>
+  );
+}
+
+/** A report in a list: logo, form and period, a one-word description, the headline change and its facts. */
 export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { row: ReportFeedRow; onPress: () => void }) {
   const chips = reportChips(row);
+  const verdict = filingVerdict(row);
   return (
     <RowPressable
       onPress={onPress}
       style={styles.feedRow}
       accessibilityRole="button"
-      accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
+      accessibilityLabel={`${row.ticker} ${filingTitle(row)} report. ${verdict.word}: ${verdict.because}. ${row.biggest_change ?? ""} ${chips.map((c) => c.text).join(", ")}`}
       testID={`report-row-${row.ticker}`}
     >
       <TickerAvatar ticker={row.ticker} logoUrl={row.logo_url} size={avatarSize} />
@@ -66,11 +84,10 @@ export const ReportFeedCard = memo(function ReportFeedCard({ row, onPress }: { r
           </AppText>
           <AppText variant="micro">{formatShortDay(row.filed_at)}</AppText>
         </View>
-        {row.biggest_change ? (
-          <AppText variant="rowTitle" numberOfLines={2} style={styles.headline}>
-            {row.biggest_change}
-          </AppText>
-        ) : null}
+        <AppText variant="rowTitle" numberOfLines={2} style={styles.headline}>
+          <VerdictWord verdict={verdict} />
+          {row.biggest_change ?? ""}
+        </AppText>
         {chips.length ? (
           <View style={styles.chips}>
             {chips.map((c) => <Chip key={c.text} {...c} />)}
@@ -122,6 +139,39 @@ export function ReportItemCard({ item, onOpenFiling }: { item: ReportItem; onOpe
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * A passage from the filing set large, the way a magazine pulls a line out of
+ * a story: a brass opening mark, the company's own words in the serif face,
+ * and where they are in the filing. Tapping opens the filing.
+ */
+export function PullQuote({ item, source, onOpenFiling }: { item: ReportItem; /** "Tesla 10-Q" */ source: string; onOpenFiling?: () => void }) {
+  if (!item.quote) return null;
+  const text = pullText(item.quote);
+  const what = item.kind === "positive" ? "Positive" : item.change === "new" ? "New risk" : item.change === "changed" ? "Reworded risk" : "Risk";
+  return (
+    <Pressable
+      onPress={onOpenFiling}
+      disabled={!onOpenFiling}
+      style={styles.pull}
+      accessibilityRole={onOpenFiling ? "link" : undefined}
+      accessibilityLabel={`${what}. Quote from the filing${item.page ? `, page ${item.page}` : ""}: ${text}`}
+      testID="pull-quote"
+    >
+      <AppText style={styles.pullMark} allowFontScaling={false} accessibilityElementsHidden importantForAccessibility="no">{"“"}</AppText>
+      <AppText variant="heading" style={text.length > PULL_MAX ? styles.pullTextLong : styles.pullText}>{text}</AppText>
+      <View style={styles.pullSource}>
+        <View style={styles.pullRule} />
+        <AppText variant="eyebrow" numberOfLines={1} style={styles.flexShrink}>
+          {[source, item.page ? `page ${item.page}` : null].filter(Boolean).join(" \u00b7 ")}
+        </AppText>
+        <AppText variant="eyebrow" numberOfLines={1} color={item.kind === "positive" ? colors.buy : item.change === "new" ? colors.warning : colors.textMuted}>
+          {what}
+        </AppText>
+      </View>
+    </Pressable>
   );
 }
 
@@ -197,6 +247,14 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
 
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
+  flexShrink: { flexShrink: 1 },
+  verdict: { ...fonts.monoMedium, fontSize: 11.5, letterSpacing: 0.8, textTransform: "uppercase" },
+  pull: { paddingHorizontal: gutter, paddingTop: 30, paddingBottom: 6 },
+  pullMark: { ...fonts.serif, fontSize: 76, lineHeight: 76, height: 40, color: colors.accent, marginLeft: -3 },
+  pullText: { fontSize: 27, lineHeight: 33, letterSpacing: -0.2 },
+  pullTextLong: { fontSize: 22, lineHeight: 29 },
+  pullSource: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
+  pullRule: { width: 22, height: 1, backgroundColor: colors.accent },
   chipText: { ...fonts.medium },
   formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   formText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textSecondary },
