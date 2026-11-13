@@ -1,8 +1,10 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { Rise, useEntrance } from "../components/Rise";
@@ -51,17 +53,18 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
     );
   };
 
+  const pull = useBrandRefresh(board.isRefetching, () => board.refetch());
+
   return (
-    <FlatList
+    <BrandRefreshView refresh={pull}>
+    <Animated.FlatList
       style={styles.list}
       data={rows}
       keyExtractor={(item) => item.company_id}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={board.isRefetching} onRefresh={() => board.refetch()} tintColor={colors.textMuted} />
-      }
+      {...pull.scroll}
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Insiders" right={<HeaderActions />} />
@@ -111,6 +114,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         )
       }
     />
+    </BrandRefreshView>
   );
 }
 

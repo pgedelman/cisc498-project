@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { calendarSentence, EarningsCalendar } from "../components/EarningsCalendar";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
@@ -16,7 +18,7 @@ import { CalendarSkeleton, DayStripSkeleton, EarningsListSkeleton } from "../com
 import { IconButton, RowDivider, ScreenHeader } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
-import { awaitingResults, type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
+import { awaitingResults, type CalendarView, dayHeading, type EarningsEvent, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
 import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
@@ -31,6 +33,8 @@ const weekday = (day: string) => {
  * latest results landed: a strip of days, then every company as a row. The
  * Calendar button opens the same week as a full-screen wall of logos.
  */
+const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<EarningsEvent, { day: string; data: EarningsEvent[] }>);
+
 export function EarningsScreen() {
   const navigation = useNavigation();
   const [view, setView] = useState<CalendarView>("upcoming");
@@ -70,10 +74,13 @@ export function EarningsScreen() {
     setDay(null);
   };
 
+  const pull = useBrandRefresh(calendar.isRefetching, () => calendar.refetch());
+
   return (
     // The list starts below the status bar, so a day heading that sticks never sits under the notch.
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-    <SectionList
+    <BrandRefreshView refresh={pull} topInset={0}>
+    <AnimatedSectionList
       style={styles.list}
       sections={sections}
       keyExtractor={(e) => `${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}
@@ -98,9 +105,7 @@ export function EarningsScreen() {
       contentContainerStyle={styles.content}
       initialNumToRender={15}
       windowSize={9}
-      refreshControl={
-        <RefreshControl refreshing={calendar.isRefetching} onRefresh={() => calendar.refetch()} tintColor={colors.textMuted} />
-      }
+      {...pull.scroll}
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Earnings" right={<HeaderActions />} inset={false} />
@@ -237,6 +242,7 @@ export function EarningsScreen() {
         )
       }
     />
+    </BrandRefreshView>
     </View>
   );
 }

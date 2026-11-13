@@ -1,7 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ViewToken } from "react-native";
+import { ActivityIndicator, StyleSheet, View, type ViewToken } from "react-native";
+import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { ClusterRow } from "../components/ClusterRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
@@ -151,9 +153,11 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   };
 
   const live = liveCopy[status];
+  const pull = useBrandRefresh(feed.isRefetching && !feed.isFetchingNextPage, () => feed.refetch());
 
   return (
-    <FlatList
+    <BrandRefreshView refresh={pull}>
+    <Animated.FlatList
       style={styles.list}
       data={rows}
       keyExtractor={(row) => row.id}
@@ -181,13 +185,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       }
       onEndReached={loadMore}
       onEndReachedThreshold={0.6}
-      refreshControl={
-        <RefreshControl
-          refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-          onRefresh={() => feed.refetch()}
-          tintColor={colors.textMuted}
-        />
-      }
+      {...pull.scroll}
       ListFooterComponent={
         feed.isFetchingNextPage ? (
           <ActivityIndicator color={colors.textMuted} style={styles.footer} />
@@ -212,6 +210,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       windowSize={9}
       removeClippedSubviews
     />
+    </BrandRefreshView>
   );
 }
 

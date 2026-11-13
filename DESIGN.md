@@ -321,8 +321,22 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 - **Numbers** roll to their value when they load or change (the price, the amount in a buy story).
 - **Press.** Rows light up at once under the finger and the light fades on release
   (`RowPressable`); tiles, chips, buttons and leads sink slightly (`Touchable`).
-- **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons; a
-  success tap when a company is added to the watchlist. Silent on the web.
+- **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons and
+  when a pull passes the point where letting go refreshes; a success tap when a company is
+  added to the watchlist. Silent on the web.
+- **Pull to refresh** (`useBrandRefresh`, `BrandRefreshView`, `src/lib/pullRefresh.ts`). On
+  the five tabs the spinner is the Keyhole P, 36pt, drawn from views (`KeyholeMark`) so its
+  green dot can move. Pulling the page opens a gap under the status bar and the mark fades in
+  there; the dot grows with the pull. At 76pt the dot swells and the phone taps once: letting
+  go now refreshes, pulling back cancels. While loading, 60pt stays open and the dot beats;
+  when the data is in (and never sooner than 0.7s, so it does not flash) the page closes over
+  the mark. Only a pull shows it: a refresh the app starts by itself is silent. With Reduce
+  Motion the dot does not beat and the page closes at once.
+  - **iPhone:** the list's own rubber band does the pulling, read on the UI thread, so the
+    distance and resistance are the system's.
+  - **Android** has no rubber band to read, and the **web** no pull gesture: both keep the
+    platform control (Android's tinted green on the surface colour). The company and report
+    pages also keep the platform control.
 
 ## Loading, empty and not loaded
 

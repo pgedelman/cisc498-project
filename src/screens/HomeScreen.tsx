@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Image, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { brandMark } from "../components/BrandMark";
 import { EarningsRow } from "../components/EarningsRow";
 import { FirstRunSheet } from "../components/FirstRunSheet";
@@ -220,18 +221,11 @@ export function HomeScreen() {
   };
   const nothingLoaded = upcoming.isError && reports.isError && feed.isError && !upcoming.data && !reports.data && feed.items.length === 0;
 
+  const pull = useBrandRefresh(refreshing, refreshAll);
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refreshAll}
-          tintColor={colors.textMuted}
-        />
-      }
-    >
+    <BrandRefreshView refresh={pull}>
+    <Animated.ScrollView style={styles.screen} contentContainerStyle={styles.content} {...pull.scroll}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.dateline}>
           <AppText variant="eyebrow" numberOfLines={1} accessibilityRole="header">{dateline}</AppText>
@@ -394,7 +388,8 @@ export function HomeScreen() {
           markOffered();
         }}
       />
-    </ScrollView>
+    </Animated.ScrollView>
+    </BrandRefreshView>
   );
 }
 

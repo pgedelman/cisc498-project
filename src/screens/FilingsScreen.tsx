@@ -1,7 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { FilingLead } from "../components/FilingLead";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
@@ -34,8 +36,11 @@ export function FilingsScreen() {
   const enter = useEntrance("filings", !feed.isPending);
   const lead = useMemo(() => pickLeadReport(rows, sort !== "newest"), [rows, sort]);
 
+  const pull = useBrandRefresh(feed.isRefetching, () => feed.refetch());
+
   return (
-    <FlatList
+    <BrandRefreshView refresh={pull}>
+    <Animated.FlatList
       style={styles.list}
       data={rows}
       keyExtractor={(r) => r.report_id}
@@ -49,9 +54,7 @@ export function FilingsScreen() {
       )}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={feed.isRefetching} onRefresh={() => feed.refetch()} tintColor={colors.textMuted} />
-      }
+      {...pull.scroll}
       ListHeaderComponent={
         <View>
           <ScreenHeader title="Filings" right={<HeaderActions />} />
@@ -92,6 +95,7 @@ export function FilingsScreen() {
         )
       }
     />
+    </BrandRefreshView>
   );
 }
 

@@ -2,9 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { Button } from "../components/Button";
 import { HeaderActions } from "../components/HeaderActions";
 import { LeadSkeleton, LeadText } from "../components/Lead";
@@ -310,28 +312,24 @@ export function WatchlistScreen() {
     insiders: watched.filter((w) => (tradesByCompany.get(w.company!.id) ?? []).some((t) => Date.parse(t.filing_date) >= cutoff)).length,
   });
   const openCompany = (companyId: string, ticker: string) => navigation.navigate("CompanyDetail", { companyId, ticker });
+  const pull = useBrandRefresh(watchlist.isRefetching, () => {
+    watchlist.refetch();
+    extras.refetch();
+    sparks.refetch();
+    trades.refetch();
+  });
 
   return (
     <View style={styles.flex}>
-      <FlatList
+      <BrandRefreshView refresh={pull}>
+      <Animated.FlatList
         style={styles.list}
         data={editing ? [] : data}
         scrollEnabled={!dragging}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={RowDivider}
-        refreshControl={
-          <RefreshControl
-            refreshing={watchlist.isRefetching}
-            onRefresh={() => {
-              watchlist.refetch();
-              extras.refetch();
-              sparks.refetch();
-              trades.refetch();
-            }}
-            tintColor={colors.textMuted}
-          />
-        }
+        {...pull.scroll}
         ListHeaderComponent={
           <View>
             <ScreenHeader
@@ -439,6 +437,7 @@ export function WatchlistScreen() {
           )
         }
       />
+      </BrandRefreshView>
 
       {actionError ? (
         <View style={[styles.toast, styles.toastError]}>

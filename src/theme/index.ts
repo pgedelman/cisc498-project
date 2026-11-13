@@ -103,6 +103,9 @@ const light: typeof dark = {
   overlay: "rgba(27,24,21,0.45)",
 };
 
+/** The green of the logo's dot. The logo keeps it in both modes. */
+export const logoGreen = "#4FD08A";
+
 export type Scheme = "dark" | "light";
 export type Palette = typeof dark;
 const palettes: Record<Scheme, Palette> = { dark, light };
