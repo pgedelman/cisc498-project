@@ -9,6 +9,8 @@ import { BiggestBuys } from "../components/BiggestBuys";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { ReportFeedCard } from "../components/ReportParts";
+import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
+import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
 import { Touchable } from "../components/Touchable";
@@ -23,6 +25,7 @@ import { useReportFeed } from "../hooks/useReports";
 import { useWatchlist } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { localDay, pickReported, pickUpcoming } from "../lib/earnings";
+import { errorMessage } from "../lib/errors";
 import { formatPrice, prettifyName } from "../lib/format";
 import { shortOwner } from "../lib/headline";
 import { describeTrade, shortRole } from "../lib/signal";
@@ -150,6 +153,16 @@ export function HomeScreen() {
   const dateline = new Date(now).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const hasMarket = MARKETS.some((m) => (markets.data?.[m.symbol]?.length ?? 0) > 0);
 
+  const refreshAll = () => {
+    markets.refetch();
+    reports.refetch();
+    upcoming.refetch();
+    reported.refetch();
+    watchlist.refetch();
+    if (feed.isError) feed.refetch();
+  };
+  const nothingLoaded = upcoming.isError && reports.isError && feed.isError && !upcoming.data && !reports.data && feed.items.length === 0;
+
   return (
     <ScrollView
       style={styles.screen}
@@ -157,13 +170,7 @@ export function HomeScreen() {
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          onRefresh={() => {
-            markets.refetch();
-            reports.refetch();
-            upcoming.refetch();
-            reported.refetch();
-            watchlist.refetch();
-          }}
+          onRefresh={refreshAll}
           tintColor={colors.textMuted}
         />
       }
@@ -181,12 +188,22 @@ export function HomeScreen() {
         <HeaderActions />
       </View>
 
+      {nothingLoaded ? (
+        // Nothing reached the phone and nothing is saved: say it once, not once per section.
+        <ErrorState message={errorMessage(upcoming.error ?? reports.error ?? feed.error)} onRetry={refreshAll} />
+      ) : (
+      <>
       <Animated.View style={styles.hero} entering={FadeInDown.duration(motion.enter).delay(0)}>
         <BiggestBuys now={now} onOpen={openTrade} />
         <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" what="Insider trades" now={now} style={styles.updated} />
       </Animated.View>
 
-      {notable.length ? (
+      {feed.isPending ? (
+        <View style={styles.section}>
+          <SectionHeader title="Notable trades" />
+          <TileShelfSkeleton />
+        </View>
+      ) : notable.length ? (
         <Animated.View style={styles.section} entering={FadeInDown.duration(motion.enter).delay(50)}>
           <SectionHeader title="Notable trades" actionLabel="See all" onAction={() => navigation.navigate("MainTabs", { screen: "Insiders" })} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
@@ -205,6 +222,8 @@ export function HomeScreen() {
         />
         {watchlist.isPending ? (
           <SkeletonRows rows={2} />
+        ) : watchlist.isError && watched.length === 0 ? (
+          <ErrorState compact message={errorMessage(watchlist.error)} onRetry={() => watchlist.refetch()} />
         ) : watched.length === 0 ? (
           <Touchable
             onPress={() => setAddOpen(true)}
@@ -245,6 +264,8 @@ export function HomeScreen() {
         />
         {upcoming.isPending ? (
           <SkeletonRows rows={3} />
+        ) : upcoming.isError && nextUp.length === 0 ? (
+          <ErrorState compact message={errorMessage(upcoming.error)} onRetry={() => upcoming.refetch()} />
         ) : nextUp.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>No earnings scheduled in the next 7 days.</AppText>
         ) : (
@@ -264,7 +285,9 @@ export function HomeScreen() {
           onAction={() => navigation.navigate("MainTabs", { screen: "Filings" })}
         />
         {reports.isPending ? (
-          <SkeletonRows rows={3} />
+          <ReportRowsSkeleton rows={2} />
+        ) : reports.isError && (reports.data ?? []).length === 0 ? (
+          <ErrorState compact message={errorMessage(reports.error)} onRetry={() => reports.refetch()} />
         ) : (reports.data ?? []).length === 0 ? (
           <AppText variant="caption" style={styles.padded}>New 10-K and 10-Q reports appear here.</AppText>
         ) : (
@@ -298,6 +321,9 @@ export function HomeScreen() {
           <AppText variant="eyebrow" color={colors.textFaint}>Today</AppText>
         </View>
       ) : null}
+
+      </>
+      )}
 
       <TickerSearchModal visible={addOpen} onClose={() => setAddOpen(false)} />
     </ScrollView>

@@ -9,11 +9,12 @@ import { Disclaimer } from "../components/Disclaimer";
 import { InfoButton } from "../components/InfoButton";
 import { Chip, FinancialBars, FormTag, ReportItemCard } from "../components/ReportParts";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { EmptyState, ErrorState, LoadingView } from "../components/StateViews";
+import { ReportSkeleton } from "../components/Skeletons";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { Divider, SectionHeader, TickerAvatar, useBottomSpace } from "../components/ui";
 import { useCompany } from "../hooks/useCompany";
 import { useFilingReport } from "../hooks/useReports";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { formatChange, formatCompactCurrency, formatCompactNumber, formatDay } from "../lib/format";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, type ReportMetric } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
@@ -54,10 +55,27 @@ export function FilingReportScreen({ route, navigation }: Props) {
     navigation.setOptions({ title: ticker ?? company.data?.ticker ?? "Report" });
   }, [navigation, ticker, company.data?.ticker]);
 
-  if (report.isPending) return <LoadingView label="Loading report..." />;
-  if (report.isLoadingError) return <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />;
+  if (waitingForConnection(report)) {
+    return (
+      <View style={styles.stateScreen}>
+        <ErrorState message={OFFLINE_MESSAGE} onRetry={() => report.refetch()} />
+      </View>
+    );
+  }
+  if (report.isPending) return <ReportSkeleton />;
+  if (report.isLoadingError) {
+    return (
+      <View style={styles.stateScreen}>
+        <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />
+      </View>
+    );
+  }
   if (!report.data) {
-    return <EmptyState icon="document-text-outline" title="Report not available" message="This report is not published." />;
+    return (
+      <View style={styles.stateScreen}>
+        <EmptyState label="Not published" title="This report is not available" message="It may have been withdrawn, or the link is old." />
+      </View>
+    );
   }
 
   const r = report.data;
@@ -215,6 +233,7 @@ function Numbers({ metrics }: { metrics: ReportMetric[] }) {
 
 const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
+  stateScreen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   padded: { paddingHorizontal: gutter },

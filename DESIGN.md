@@ -205,6 +205,32 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 - **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons; a
   success tap when a company is added to the watchlist. Silent on the web.
 
+## Loading, empty and not loaded
+
+These moments are set like the rest of the page: straight on it, flush with the gutter, no icon
+and no box (`src/components/StateViews.tsx`, `src/components/Skeletons.tsx`).
+
+- **Loading** is a skeleton in the shape of what is coming, so nothing jumps when it arrives:
+  a lead (label, sentence lines, byline, chart), list rows, filing rows (meta line, two lines
+  of headline, facts), Home's tile shelf, the Earnings day strip and rows, the calendar's wall
+  of logos, watchlist panels, the company page (name, price, sentence, chart, range pills,
+  stats) and a report. Skeleton blocks breathe slowly, and stay still with Reduce Motion. The
+  one moment with no known shape, restoring the session, is a mono label over a short brass
+  rule that breathes.
+- **Empty** and **not loaded** are a brass small-caps label ("NOTHING YET", "NO MATCH", "NOT
+  LOADED", "NO CONNECTION"), a serif sentence ("No insider trades yet.", "You're offline."),
+  one line of detail in the mono face, and at most one ink pill ("Try again", "Show every
+  company"). Being offline is told apart from a server error. A first load that cannot start
+  without a connection says "You're offline." instead of a skeleton that never ends, and
+  resumes by itself.
+- Inside a section of a longer page (one part of a company page, one shelf on Today) the same
+  words sit in one row with a small "Try again" on the right. If nothing on Today loaded, it
+  says so once, not once per section.
+- **A screen that throws** while drawing is caught: "This screen couldn't be shown." with
+  "Start again", which returns to Today.
+- **Offline** is a small raised pill above the tab bar in the page's own colours: "OFFLINE ·
+  SHOWING SAVED DATA", then "BACK ONLINE" for a moment. A note, not an alarm.
+
 ## When data is old
 
 The backend fills the database on schedules, and a schedule can stall. The app says so quietly

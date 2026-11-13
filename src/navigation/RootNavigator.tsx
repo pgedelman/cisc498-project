@@ -63,6 +63,11 @@ function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
   }, [enabled, navigationReady]);
 }
 
+/** Forget which screen was open, so the next mount starts on Today (used after a screen fails to draw). */
+export function forgetNavigationState() {
+  lastState = undefined;
+}
+
 export function RootNavigator() {
   const initialized = useAuthStore((s) => s.initialized);
   const session = useAuthStore((s) => s.session);

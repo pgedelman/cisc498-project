@@ -8,10 +8,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Launch } from "./src/components/Launch";
 import { OfflineBanner } from "./src/components/OfflineBanner";
+import { ErrorBoundary } from "./src/components/StateViews";
 import { isConfigured } from "./src/config/env";
 import { useFinnhubLifecycle } from "./src/hooks/useAppLifecycle";
 import { persistOptions, queryClient, registerQueryClientListeners } from "./src/lib/queryClient";
-import { RootNavigator } from "./src/navigation/RootNavigator";
+import { forgetNavigationState, RootNavigator } from "./src/navigation/RootNavigator";
 import { ConfigErrorScreen } from "./src/screens/ConfigErrorScreen";
 import { useAuthStore } from "./src/store/authStore";
 import { useThemeStore } from "./src/store/themeStore";
@@ -53,7 +54,9 @@ export default function App() {
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           <View style={styles.root}>
-            {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
+            <ErrorBoundary onReset={forgetNavigationState}>
+              {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
+            </ErrorBoundary>
             <OfflineBanner />
             <Launch />
           </View>

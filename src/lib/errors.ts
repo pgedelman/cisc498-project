@@ -17,9 +17,21 @@ export function toApiError(
   return new ApiError(isNetwork ? "Network unavailable" : message, isNetwork ? 0 : status, error?.code);
 }
 
+/** What the app says when the phone has no connection. */
+export const OFFLINE_MESSAGE = "You're offline or the server can't be reached.";
+
+/**
+ * A first load that cannot start because the phone is offline: the query is
+ * neither loaded nor failed, only waiting for a connection. Screens say so
+ * instead of showing a skeleton that never ends; the load resumes by itself.
+ */
+export function waitingForConnection(query: { isPending: boolean; isPaused: boolean }): boolean {
+  return query.isPending && query.isPaused;
+}
+
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 0) return "You're offline or the server can't be reached.";
+    if (error.status === 0) return OFFLINE_MESSAGE;
     if (error.status === 429) return "Too many requests. Please wait a moment and try again.";
     return error.message;
   }

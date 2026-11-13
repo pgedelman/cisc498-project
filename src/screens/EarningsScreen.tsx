@@ -12,11 +12,12 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { Sheet } from "../components/Sheet";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { Touchable } from "../components/Touchable";
-import { IconButton, RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { CalendarSkeleton, DayStripSkeleton, EarningsListSkeleton } from "../components/Skeletons";
+import { IconButton, RowDivider, ScreenHeader } from "../components/ui";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { awaitingResults, type CalendarView, dayHeading, localDay, prepareCalendar } from "../lib/earnings";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
 import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
 
@@ -127,6 +128,7 @@ export function EarningsScreen() {
               <AppText style={styles.openText}>Calendar</AppText>
             </Touchable>
           </View>
+          {calendar.isPending && !calendar.isPaused ? <DayStripSkeleton /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {all.map((s) => {
               const w = weekday(s.day);
@@ -189,7 +191,13 @@ export function EarningsScreen() {
           >
             <ScrollView style={styles.list} contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + spacing.xxl }]}>
               {sentence ? <AppText variant="story" style={styles.sentence}>{sentence}</AppText> : null}
-              {all.length ? (
+              {waitingForConnection(calendar) ? (
+                <ErrorState message={OFFLINE_MESSAGE} onRetry={() => calendar.refetch()} />
+              ) : calendar.isPending ? (
+                <CalendarSkeleton />
+              ) : calendar.isError && !all.length ? (
+                <ErrorState message={errorMessage(calendar.error)} onRetry={() => calendar.refetch()} />
+              ) : all.length ? (
                 <EarningsCalendar
                   days={all}
                   view={view}
@@ -202,9 +210,9 @@ export function EarningsScreen() {
                 />
               ) : (
                 <EmptyState
-                  icon="calendar-outline"
-                  title={insidersOnly ? "No insider buying before these reports" : "Nothing on the calendar"}
-                  message={view === "upcoming" ? "No company reports in the next 7 days." : "No company reported in the last 7 days."}
+                  label={insidersOnly ? "No match" : "Nothing yet"}
+                  title={insidersOnly ? "No insider bought before these reports" : view === "upcoming" ? "No one reports this week" : "No one reported this week"}
+                  message={insidersOnly ? "Turn the filter off to see every company." : view === "upcoming" ? "Nothing is scheduled for the next 7 days." : "No company reported in the last 7 days."}
                 />
               )}
             </ScrollView>
@@ -212,15 +220,19 @@ export function EarningsScreen() {
         </View>
       }
       ListEmptyComponent={
-        calendar.isPending ? (
-          <SkeletonRows />
+        waitingForConnection(calendar) ? (
+          <ErrorState message={OFFLINE_MESSAGE} onRetry={() => calendar.refetch()} />
+        ) : calendar.isPending ? (
+          <EarningsListSkeleton />
         ) : calendar.isError ? (
           <ErrorState message={errorMessage(calendar.error)} onRetry={() => calendar.refetch()} />
         ) : (
           <EmptyState
-            icon="calendar-outline"
-            title={insidersOnly ? "No insider buying before these reports" : "Nothing on the calendar"}
-            message={view === "upcoming" ? "No company reports in the next 7 days." : "No company reported in the last 7 days."}
+            label={insidersOnly ? "No match" : "Nothing yet"}
+            title={insidersOnly ? "No insider bought before these reports" : view === "upcoming" ? "No one reports this week" : "No one reported this week"}
+            message={insidersOnly ? "Turn the filter off to see every company." : view === "upcoming" ? "Nothing is scheduled for the next 7 days." : "No company reported in the last 7 days."}
+            actionLabel={insidersOnly ? "Show every company" : undefined}
+            onAction={insidersOnly ? () => setInsidersOnly(false) : undefined}
           />
         )
       }

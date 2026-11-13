@@ -3,6 +3,7 @@ import { useState } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSparklines } from "../hooks/usePrices";
 import { type BigBuy, fetchBiggestBuys, queryKeys } from "../lib/api";
+import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatPrice, formatShortDay, prettifyName, timeAgo } from "../lib/format";
 import { buyHeadline, shortCompany, shortOwner } from "../lib/headline";
 import { changeSince, indexOnOrAfter } from "../lib/prices";
@@ -11,6 +12,7 @@ import { colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { BuyStory } from "./BuyStory";
 import { Sparkline } from "./Charts";
+import { ErrorState } from "./StateViews";
 import { Touchable } from "./Touchable";
 import { changeLabel, Skeleton } from "./ui";
 
@@ -56,6 +58,9 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
         <Skeleton width="100%" height={CHART_H - 40} radius={12} style={styles.loadingChart} />
       </View>
     );
+  }
+  if (buys.isError && !buys.data) {
+    return <ErrorState compact message={errorMessage(buys.error)} onRetry={() => buys.refetch()} />;
   }
   if (!buys.data || buys.data.length === 0) return null;
 

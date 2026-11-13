@@ -28,7 +28,7 @@ import {
   type WatchlistItem,
 } from "../lib/api";
 import { dayHeading, localDay } from "../lib/earnings";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
 import { newest } from "../lib/freshness";
 import {
@@ -298,7 +298,7 @@ export function WatchlistScreen() {
                 </View>
               }
             />
-            {watchlist.isPending ? (
+            {waitingForConnection(watchlist) ? null : watchlist.isPending ? (
               <View style={styles.lead}><LeadSkeleton chart={false} /></View>
             ) : watched.length ? (
               <View style={styles.lead}>
@@ -336,7 +336,9 @@ export function WatchlistScreen() {
           </Rise>
         )}
         ListEmptyComponent={
-          watchlist.isPending ? (
+          waitingForConnection(watchlist) ? (
+            <ErrorState message={OFFLINE_MESSAGE} onRetry={() => watchlist.refetch()} />
+          ) : watchlist.isPending ? (
             <WatchPanelSkeleton />
           ) : watchlist.isError ? (
             <ErrorState message={errorMessage(watchlist.error)} onRetry={() => watchlist.refetch()} />

@@ -11,7 +11,8 @@ import { CompanyEarningsSection, CompanyReportSection } from "../components/Comp
 import { CountUp } from "../components/CountUp";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { ErrorState, LoadingView } from "../components/StateViews";
+import { ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components/Skeletons";
+import { ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
 import { TradeCard } from "../components/TradeCard";
@@ -26,7 +27,7 @@ import { useCompanyReport } from "../hooks/useReports";
 import { useSetWatchlistMuted } from "../hooks/useAlerts";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
 import type { TradeScope } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { HOUR_LABEL, localDay, nextEarnings } from "../lib/earnings";
 import { formatCompactCurrency, formatDay, formatPrice, formatShortDay, prettifyName, secFilingUrl } from "../lib/format";
 import { success, tick } from "../lib/haptics";
@@ -187,8 +188,21 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
     return () => clearTimeout(t);
   }, [target, targetReady]);
 
-  if (company.isPending) return <LoadingView label="Loading company..." />;
-  if (company.isLoadingError) return <ErrorState message={errorMessage(company.error)} onRetry={() => company.refetch()} />;
+  if (waitingForConnection(company)) {
+    return (
+      <View style={styles.stateScreen}>
+        <ErrorState message={OFFLINE_MESSAGE} onRetry={() => company.refetch()} />
+      </View>
+    );
+  }
+  if (company.isPending) return <CompanySkeleton />;
+  if (company.isLoadingError) {
+    return (
+      <View style={styles.stateScreen}>
+        <ErrorState message={errorMessage(company.error)} onRetry={() => company.refetch()} />
+      </View>
+    );
+  }
 
   const detail = company.data;
   const scrubbed = scrub !== null && closes[scrub] !== undefined;
@@ -372,8 +386,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             />
           }
         />
-        {transactions.isPending ? <LoadingView /> : transactions.isLoadingError ? (
-          <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
+        {transactions.isPending ? <PlainRowsSkeleton /> : transactions.isLoadingError ? (
+          <ErrorState compact message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
         ) : transactions.data.length === 0 ? (
           <AppText variant="caption" style={styles.padded}>
             {scope === "key" ? "No open-market buys or sells yet." : "No filings yet."}
@@ -407,13 +421,13 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             />
           }
         />
-        <View style={styles.padded}>
-          {activity.isPending ? <LoadingView /> : activity.isLoadingError ? (
-            <ErrorState message={errorMessage(activity.error)} onRetry={() => activity.refetch()} />
-          ) : (
+        {activity.isPending ? <ChartSkeleton height={180} inset /> : activity.isLoadingError ? (
+          <ErrorState compact message={errorMessage(activity.error)} onRetry={() => activity.refetch()} />
+        ) : (
+          <View style={styles.padded}>
             <BuySellChart data={activity.data} metric={metric} />
-          )}
-        </View>
+          </View>
+        )}
       </View>
 
       <View
@@ -421,8 +435,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         onLayout={(e) => { sectionY.current.earnings = e.nativeEvent.layout.y; }}
       >
         <SectionHeader title="Earnings" />
-        {earnings.isPending ? <LoadingView /> : earnings.isLoadingError ? (
-          <ErrorState message={errorMessage(earnings.error)} onRetry={() => earnings.refetch()} />
+        {earnings.isPending ? <ChartSkeleton height={150} inset /> : earnings.isLoadingError ? (
+          <ErrorState compact message={errorMessage(earnings.error)} onRetry={() => earnings.refetch()} />
         ) : (
           <CompanyEarningsSection rows={earnings.data} />
         )}
@@ -430,8 +444,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
       <View style={styles.section}>
         <SectionHeader title="Latest filing" />
-        {report.isPending ? <LoadingView /> : report.isLoadingError ? (
-          <ErrorState message={errorMessage(report.error)} onRetry={() => report.refetch()} />
+        {report.isPending ? <PlainRowsSkeleton rows={1} /> : report.isLoadingError ? (
+          <ErrorState compact message={errorMessage(report.error)} onRetry={() => report.refetch()} />
         ) : (
           <CompanyReportSection
             report={report.data}
@@ -449,6 +463,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
 
 const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
+  stateScreen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0 },
   padded: { paddingHorizontal: gutter },

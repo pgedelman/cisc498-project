@@ -14,7 +14,7 @@ import { AmountText, RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from 
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
 import { colors, gutter, spacing, themed } from "../theme";
 
@@ -83,7 +83,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
             <LeaderLead
               rows={rows}
               direction={direction}
-              loading={board.isPending}
+              loading={board.isPending && !board.isPaused}
               onOpen={(row) => navigation.navigate("CompanyDetail", { companyId: row.company_id, ticker: row.ticker })}
             />
           </Rise>
@@ -100,12 +100,14 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
         </View>
       }
       ListEmptyComponent={
-        board.isPending ? (
+        waitingForConnection(board) ? (
+          <ErrorState message={OFFLINE_MESSAGE} onRetry={() => board.refetch()} />
+        ) : board.isPending ? (
           <SkeletonRows />
         ) : board.isError ? (
           <ErrorState message={errorMessage(board.error)} onRetry={() => board.refetch()} />
         ) : (
-          <EmptyState icon="stats-chart-outline" title="Nothing yet" message="No open-market insider trades in 90 days." />
+          <EmptyState title={buying ? "No insider buying to rank" : "No insider selling to rank"} message="No open-market trades in the last 90 days." />
         )
       }
     />

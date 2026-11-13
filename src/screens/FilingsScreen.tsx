@@ -9,9 +9,10 @@ import { ReportFeedCard } from "../components/ReportParts";
 import { Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { ReportRowsSkeleton } from "../components/Skeletons";
+import { RowDivider, ScreenHeader, UpdatedLine } from "../components/ui";
 import { useReportFeed } from "../hooks/useReports";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { newest } from "../lib/freshness";
 import { pickLeadReport } from "../lib/headline";
 import { type FilingsSort, sortReports } from "../lib/reports";
@@ -59,7 +60,7 @@ export function FilingsScreen() {
           <Rise enter={enter} index={0}>
             <FilingLead
               row={lead}
-              loading={feed.isPending}
+              loading={feed.isPending && !feed.isPaused}
               onOpen={(row) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker })}
             />
           </Rise>
@@ -76,15 +77,17 @@ export function FilingsScreen() {
         </View>
       }
       ListEmptyComponent={
-        feed.isPending ? (
-          <SkeletonRows />
+        waitingForConnection(feed) ? (
+          <ErrorState message={OFFLINE_MESSAGE} onRetry={() => feed.refetch()} />
+        ) : feed.isPending ? (
+          <ReportRowsSkeleton />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
         ) : (
           <EmptyState
-            icon="document-text-outline"
-            title={sort === "newest" ? "No reports yet" : "Nothing matches"}
-            message={sort === "newest" ? "Reports appear as companies file their 10-K and 10-Q." : "None of the latest reports match this filter."}
+            label={sort === "newest" ? "Nothing yet" : "No match"}
+            title={sort === "newest" ? "No reports yet" : "Nothing matches this filter"}
+            message={sort === "newest" ? "Reports appear as companies file their 10-K and 10-Q." : "None of the latest reports fit. Try Newest."}
           />
         )
       }

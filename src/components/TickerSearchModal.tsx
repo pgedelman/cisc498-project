@@ -15,6 +15,7 @@ import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed }
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
+import { EmptyState } from "./StateViews";
 import { RowPressable } from "./Touchable";
 import { Divider, IconButton, TickerAvatar } from "./ui";
 
@@ -180,13 +181,21 @@ export function TickerSearchModal({
           }}
           ListEmptyComponent={
             term.length === 0 ? (
-              <AppText variant="caption" style={styles.hint}>
-                Search the companies InsiderPulse tracks, or enter any US ticker to import its SEC Form 4 filings.
-              </AppText>
+              <EmptyState
+                compact
+                flush
+                label={onOpen ? "Search" : "Add a stock"}
+                title="Find a company"
+                message="Type a ticker or part of a name. Any US ticker that is not tracked yet can be imported from the SEC."
+              />
             ) : !results.isFetching && !canImport ? (
-              <AppText variant="caption" style={styles.hint}>
-                No tracked companies match “{term}”.
-              </AppText>
+              <EmptyState
+                compact
+                flush
+                label="No match"
+                title={`Nothing matches \u201C${term}\u201D`}
+                message="Try the ticker, or fewer letters of the company's name."
+              />
             ) : null
           }
           ListFooterComponent={
@@ -246,7 +255,6 @@ const styles = themed(() => StyleSheet.create({
     gap: avatarGap,
   },
   rowText: { flex: 1, gap: 2 },
-  hint: { textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.lg, lineHeight: 19 },
   importBox: {
     marginTop: spacing.lg,
     gap: spacing.md,

@@ -14,7 +14,7 @@ import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../componen
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import type { FeedFilter, FeedItem } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { colors, gutter, spacing, themed } from "../theme";
 
 const FILTERS: { value: FeedFilter; label: string }[] = [
@@ -33,12 +33,20 @@ const FILTER_NOTES: Record<FeedFilter, string> = {
   all: "Every Form 4 filing, including stock awards, option exercises, tax withholding and pre-planned sales.",
 };
 
+const EMPTY_TITLE: Record<FeedFilter, string> = {
+  key: "No insider trades yet",
+  buys: "No insider buys yet",
+  sells: "No insider sales yet",
+  whales: "No trades of $1M or more yet",
+  all: "No filings yet",
+};
+
 const EMPTY_COPY: Record<FeedFilter, string> = {
-  key: "No open-market insider trades yet. The SEC sync adds new filings every few minutes.",
-  buys: "No open-market insider purchases yet.",
-  sells: "No discretionary insider sales yet.",
-  whales: "No $1M+ insider trades yet.",
-  all: "New Form 4 filings appear here automatically as the SEC sync runs.",
+  key: "Open-market buys and sales appear here within minutes of reaching the SEC.",
+  buys: "Open-market purchases appear here within minutes of reaching the SEC.",
+  sells: "Sales an insider chose to make appear here within minutes of reaching the SEC.",
+  whales: "Buys and sales worth $1 million or more appear here as they are filed.",
+  all: "Every Form 4 appears here as it is filed.",
 };
 
 /** "Today", "Yesterday", or "Mon, Nov 9" for the day a trade was filed. */
@@ -122,7 +130,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
           <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
           <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" now={now} style={styles.updated} />
           <Rise enter={enter} index={0}>
-            <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending} now={now} onOpen={openCompany} />
+            <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending && !feed.isPaused} now={now} onOpen={openCompany} />
           </Rise>
         </View>
       }
@@ -145,12 +153,14 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
         ) : null
       }
       ListEmptyComponent={
-        feed.isPending ? (
+        waitingForConnection(feed) ? (
+          <ErrorState message={OFFLINE_MESSAGE} onRetry={() => feed.refetch()} />
+        ) : feed.isPending ? (
           <SkeletonRows />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
         ) : (
-          <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
+          <EmptyState title={EMPTY_TITLE[filter]} message={EMPTY_COPY[filter]} />
         )
       }
       initialNumToRender={10}
