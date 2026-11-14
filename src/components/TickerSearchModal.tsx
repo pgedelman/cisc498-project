@@ -8,9 +8,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCongressSearch } from "../hooks/useCongress";
 import { useRecentSearches } from "../hooks/useDiscover";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, fetchLeaderboard, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
+import { type CongressMember, memberLine } from "../lib/congress";
 import { pickSuggestions } from "../lib/discover";
 import { formatCompactCurrency } from "../lib/format";
 import { errorMessage } from "../lib/errors";
@@ -41,10 +43,13 @@ export function TickerSearchModal({
   visible,
   onClose,
   onOpen,
+  onOpenMember,
 }: {
   visible: boolean;
   onClose: () => void;
   onOpen?: (company: CompanySummary) => void;
+  /** With this, typing a name also lists matching members of Congress under the companies. */
+  onOpenMember?: (member: CongressMember) => void;
 }) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -62,6 +67,10 @@ export function TickerSearchModal({
     meta: { persist: false },
     staleTime: 30_000,
   });
+
+  // Members of Congress whose name matches (header search only). Empty, not an error, when the backend has none.
+  const memberResults = useCongressSearch(term, visible && !!onOpenMember);
+  const members = onOpenMember ? memberResults.data ?? [] : [];
 
   // Before anything is typed: what was looked up lately, and the companies insiders are buying.
   const { recents, remember, clear } = useRecentSearches(visible);
@@ -283,7 +292,7 @@ export function TickerSearchModal({
                 message="Type a ticker or part of a name. Any US ticker that is not tracked yet can be imported from the SEC."
               />
               )
-            ) : !results.isFetching && !canImport ? (
+            ) : !results.isFetching && !canImport && members.length === 0 ? (
               <EmptyState
                 compact
                 flush
@@ -294,7 +303,36 @@ export function TickerSearchModal({
             ) : null
           }
           ListFooterComponent={
-            canImport ? (
+            <>
+              {members.length && onOpenMember ? (
+                <View testID="search-members">
+                  <View style={[styles.sectionHead, results.data?.length ? styles.sectionGap : null]}>
+                    <AppText variant="eyebrow" color={colors.accent} accessibilityRole="header">Members of Congress</AppText>
+                    <AppText variant="eyebrow">Reported trades</AppText>
+                  </View>
+                  {members.map((m, i) => (
+                    <View key={m.id}>
+                      {i > 0 ? <Divider /> : null}
+                      <Row
+                        bleed={gutter}
+                        style={styles.memberRow}
+                        onPress={() => onOpenMember(m)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Open ${m.full_name}, ${memberLine(m)}, ${m.trade_count} reported trades`}
+                        testID={`search-member-${m.id}`}
+                      >
+                        <View style={styles.rowText}>
+                          <AppText variant="bodyStrong" numberOfLines={1}>{m.full_name}</AppText>
+                          <AppText variant="caption" numberOfLines={1}>{memberLine(m)}</AppText>
+                        </View>
+                        <AppText variant="figure" tabular color={colors.textSecondary}>{m.trade_count}</AppText>
+                        <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+                      </Row>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {canImport ? (
               <View style={styles.importBox}>
                 <AppText variant="caption">
                   {candidate} isn’t tracked yet. Import its recent Form 4 filings from SEC EDGAR?
@@ -306,7 +344,8 @@ export function TickerSearchModal({
                   onPress={importTicker}
                 />
               </View>
-            ) : null
+              ) : null}
+            </>
           }
         />
       </View>
@@ -350,6 +389,7 @@ const styles = themed(() => StyleSheet.create({
     gap: avatarGap,
   },
   rowText: { flex: 1, gap: 2 },
+  memberRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, minHeight: 64, gap: spacing.md },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32, paddingTop: spacing.xs },
   sectionGap: { marginTop: spacing.lg },
   bleed: { marginHorizontal: -gutter },

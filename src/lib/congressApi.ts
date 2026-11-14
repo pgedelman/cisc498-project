@@ -14,7 +14,7 @@ export const CONGRESS_PAGE_SIZE = 25;
 /** The most trades one member page loads; the page says so when someone has more. */
 export const MEMBER_TRADES_LIMIT = 400;
 /** The most trades a company page lists. */
-export const COMPANY_CONGRESS_LIMIT = 40;
+export const COMPANY_CONGRESS_LIMIT = 300;
 
 const TRADE_COLUMNS =
   "id, filing_id, member_id, company_id, ticker, asset_name, asset_type, asset_class, owner, action, partial, transaction_date, notification_date, filed_date, amount_min, amount_max, is_amendment, description, flags";
@@ -43,6 +43,34 @@ export async function fetchCongressFeedPage(filters: CongressFilters, page: numb
     .order("transaction_date", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + CONGRESS_PAGE_SIZE - 1);
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((row) => ({ ...row, member: one(row.member), company: one(row.company) }));
+}
+
+/** How far back from the newest report the lead looks for the largest trade. */
+export const CONGRESS_LEAD_DAYS = 30;
+
+/**
+ * The trades the lead is chosen from: the stock trades in the highest
+ * ranges among the reports filed in the 30 days up to the newest one, in
+ * companies the app covers (the lead draws the stock's line).
+ */
+export async function fetchCongressLeadCandidates(filters: CongressFilters, newestFiled: string): Promise<CongressTrade[]> {
+  const since = new Date(Date.parse(`${newestFiled}T12:00:00Z`) - CONGRESS_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
+  let query = supabase
+    .from("congress_transactions")
+    .select(`${TRADE_COLUMNS}, member:congress_members!inner(${MEMBER_COLUMNS}), company:companies!inner(${COMPANY_COLUMNS})`)
+    .eq("asset_class", "stock")
+    .eq("superseded", false)
+    .gte("filed_date", since);
+  query = filters.side === "buys" ? query.eq("action", "purchase") : filters.side === "sells" ? query.eq("action", "sale") : query.in("action", ["purchase", "sale"]);
+  if (filters.party) query = query.eq("member.party", filters.party);
+  if (filters.size) query = query.gte("amount_min", filters.size);
+  const { data, error, status } = await query
+    .order("amount_min", { ascending: false })
+    .order("filed_date", { ascending: false })
+    .order("transaction_date", { ascending: false })
+    .limit(12);
   if (error) throw toApiError(error, status);
   return (data ?? []).map((row) => ({ ...row, member: one(row.member), company: one(row.company) }));
 }

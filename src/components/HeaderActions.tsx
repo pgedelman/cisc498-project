@@ -33,6 +33,10 @@ export function HeaderActions() {
           setSearchOpen(false);
           navigation.navigate("CompanyDetail", { companyId: company.id, ticker: company.ticker });
         }}
+        onOpenMember={(member) => {
+          setSearchOpen(false);
+          navigation.navigate("CongressMember", { memberId: member.id });
+        }}
       />
     </View>
   );

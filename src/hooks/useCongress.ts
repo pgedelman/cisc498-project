@@ -10,6 +10,7 @@ import {
   fetchCompanyCongressTrades,
   fetchCongressCoverage,
   fetchCongressFeedPage,
+  fetchCongressLeadCandidates,
   fetchCongressMember,
   fetchMemberFilings,
   fetchMemberTrades,
@@ -41,6 +42,17 @@ export function useCongressFeed(filters: CongressFilters) {
     return out;
   }, [query.data]);
   return { ...query, items, notSwitchedOn: congressNotSwitchedOn(query.error) };
+}
+
+/** The trades the Congress view's lead is chosen from (see `pickCongressLead`). Waits for the list's newest report day. */
+export function useCongressLead(filters: CongressFilters, newestFiled: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.congressFeed(congressFilterKey(filters)), "lead", newestFiled],
+    queryFn: () => fetchCongressLeadCandidates(filters, newestFiled as string),
+    enabled: !!newestFiled,
+    staleTime: FIVE_MINUTES,
+    retry,
+  });
 }
 
 /** How many reports are stored and how many are unreadable paper filings (for the note under the list). */

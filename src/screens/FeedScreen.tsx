@@ -184,14 +184,18 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View>
-            {segment}
-            <View style={styles.status}>
-              <StatusPill label={live.label} tone={live.tone} />
-              <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
-            </View>
-          </View>
+          {/* The live status sits on the title's line: the tab row under it now holds three tabs. */}
+          <ScreenHeader
+            title="Insiders"
+            right={<HeaderActions />}
+            aside={
+              <>
+                <StatusPill label={live.label} tone={live.tone} />
+                <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
+              </>
+            }
+          />
+          {segment}
           <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
           <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" now={now} style={styles.updated} />
           <Rise enter={enter} index={0}>
@@ -233,7 +237,6 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
 
 const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
-  status: { position: "absolute", right: gutter - 6, top: 0, height: 34, flexDirection: "row", alignItems: "center", gap: 6 },
   updated: { paddingTop: spacing.md, marginBottom: -spacing.xs },
   day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },

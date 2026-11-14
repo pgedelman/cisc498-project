@@ -60,7 +60,7 @@ export function isPaperDocId(docId: string): boolean {
 /** The tab-separated index. Lines that are not filings (the heading, blanks, broken rows) are skipped. */
 export function parseHouseIndex(tsv: string): HouseIndexEntry[] {
   const out: HouseIndexEntry[] = [];
-  for (const raw of tsv.replace(/^﻿/, "").split(/\r?\n/)) {
+  for (const raw of tsv.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     if (!raw.trim()) continue;
     const cols = raw.split("\t").map((c) => c.trim());
     if (cols.length < 9) continue;
@@ -107,7 +107,7 @@ export function memberKey(entry: Pick<HouseIndexEntry, "first" | "last" | "state
   const clean = (s: string) =>
     s
       .normalize("NFKD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z ]/g, "")
       .trim();
@@ -494,7 +494,7 @@ export function parseHouseMembers(xml: string): HouseMember[] {
 const plain = (s: string) =>
   s
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z]/g, "");
 

@@ -17,9 +17,10 @@ const linking = {
       CompanyDetail: "company/:companyId",
       FilingReport: "filing/:reportId",
       InsiderProfile: "insider/:cik?",
+      CongressMember: "congress/member/:memberId",
       Settings: "settings",
       MainTabs: {
-        screens: { Home: "home", Insiders: "insiders", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
+        screens: { Home: "home", Insiders: "insiders/:view?", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
       },
       Welcome: "welcome",
       Login: "login",

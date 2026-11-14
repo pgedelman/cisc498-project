@@ -45,7 +45,7 @@ export function BrandBar({ right, inset = true }: { right?: ReactNode; /** False
 }
 
 /** The top of a tab: the brand bar, then the large title (both scroll with the content). */
-export function ScreenHeader({ title, right, inset = true }: { title: string; right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
+export function ScreenHeader({ title, right, aside, inset = true }: { title: string; right?: ReactNode; /** Something small at the right end of the title's line: a status pill, an info button. */ aside?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
   return (
     <View>
       <BrandBar right={right} inset={inset} />
@@ -53,6 +53,7 @@ export function ScreenHeader({ title, right, inset = true }: { title: string; ri
         <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
           {title}
         </AppText>
+        {aside ? <View style={styles.screenAside}>{aside}</View> : null}
       </View>
     </View>
   );
@@ -351,6 +352,8 @@ const styles = themed(() => StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
+  // Sits on the title's line, level with the lower half of the letters; its right edge lines up with the info button's glyph.
+  screenAside: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-end", height: 34, marginRight: -6, marginBottom: 2 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

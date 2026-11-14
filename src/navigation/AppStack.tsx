@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useEffect } from "react";
 import { usePushTokenRefresh } from "../hooks/useAppLifecycle";
 import { CompanyDetailScreen } from "../screens/CompanyDetailScreen";
+import { CongressMemberScreen } from "../screens/CongressMemberScreen";
 import { FilingReportScreen } from "../screens/FilingReportScreen";
 import { InsiderProfileScreen } from "../screens/InsiderProfileScreen";
 import { AlertsScreen } from "../screens/AlertsScreen";
@@ -74,6 +75,20 @@ export function AppStack() {
           headerTitle: () => (
             <AppText accessibilityRole="header" style={{ ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text }}>
               INSIDER
+            </AppText>
+          ),
+          headerBackButtonDisplayMode: "minimal",
+        }}
+      />
+      <Stack.Screen
+        name="CongressMember"
+        component={CongressMemberScreen}
+        options={{
+          title: "Member of Congress",
+          // Like the insider page: a small-caps mono label in the bar; the name is on the page.
+          headerTitle: () => (
+            <AppText accessibilityRole="header" style={{ ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text }}>
+              CONGRESS
             </AppText>
           ),
           headerBackButtonDisplayMode: "minimal",

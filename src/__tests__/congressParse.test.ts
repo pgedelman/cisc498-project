@@ -68,7 +68,7 @@ describe("the yearly index", () => {
   });
 
   it("survives a byte-order mark, blank lines and broken rows", () => {
-    const text = "﻿Prefix\tLast\tFirst\tSuffix\tFilingType\tStateDst\tYear\tFilingDate\tDocID\r\n\r\nbroken line\r\n\tDoe\tJane\t\tp\ttx07\t2026\t13/40/2026\t20000001\r\n";
+    const text = "\uFEFFPrefix\tLast\tFirst\tSuffix\tFilingType\tStateDst\tYear\tFilingDate\tDocID\r\n\r\nbroken line\r\n\tDoe\tJane\t\tp\ttx07\t2026\t13/40/2026\t20000001\r\n";
     const rows = parseHouseIndex(text);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ filingType: "P", stateDistrict: "TX07", state: "TX", district: "07", filingDate: null });

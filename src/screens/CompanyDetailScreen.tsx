@@ -7,6 +7,7 @@ import { Alert, Linking, Platform, RefreshControl, ScrollView, StyleSheet, View 
 import { AppText, HERO } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { PriceChart } from "../components/Charts";
+import { CompanyCongressSection } from "../components/CompanyCongress";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { useSettle } from "../components/CountUp";
 import { TickingNumber } from "../components/TickingNumber";
@@ -561,6 +562,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           />
         )}
       </View>
+
+      <CompanyCongressSection companyId={detail.id} now={now} />
 
       <View style={[styles.padded, styles.disclaimer]}>
         <Disclaimer />

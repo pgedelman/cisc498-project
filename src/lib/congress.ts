@@ -124,8 +124,8 @@ export function amountRange(min: number, max: number | null): string {
 
 const spelled = (value: number): string => {
   const trim = (n: number) => n.toFixed(1).replace(/\.0$/, "");
-  if (value >= 1e9) return `$${trim(value / 1e9)} billion`;
-  if (value >= 1e6) return `$${trim(value / 1e6)} million`;
+  if (value >= 1e9) return `$${trim(value / 1e9)}\u00a0billion`;
+  if (value >= 1e6) return `$${trim(value / 1e6)}\u00a0million`;
   return `$${Math.round(value).toLocaleString("en-US")}`;
 };
 
@@ -305,19 +305,17 @@ export function assetTag(assetClass: string): string | null {
 }
 
 /**
- * The trade that leads the Congress view: among the newest report day's
- * stock trades in the list (and up to six days before it), the one in the
- * highest range. Ties go to the newer report, then the newer trade.
+ * The trade that leads the Congress view: of the stock purchases and sales
+ * given (the backend sends the largest of the past 30 days), the one in the
+ * highest range, in a company the app covers. An open-ended range ("over
+ * $50 million") is above any closed one with the same floor. Ties go to the
+ * newer report, then the newer trade.
  */
 export function pickCongressLead<T extends Pick<CongressTrade, "action" | "amount_min" | "amount_max" | "filed_date" | "transaction_date" | "company">>(rows: T[]): T | null {
   const candidates = rows.filter((r) => (r.action === "purchase" || r.action === "sale") && r.company);
-  const newest = candidates.reduce<string | null>((best, r) => (!best || r.filed_date > best ? r.filed_date : best), null);
-  if (!newest) return null;
-  const from = new Date(dayMs(newest) - 6 * DAY).toISOString().slice(0, 10);
   const top = (r: T) => r.amount_max ?? Number.POSITIVE_INFINITY;
   let best: T | null = null;
   for (const r of candidates) {
-    if (r.filed_date < from) continue;
     if (
       !best ||
       r.amount_min > best.amount_min ||
@@ -338,7 +336,7 @@ export function congressLead(t: Pick<CongressTrade, "action" | "owner" | "amount
   return [
     { text: `${subject} ${VERB[kind][1]} ` },
     { text: spelledRange(t.amount_min, t.amount_max), mark: kind === "sell" ? "sell" : "buy" },
-    { text: ` of ${assetLabel(t).replace(/-/g, "‑")}.` },
+    { text: ` of ${assetLabel(t).replace(/-/g, "\u2011")}.` },
   ];
 }
 
@@ -448,7 +446,7 @@ export function memberLead(s: MemberSummary): Phrase {
       text:
         s.typicalDelay === 0
           ? " Typically files the same day."
-          : ` Typically files ${s.typicalDelay} day${s.typicalDelay === 1 ? "" : "s"} after trading.`,
+          : ` Typically files ${s.typicalDelay}\u00a0day${s.typicalDelay === 1 ? "" : "s"} after trading.`,
     });
   }
   return out;
