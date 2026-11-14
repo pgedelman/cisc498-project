@@ -22,7 +22,7 @@ import { affiliations, affiliationText, insiderKey } from "../lib/insider";
 import { buyEvents, firstResultDay, monthYear, recordLead, trackRecord, WINDOWS } from "../lib/trackRecord";
 import { rowNote } from "../lib/tradeContext";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
+import { colors, fonts, gutter, sectionGap, spacing, themed, lift, card } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "InsiderProfile">;
 
@@ -245,9 +245,11 @@ const styles = themed(() => StyleSheet.create({
     rowGap: 16,
     marginHorizontal: gutter,
     marginTop: 26,
-    paddingTop: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    ...lift("card"),
+    borderRadius: card.radius,
+    paddingVertical: 18,
+    paddingLeft: 18,
+    paddingRight: 6,
   },
   stat: { width: "50%", gap: 3, paddingRight: spacing.md },
   statValue: { ...fonts.monoMedium, fontSize: 15, lineHeight: 20, color: colors.text },

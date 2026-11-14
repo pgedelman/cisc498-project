@@ -231,8 +231,8 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
     backgroundColor: "#FFFFFF",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    // A white tile needs no outline on the dark page; on paper it is lifted by the card shadow.
+    ...(colors.shadowCard === "none" ? null : { boxShadow: colors.shadowCard }),
   },
   image: { width: "100%", height: "100%" },
   letters: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised },

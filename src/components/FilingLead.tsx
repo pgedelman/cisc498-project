@@ -3,7 +3,7 @@ import { useFilingReport } from "../hooks/useReports";
 import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
 import { filingLead, phraseText, shortCompany } from "../lib/headline";
 import { type FilingReport, metricChange, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { colors, gutter, spacing, themed } from "../theme";
+import { colors, gutter, spacing, themed, card } from "../theme";
 import { AppText } from "./AppText";
 import { LeadSkeleton, LeadText } from "./Lead";
 import { Touchable } from "./Touchable";
@@ -144,9 +144,9 @@ const styles = themed(() => StyleSheet.create({
     gap: spacing.md,
     marginHorizontal: gutter,
     marginTop: 22,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+    borderRadius: card.inset.radius,
+    padding: card.inset.padding,
   },
   figure: { flex: 1, minWidth: 0 },
   figureValue: { marginTop: 4 },

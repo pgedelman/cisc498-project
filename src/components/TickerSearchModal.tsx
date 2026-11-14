@@ -357,7 +357,8 @@ const styles = themed(() => StyleSheet.create({
   importBox: {
     marginTop: spacing.lg,
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    // The sheet is already the card step, so the box on it is the next one up.
+    backgroundColor: colors.surfaceRaised,
     borderRadius: card.radius,
     padding: card.padding,
   },

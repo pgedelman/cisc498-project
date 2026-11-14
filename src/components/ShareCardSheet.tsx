@@ -115,7 +115,7 @@ export function ShareCardSheet({ spec, visible, onClose }: { spec: ShareCardSpec
 
 const styles = themed(() => StyleSheet.create({
   sheet: { paddingHorizontal: gutter, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: spacing.md },
-  preview: { alignSelf: "center", borderRadius: radius.md, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong, backgroundColor: colors.surfaceRaised },
+  preview: { alignSelf: "center", borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceRecessed, ...(colors.shadowFloat === "none" ? null : { boxShadow: colors.shadowFloat }) },
   failed: { flex: 1, justifyContent: "center", padding: spacing.lg, gap: spacing.sm },
   text: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   note: { textAlign: "center" },

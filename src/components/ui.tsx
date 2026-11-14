@@ -19,7 +19,7 @@ import Animated, {
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { STALE_AFTER, staleness } from "../lib/freshness";
 import type { Tone } from "../lib/signal";
-import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed, lift } from "../theme";
 import { HERO_LOGO, HeroSourceContext, rememberedLogo, useHeroSource, useHeroTarget } from "./HeroFlight";
 import { AppText } from "./AppText";
 import { KeyholeMark } from "./KeyholeMark";
@@ -358,7 +358,7 @@ const styles = themed(() => StyleSheet.create({
   },
   action: { ...fonts.regular, fontSize: 14, color: colors.textMuted },
   updated: { paddingHorizontal: gutter },
-  card: { backgroundColor: colors.surface, borderRadius: card.radius },
+  card: { ...lift("card"), borderRadius: card.radius },
   cardPadded: { padding: card.padding },
   inset: { backgroundColor: colors.surface, borderRadius: card.inset.radius },
   insetPadded: { padding: card.inset.padding },

@@ -1,22 +1,31 @@
 import { DarkTheme, DefaultTheme, type Theme } from "@react-navigation/native";
+import type { ViewStyle } from "react-native";
 
 /**
  * The Filing: a warm near-black page (or warm paper in light mode), serif
  * headlines, a quiet sans for labels and a monospaced face for every figure.
  *
  * Content sits directly on the page; hairlines between rows, space between
- * sections. Ink (the text colour) is the interactive colour: buttons, selected
+ * sections. Anything boxed is told from the page by its tint alone (see
+ * `elevation`), never by an outline. Ink (the text colour) is the interactive colour: buttons, selected
  * chips, the range pill. Brass is the one accent and marks things that are
  * not money: labels, the current tab, the watchlist star. Green and red are
  * reserved for money moving, and direction is always also carried by a sign,
  * arrow or word.
  */
 const dark = {
+  /** The canvas: a warm near-black, not pure black. */
   background: "#0C0B0A",
-  /** Raised groups: shelf cards, sheets. */
-  surface: "#161513",
-  /** Chips at rest, inputs, logo discs, skeletons, caption pills. */
-  surfaceRaised: "#211F1C",
+  /** One step up. Cards, panels, sheets, the tab bar. */
+  surface: "#171613",
+  /** Two steps up. Chips at rest, inputs, logo discs, skeletons, caption pills, anything on a card. */
+  surfaceRaised: "#24211D",
+  /** One step down. Wells: an empty chart, the backdrop of a preview. */
+  surfaceRecessed: "#060505",
+  /** The shadow under a card and above the tab bar. Light mode only: on the dark canvas the tint does the lifting. */
+  shadowCard: "none",
+  shadowBar: "none",
+  shadowFloat: "none",
   /** The hairline between rows and sections. */
   border: "#2A2723",
   borderStrong: "#3A362F",
@@ -69,14 +78,18 @@ const light: typeof dark = {
   background: "#F4EFE5",
   surface: "#FFFDF8",
   surfaceRaised: "#E7E0D2",
+  surfaceRecessed: "#EBE5D8",
+  shadowCard: "0px 1px 2px rgba(74,58,28,0.05), 0px 8px 22px rgba(74,58,28,0.07)",
+  shadowBar: "0px -6px 18px rgba(74,58,28,0.06)",
+  shadowFloat: "0px 2px 4px rgba(74,58,28,0.08), 0px 10px 24px rgba(74,58,28,0.12)",
   border: "#DDD5C6",
   borderStrong: "#CFC6B6",
   text: "#1B1815",
   textSecondary: "#5E574D",
-  textMuted: "#7A7266",
+  textMuted: "#716A5E",
   textFaint: "#B9B0A0",
   tabInactive: "#8F8779",
-  placeholder: "#7A7266",
+  placeholder: "#716A5E",
   primary: "#1B1815",
   primaryMuted: "rgba(27,24,21,0.08)",
   onPrimary: "#F4EFE5",
@@ -94,7 +107,7 @@ const light: typeof dark = {
   riskHighlight: "#F3DFA6",
   sellMuted: "rgba(194,64,42,0.12)",
   onSell: "#FFFFFF",
-  neutral: "#7A7266",
+  neutral: "#716A5E",
   neutralMuted: "rgba(122,114,102,0.14)",
   neutralFill: "#FFFDF8",
   barNeutral: "#A89F8F",
@@ -126,6 +139,41 @@ export function getScheme(): Scheme {
 export const colors = {} as Palette;
 for (const key of Object.keys(dark) as (keyof Palette)[]) {
   Object.defineProperty(colors, key, { enumerable: true, get: () => palettes[scheme][key] });
+}
+
+/**
+ * The elevation steps. Four tints, defined once per mode, do the work that
+ * outlines and hairlines used to: **recessed** (a well cut into the page),
+ * **canvas** (the page), **card** (a panel standing on it) and **raised**
+ * (something on a card, or floating: a chip, a pill, a logo disc). In dark
+ * mode each step up is a little lighter and nothing casts a shadow; on paper
+ * a card is the lightest thing on the page and also casts a soft, warm one.
+ * Read inside a component or a `themed()` sheet, like every colour.
+ */
+export const elevation = {
+  get recessed() {
+    return colors.surfaceRecessed;
+  },
+  get canvas() {
+    return colors.background;
+  },
+  get card() {
+    return colors.surface;
+  },
+  get raised() {
+    return colors.surfaceRaised;
+  },
+};
+
+/**
+ * The fill of an elevation step and, on paper, its shadow: `...lift("card")`
+ * in a `themed()` sheet. "bar" is the tab bar (its shadow falls upwards) and
+ * "float" something hovering over the page (the offline pill).
+ */
+export function lift(step: "card" | "raised" | "bar" | "float" = "card"): ViewStyle {
+  const fill = step === "raised" || step === "float" ? colors.surfaceRaised : colors.surface;
+  const shadow = step === "bar" ? colors.shadowBar : step === "float" ? colors.shadowFloat : colors.shadowCard;
+  return shadow === "none" ? { backgroundColor: fill } : { backgroundColor: fill, boxShadow: shadow };
 }
 
 /**
@@ -179,8 +227,8 @@ export const radius = { xs: 6, sm: 8, md: 14, lg: 20, sheet: 24, pill: 999 } as 
  * The card system: the only two filled boxes. A **card** stands on the page
  * by itself (a shelf tile, an earnings headliner, a settings group); an
  * **inset** sits inside the flow of a page or inside a card (a quote, a day
- * in the earnings strip, a note). Both are the `surface` colour with no
- * border and no shadow. Cards in a shelf are `gap` apart.
+ * in the earnings strip, a note). Both are the card step of `elevation`
+ * with no border; on paper a card also casts the card shadow (`lift`). Cards in a shelf are `gap` apart.
  */
 export const card = {
   radius: radius.lg,

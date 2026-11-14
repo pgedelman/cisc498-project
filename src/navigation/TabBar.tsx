@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { tick } from "../lib/haptics";
-import { colors, fonts, motion, tabBarHeight, themed } from "../theme";
+import { colors, fonts, motion, tabBarHeight, themed, lift } from "../theme";
 
 const DOT = 5;
 
@@ -81,9 +81,8 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 const styles = themed(() => StyleSheet.create({
   bar: {
     flexDirection: "row",
-    backgroundColor: colors.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    // The bar stands a step above the page it covers; no rule along its top.
+    ...lift("bar"),
   },
   // The label sits where it did when each tab carried its own dot: 5pt of dot and a 9pt gap above it.
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: DOT + 9, paddingBottom: 6 },

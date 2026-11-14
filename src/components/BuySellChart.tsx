@@ -144,8 +144,7 @@ const styles = themed(() => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderStyle: "dashed",
+    // A well: one step below the page, where a dashed outline used to be.
+    backgroundColor: colors.surfaceRecessed,
   },
 }));

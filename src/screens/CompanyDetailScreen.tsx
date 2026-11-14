@@ -44,7 +44,7 @@ import { buildTimeline, type TimelineEntry } from "../lib/timeline";
 import { routineNote } from "../lib/tradeContext";
 import { useAuthStore } from "../store/authStore";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
+import { card, colors, fonts, gutter, lift, sectionGap, spacing, themed } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "CompanyDetail">;
 
@@ -612,9 +612,12 @@ const styles = themed(() => StyleSheet.create({
     rowGap: 16,
     marginHorizontal: gutter,
     marginTop: 26,
-    paddingTop: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    // A panel on the card step: its tint sets it apart, where a hairline used to.
+    ...lift("card"),
+    borderRadius: card.radius,
+    paddingVertical: 18,
+    paddingLeft: 18,
+    paddingRight: 6,
   },
   stat: { width: "50%", gap: 3, paddingRight: spacing.md },
   statValue: { ...fonts.monoMedium, fontSize: 15, lineHeight: 20, color: colors.text },

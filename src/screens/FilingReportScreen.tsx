@@ -24,7 +24,7 @@ import { filingLead, phraseText, shortCompany } from "../lib/headline";
 import { filingShareCard } from "../lib/shareCard";
 import { fetchCompanyFinancials, METRIC_LABEL, metricChange, pullQuotes, type ReportMetric, splitStandfirst } from "../lib/reports";
 import type { AppStackParamList } from "../navigation/types";
-import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
+import { colors, fonts, gutter, radius, sectionGap, spacing, themed, card } from "../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "FilingReport">;
 type Tab = "risks" | "positives" | "numbers";
@@ -345,10 +345,10 @@ const styles = themed(() => StyleSheet.create({
     marginHorizontal: gutter,
     marginTop: 22,
     paddingVertical: 12,
-    minHeight: 60,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    paddingHorizontal: card.inset.padding,
+    minHeight: 64,
+    backgroundColor: colors.surface,
+    borderRadius: card.inset.radius,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, paddingHorizontal: gutter, paddingTop: spacing.lg },
   summary: { paddingHorizontal: gutter, marginTop: 22 },
@@ -356,7 +356,7 @@ const styles = themed(() => StyleSheet.create({
   columns: { flexDirection: "row", gap: 18, marginTop: 18 },
   rest: { fontSize: 16, lineHeight: 25 },
   aiLabel: { marginTop: 10 },
-  rail: { width: 112, paddingLeft: 16, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, gap: 18, alignSelf: "flex-start" },
+  rail: { width: 116, padding: card.inset.padding, backgroundColor: colors.surface, borderRadius: card.inset.radius, gap: 18, alignSelf: "flex-start" },
   railFigure: {},
   strip: { flex: 1, flexDirection: "row", gap: spacing.md, marginTop: 4 },
   figureValue: { marginTop: 3 },

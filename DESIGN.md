@@ -3,9 +3,10 @@ name: InsiderPulse
 description: The Filing. An editorial finance app in two modes (warm near-black, warm paper). Serif headlines that say what happened, a quiet sans for controls, a monospaced face for every figure, one brass accent, and insider trades captioned on the price line.
 colors:
   dark:
-    background: "#0C0B0A"
-    surface: "#161513"
-    surface-raised: "#211F1C"
+    background: "#0C0B0A (canvas)"
+    surface: "#171613 (card)"
+    surface-raised: "#24211D (raised)"
+    surface-recessed: "#060505 (recessed)"
     border: "#2A2723"
     text: "#F3EFE7"
     text-secondary: "#B5AFA3"
@@ -18,10 +19,12 @@ colors:
     background: "#F4EFE5"
     surface: "#FFFDF8"
     surface-raised: "#E7E0D2"
+    surface-recessed: "#EBE5D8"
+    shadow-card: "0 1px 2px rgba(74,58,28,.05), 0 8px 22px rgba(74,58,28,.07)"
     border: "#DDD5C6"
     text: "#1B1815"
     text-secondary: "#5E574D"
-    text-muted: "#7A7266"
+    text-muted: "#716A5E"
     accent: "#8F6A16"
     buy: "#0E7A4E"
     buy-highlight: "#CDEBD8"
@@ -88,9 +91,28 @@ The app follows the phone by default; Settings › Appearance pins Auto, Dark or
 
 ## Colors
 
-- The page is a warm near-black (dark) or warm paper (light). Content sits directly on it.
-  `surface` is for shelf cards and sheets; `surface-raised` for logo discs, inputs, caption pills
-  and skeletons.
+- The page is a warm near-black (dark, `#0C0B0A`: tinted, never pure black) or warm paper
+  (light). Content sits directly on it.
+- **Layered surfaces** (`elevation` and `lift` in the theme). Four tints, defined once per
+  mode, tell a box from the page. No box has an outline.
+  - **recessed**: a well cut into the page. The empty buying-vs-selling chart, the backdrop
+    of a share card's preview.
+  - **canvas**: the page.
+  - **card**: a panel standing on the page. Shelf tiles, the earnings headliners, settings
+    groups, the stats panel on a company and an insider page, the figures under the Filings
+    lead, a report's byline and figures rail, the three track-record windows, sheets, and the
+    tab bar.
+  - **raised**: something on a card or floating over the page. Chips at rest, inputs, logo
+    discs, caption pills, skeletons, the import box inside the search sheet, the offline pill.
+  - **Dark:** each step up is a little lighter and nothing casts a shadow. **Light:** a card
+    is the lightest thing on the page and casts one soft, warm shadow (`shadow-card`); the
+    tab bar's falls upwards; the offline pill, which floats, casts a slightly deeper one.
+    Raised fills on paper are a tone darker than the page, as before.
+  - **Hairlines that stay** are dividers inside a list, not outlines: between rows, above a
+    day in the calendar, under a table's head, between a buy story's facts, above the page's
+    closing line and a sheet's actions. Rings that carry meaning stay too (the focus ring of
+    an input, the hollow "closed" dot, a Timeline node).
+- Light `text-muted` is `#716A5E` (4.7:1 on the page; it was 4.1:1).
 - **Ink** (the text colour) is the interactive colour: buttons, selected chips, the range pill.
 - **Brass** is the one accent and marks things that are not money: small-caps labels, the current
   tab's dot, the tab underline, the watchlist star.
@@ -138,7 +160,8 @@ The price on a company page is the largest thing in the app: Instrument Serif at
 - **No cards by default.** A filled box is allowed only for a real container: a shelf tile, a
   chip, an input, a quote, a day in the earnings strip.
 - **The card system** (`card` in the theme, `Card` and `cardStyle` in `ui.tsx`). There are two
-  filled boxes and no others, both the `surface` colour with no border and no shadow:
+  filled boxes and no others, both the card step with no border (on paper a card also casts
+  the card shadow; an inset does not):
   - a **card** stands by itself: 20pt corners, 16pt padding. Today's tiles (Notable trades,
     Reporting this week), the Earnings headliners, the import box in Search, settings groups.
   - an **inset** sits in the flow of a page or inside a card: 14pt corners, 14pt padding. A
@@ -542,7 +565,7 @@ and no box (`src/components/StateViews.tsx`, `src/components/Skeletons.tsx`).
   says so once, not once per section.
 - **A screen that throws** while drawing is caught: "This screen couldn't be shown." with
   "Start again", which returns to Today.
-- **Offline** is a small raised pill above the tab bar in the page's own colours: "OFFLINE ·
+- **Offline** is a small raised pill (no outline) above the tab bar in the page's own colours: "OFFLINE ·
   SHOWING SAVED DATA", then "BACK ONLINE" for a moment. A note, not an alarm.
 
 ## When data is old
@@ -598,5 +621,6 @@ share cards.
 - Do set every number in the mono face.
 - Don't use brass for money, or green and red for anything that is not money moving.
 - Don't add a card, border or icon to make something "pop".
+- Don't outline a box. Use an elevation step (`lift`), and a shadow only on paper.
 - Don't add scores, ratings, gauges or labels like Bullish / Strong: removed on purpose.
 - Don't read `colors` outside a component or a `themed()` sheet.

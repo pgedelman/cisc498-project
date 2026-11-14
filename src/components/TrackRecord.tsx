@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import type { CompanySummary } from "../lib/api";
 import { formatCompactCurrency, formatDay } from "../lib/format";
 import { movesSpoken, type RecordRow, type RecordTrade, type TrackRecord as Record_, WINDOW_LABEL, WINDOWS, type Window } from "../lib/trackRecord";
-import { colors, fonts, gutter, spacing, themed } from "../theme";
+import { colors, fonts, gutter, spacing, themed, card } from "../theme";
 import { AppText } from "./AppText";
 import { Collapsible } from "./Collapsible";
 import { RowPressable, Touchable } from "./Touchable";
@@ -155,9 +155,10 @@ export function RecordRows<T extends RecordTrade>({
 const CELL = 62;
 
 const styles = themed(() => StyleSheet.create({
-  summary: { flexDirection: "row", marginHorizontal: gutter, marginTop: spacing.xs },
-  window: { flex: 1, gap: 3, minWidth: 0 },
-  windowRule: { paddingLeft: spacing.md, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
+  summary: { flexDirection: "row", gap: 8, marginHorizontal: gutter, marginTop: spacing.xs },
+  // Each window is its own inset: the gap between them does what a rule used to.
+  window: { flex: 1, gap: 3, minWidth: 0, backgroundColor: colors.surface, borderRadius: card.inset.radius, padding: 12 },
+  windowRule: {},
   figure: { ...fonts.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.3, color: colors.text },
   unknown: { color: colors.textMuted },
   figureSkeleton: { marginVertical: 5 },

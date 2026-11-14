@@ -12,7 +12,7 @@ import {
 } from "../lib/earnings";
 import { formatCompactCurrency } from "../lib/format";
 import { shortCompany } from "../lib/headline";
-import { card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { card, colors, fonts, gutter, radius, spacing, themed, lift } from "../theme";
 import { AppText } from "./AppText";
 import { calendarSentence } from "./EarningsCalendar";
 import { Touchable } from "./Touchable";
@@ -191,8 +191,8 @@ const styles = themed(() => StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 6, height: 6, borderRadius: 3 },
   shelfLabel: { paddingHorizontal: gutter, marginTop: spacing.xl },
-  shelf: { gap: card.gap, paddingHorizontal: gutter, paddingTop: spacing.md },
-  card: { width: CARD_W, padding: card.padding, borderRadius: card.radius, backgroundColor: colors.surface },
+  shelf: { gap: card.gap, paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: 28, marginBottom: -28 },
+  card: { width: CARD_W, padding: card.padding, borderRadius: card.radius, ...lift("card") },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   cardWho: { flex: 1, minWidth: 0 },
   cardWhen: { marginTop: spacing.lg },

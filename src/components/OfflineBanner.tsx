@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
-import { colors, radius, tabBarHeight, themed } from "../theme";
+import { colors, radius, tabBarHeight, themed, lift } from "../theme";
 import { AppText } from "./AppText";
 
 /** The tab bar plus a little air. */
@@ -73,8 +73,6 @@ const styles = themed(() => StyleSheet.create({
     height: 34,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    ...lift("float"),
   },
 }));
