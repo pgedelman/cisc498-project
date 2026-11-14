@@ -177,7 +177,7 @@ function LeaderInsider({ companyId, direction, onOpen }: { companyId: string; di
       accessibilityLabel={`${buying ? "Biggest buyer" : "Biggest seller"}: ${name}, ${detail}. Insider profile`}
       testID="leader-insider"
     >
-      <AppText variant="eyebrow" numberOfLines={1}>{buying ? "Biggest buyer" : "Biggest seller"}</AppText>
+      <AppText variant="eyebrow" numberOfLines={1} style={styles.insiderLabel}>{buying ? "Biggest buyer" : "Biggest seller"}</AppText>
       <AppText variant="body" numberOfLines={1} style={styles.insiderName}>{name}</AppText>
       <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
     </Touchable>
@@ -187,5 +187,7 @@ function LeaderInsider({ companyId, direction, onOpen }: { companyId: string; di
 const styles = themed(() => StyleSheet.create({
   lead: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
   insider: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: gutter, minHeight: 44 },
+  // The label keeps its width; a long name is the part that shortens.
+  insiderLabel: { flexShrink: 0 },
   insiderName: { flexShrink: 1, fontSize: 15, lineHeight: 21 },
 }));
