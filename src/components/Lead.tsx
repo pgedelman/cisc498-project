@@ -52,7 +52,7 @@ export function LeadText({ label, phrase, byline, children }: { label: string; p
       <AppText variant="eyebrow" color={colors.accent} numberOfLines={1}>{label}</AppText>
       <PhraseText phrase={phrase} style={styles.sentence} />
       {byline ? (
-        <AppText variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.byline}>{byline}</AppText>
+        <AppText variant="body" color={colors.textSecondary} numberOfLines={2} bind style={styles.byline}>{byline}</AppText>
       ) : null}
       {children}
     </View>

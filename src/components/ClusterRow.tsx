@@ -108,7 +108,7 @@ function ClusterRowComponent({
           </View>
           <View style={styles.under}>
             <View style={styles.underText}>
-              <AppText variant="caption" numberOfLines={1}>{line}</AppText>
+              <AppText variant="caption" numberOfLines={2}>{line}</AppText>
               <View style={styles.metaRow}>
                 <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>{`${company.ticker} · ${brief}`}</AppText>
                 <Animated.View style={chevron}>

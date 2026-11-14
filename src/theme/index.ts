@@ -169,7 +169,25 @@ export const fonts = {
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
+/**
+ * Corners. `xs` for small tags, `sm` for controls inside a control, `md` for
+ * insets and inputs, `lg` for cards, `sheet` for the top of every sheet.
+ */
+export const radius = { xs: 6, sm: 8, md: 14, lg: 20, sheet: 24, pill: 999 } as const;
+
+/**
+ * The card system: the only two filled boxes. A **card** stands on the page
+ * by itself (a shelf tile, an earnings headliner, a settings group); an
+ * **inset** sits inside the flow of a page or inside a card (a quote, a day
+ * in the earnings strip, a note). Both are the `surface` colour with no
+ * border and no shadow. Cards in a shelf are `gap` apart.
+ */
+export const card = {
+  radius: radius.lg,
+  padding: spacing.lg,
+  inset: { radius: radius.md, padding: 14 },
+  gap: 10,
+} as const;
 
 /** Horizontal padding of every screen. */
 export const gutter = 24;

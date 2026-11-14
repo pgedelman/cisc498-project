@@ -86,7 +86,7 @@ export function AlertsScreen() {
           actionLabel="Create an account"
           onAction={() => navigation.navigate("Register")}
         />
-        <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} testID="alerts-sign-in" />
+        <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} style={styles.guestSignIn} testID="alerts-sign-in" />
       </View>
     );
   }
@@ -198,7 +198,9 @@ export function AlertsScreen() {
 
 const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
-  guest: { flex: 1, justifyContent: "center", paddingHorizontal: gutter, paddingBottom: spacing.xxl },
+  // Set like every other empty state: straight on the page, flush with the gutter, from the top.
+  guest: { flex: 1, paddingBottom: spacing.xxl },
+  guestSignIn: { alignSelf: "flex-start" },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   test: { paddingHorizontal: gutter, gap: spacing.md },
   note: {},

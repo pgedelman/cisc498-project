@@ -14,7 +14,7 @@ import { type CompanySummary, fetchLeaderboard, queryKeys, sanitizeSearchTerm, s
 import { pickSuggestions } from "../lib/discover";
 import { formatCompactCurrency } from "../lib/format";
 import { errorMessage } from "../lib/errors";
-import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { card, avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
@@ -358,7 +358,7 @@ const styles = themed(() => StyleSheet.create({
     marginTop: spacing.lg,
     gap: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
+    borderRadius: card.radius,
+    padding: card.padding,
   },
 }));

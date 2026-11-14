@@ -131,7 +131,7 @@ function Row({
             </Touchable>
             <AppText variant="caption" numberOfLines={1} style={styles.detailRest}>{entry.detail!.slice(person.label.length).trimStart()}</AppText>
           </View>
-        ) : entry.detail ? <AppText variant="caption" numberOfLines={1}>{entry.detail}</AppText> : null}
+        ) : entry.detail ? <AppText variant="caption" numberOfLines={2}>{entry.detail}</AppText> : null}
         {entry.note ? <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={styles.note} testID="timeline-note">{entry.note}</AppText> : null}
       </View>
       <Ionicons

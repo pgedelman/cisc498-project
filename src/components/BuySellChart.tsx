@@ -12,7 +12,7 @@ import { BarGroup, CartesianChart, useChartPressState } from "victory-native";
 import { scheduleOnRN } from "react-native-worklets";
 import type { ActivityPoint } from "../lib/api";
 import { formatCompactCurrency } from "../lib/format";
-import { colors, spacing, themed } from "../theme";
+import { radius, colors, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export type ChartMetric = "value" | "count";
@@ -143,7 +143,7 @@ const styles = themed(() => StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     borderStyle: "dashed",

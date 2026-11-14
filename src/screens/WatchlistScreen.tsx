@@ -54,7 +54,7 @@ import { shortRole } from "../lib/signal";
 import { applyWatchOrder, daySummary } from "../lib/watchOrder";
 import { useAuthStore, useOwnerId } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
-import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
+import { card, colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
 
 const ACTION_WIDTH = 96;
 /** Two months of trading days on each watched company's chart. */
@@ -502,7 +502,7 @@ const styles = themed(() => StyleSheet.create({
   updated: { paddingTop: spacing.md },
   flexText: { flex: 1, minWidth: 0 },
   summary: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 12, marginTop: 6, minHeight: 44 },
-  guestNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: gutter, marginTop: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  guestNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: gutter, marginTop: spacing.md, padding: card.inset.padding, borderRadius: card.inset.radius, backgroundColor: colors.surface },
   arrangeHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: spacing.lg },
   arrangeHint: { marginTop: 8, fontSize: 15, lineHeight: 21 },
   done: { height: 36, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },

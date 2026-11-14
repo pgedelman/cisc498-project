@@ -3,7 +3,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
-import { colors, gutter, radius, spacing, themed } from "../theme";
+import { sectionGap, colors, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Divider } from "./ui";
 import { RowPressable } from "./Touchable";
@@ -30,7 +30,7 @@ export function SettingsGroup({ title, footer, children }: { title?: string; foo
   return (
     <View style={styles.group}>
       {title ? (
-        <AppText variant="label" style={styles.groupTitle}>
+        <AppText variant="eyebrow" accessibilityRole="header" style={styles.groupTitle}>
           {title}
         </AppText>
       ) : null}
@@ -174,8 +174,8 @@ export function SettingsChoice<T extends string | number>({
 }
 
 const styles = themed(() => StyleSheet.create({
-  group: { marginBottom: spacing.xxl, paddingHorizontal: gutter },
-  groupTitle: { marginBottom: spacing.xs },
+  group: { marginBottom: sectionGap, paddingHorizontal: gutter },
+  groupTitle: { marginBottom: spacing.sm },
   rule: { marginLeft: 0 },
   footer: { marginTop: spacing.sm, lineHeight: 18 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingVertical: 16, minHeight: 56 },

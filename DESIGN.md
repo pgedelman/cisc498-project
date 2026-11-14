@@ -42,9 +42,11 @@ typography:
   mono: "Geist Mono Regular 12/16 (ticker and time under an amount)"
   eyebrow: "Geist Mono Medium 12/16, +0.8 tracking, uppercase (dates, labels, chart footers)"
 rounded:
+  xs: "6px"
   sm: "8px"
-  md: "14px"
-  lg: "20px"
+  md: "14px (insets, inputs)"
+  lg: "20px (cards)"
+  sheet: "24px"
   pill: "999px"
 spacing:
   gutter: "24px"
@@ -113,6 +115,30 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   chart.
 - **No cards by default.** A filled box is allowed only for a real container: a shelf tile, a
   chip, an input, a quote, a day in the earnings strip.
+- **The card system** (`card` in the theme, `Card` and `cardStyle` in `ui.tsx`). There are two
+  filled boxes and no others, both the `surface` colour with no border and no shadow:
+  - a **card** stands by itself: 20pt corners, 16pt padding. Today's tiles (Notable trades,
+    Reporting this week), the Earnings headliners, the import box in Search, settings groups.
+  - an **inset** sits in the flow of a page or inside a card: 14pt corners, 14pt padding. A
+    quote from a filing, a day in the Earnings strip, the note on a guest's Watchlist.
+  - Cards in a shelf are 10pt apart. A share card is an image, not a card: it keeps its own
+    drawing.
+- **Corners** come from `radius`: 6 for a small tag (the form badge), 8 for a control inside a
+  control, 14 for insets and inputs, 20 for cards, 24 for the top of every sheet, a pill for
+  buttons and chips. No other values.
+- **Rhythm.** Everything hangs off the 24pt gutter and one vertical scale: 34 above a section
+  (settings groups included), 24 above a day label inside a list, 16 between a heading and
+  what it introduces, 12 inside a row, 8 between a label and its line.
+- **One small-caps label.** Every label that names a group is the mono `eyebrow`: section
+  eyebrows, day labels in Insiders and Earnings ("MON, NOV 16" on the left, "4 REPORTS" on the
+  right), Settings and Alerts group titles, the end of a list ("YOU'RE ALL CAUGHT UP").
+- **Nothing is cut mid-word where a second line fits.** A row's detail line may run to two
+  lines (a trade's date, shares and stake; a Timeline detail; a quote's source). In a feed row
+  the name is its own link: when the name and what follows do not fit on one line, what
+  follows moves to the next line whole.
+- **No orphans.** The serif sentences (headline, lead, display, story) and lead bylines bind
+  their last two words with a no-break space, so a line never ends in one short word
+  (`bindLast` in `src/lib/format.ts`).
 - **One lead per screen.** Home: the story of the day (headline, byline, the stock's line with
   the buy marked). Company: the price, then one sentence on what insiders did in the past year.
   Insiders, Filings and Watchlist each open with their own lead above the list (see Screens);

@@ -183,3 +183,20 @@ export function secFilingUrl(cik: string, accessionNumber: string): string {
   const cikInt = String(Number(cik));
   return `https://www.sec.gov/Archives/edgar/data/${cikInt}/${accessionNumber.replace(/-/g, "")}/${accessionNumber}-index.htm`;
 }
+
+/**
+ * The sentence with its last two words joined by a no-break space, so the
+ * last word never sits alone on a line ("... into Coca-Cola." keeps "into"
+ * with it). Short texts, and endings too long to move together, are left as
+ * they are. Screen readers and copy treat the space as a space.
+ */
+export function bindLast(text: string): string {
+  const end = text.trimEnd();
+  const at = end.lastIndexOf(" ");
+  if (at <= 0 || end.length < 24) return text;
+  const last = end.slice(at + 1);
+  const before = end.slice(0, at);
+  const previous = before.slice(before.lastIndexOf(" ") + 1);
+  if (last.length > 10 || last.length + previous.length > 22) return text;
+  return `${before}\u00a0${last}${text.slice(end.length)}`;
+}

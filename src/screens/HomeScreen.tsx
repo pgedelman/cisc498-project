@@ -49,7 +49,7 @@ import { formatCompactCurrency, formatPrice, prettifyName } from "../lib/format"
 import { shortCompany, shortOwner } from "../lib/headline";
 import { describeTrade, shortRole } from "../lib/signal";
 import { dayChange, type Sparkline as SparkData } from "../lib/prices";
-import { avatarGap, avatarSize, colors, fonts, gutter, motion, sectionGap, spacing, themed } from "../theme";
+import { card, avatarGap, avatarSize, colors, fonts, gutter, motion, sectionGap, spacing, themed } from "../theme";
 
 const ROWS = 3;
 /** Watched companies and upcoming reports shown on Home; the rest are one tap away. */
@@ -414,9 +414,9 @@ const styles = themed(() => StyleSheet.create({
   dateline: { flex: 1, gap: 3, minWidth: 0 },
   hero: { paddingTop: 14 },
   updated: { paddingTop: spacing.lg },
-  shelf: { paddingHorizontal: gutter, gap: 10 },
-  tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
-  tileWide: { width: 172 },
+  shelf: { paddingHorizontal: gutter, gap: card.gap },
+  tile: { width: 154, backgroundColor: colors.surface, borderRadius: card.radius, padding: card.padding },
+  tileWide: { width: 176 },
   tileTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   tileTicker: { fontSize: 13, letterSpacing: 0.5, flex: 1 },
   tileAmount: { fontSize: 30, lineHeight: 36, marginTop: 12, marginBottom: 2 },

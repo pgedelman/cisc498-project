@@ -65,7 +65,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
       headerRight: canShare
         ? () => (
             <Touchable
-              hitSlop={10}
+              hitSlop={12}
               scale={0.9}
               haptic="tick"
               onPress={() => setSharing(true)}
@@ -179,7 +179,7 @@ export function FilingReportScreen({ route, navigation }: Props) {
           <Chip text="Risks unchanged" color={colors.textMuted} />
         ) : (
           <>
-            {r.counts.new_risks > 0 ? <Chip text={`${r.counts.new_risks} new risks`} color={colors.warning} /> : null}
+            {r.counts.new_risks > 0 ? <Chip text={`${r.counts.new_risks} new risk${r.counts.new_risks === 1 ? "" : "s"}`} color={colors.warning} /> : null}
             {r.counts.removed_risks > 0 ? <Chip text={`${r.counts.removed_risks} dropped`} color={colors.textMuted} /> : null}
           </>
         )}

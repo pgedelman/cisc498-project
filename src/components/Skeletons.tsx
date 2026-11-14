@@ -6,7 +6,7 @@
  */
 
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { avatarGap, avatarSize, colors, gutter, sectionGap, spacing, themed } from "../theme";
+import { card, avatarGap, avatarSize, colors, gutter, sectionGap, spacing, themed } from "../theme";
 import { Skeleton } from "./ui";
 
 const busy = { accessibilityLabel: "Loading", accessibilityRole: "progressbar" } as const;
@@ -265,13 +265,13 @@ const styles = themed(() => StyleSheet.create({
   inset: { paddingHorizontal: gutter },
   gapSm: { marginTop: 8 },
   gapLg: { marginTop: 18 },
-  shelf: { flexDirection: "row", gap: 10, paddingHorizontal: gutter, overflow: "hidden" },
-  tile: { width: 150, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
+  shelf: { flexDirection: "row", gap: card.gap, paddingHorizontal: gutter, overflow: "hidden" },
+  tile: { width: 154, backgroundColor: colors.surface, borderRadius: card.radius, padding: card.padding },
   tileTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   tileAmount: { marginTop: 16, marginBottom: 10 },
   tileLine: { marginTop: 7 },
   strip: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg, overflow: "hidden" },
-  dayCard: { minWidth: 84, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: 16, backgroundColor: colors.surface, gap: 2 },
+  dayCard: { minWidth: 96, padding: card.inset.padding, borderRadius: card.inset.radius, backgroundColor: colors.surface, gap: 2 },
   dayNumber: { marginVertical: 6 },
   dayHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: gutter, paddingTop: spacing.lg + 2, paddingBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, height: 72 },

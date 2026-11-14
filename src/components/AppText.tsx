@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { StyleSheet, Text, type TextProps } from "react-native";
+import { bindLast } from "../lib/format";
 import { colors, fonts, themed } from "../theme";
 
 export type TextVariant =
@@ -28,6 +30,23 @@ export interface AppTextProps extends TextProps {
   color?: string;
   /** Fixed-width digits for numbers in columns and live-updating values. */
   tabular?: boolean;
+  /**
+   * Keep the last word from sitting alone on its own line. On by default for
+   * the serif sentences (headline, lead, display, story); pass it for a byline.
+   */
+  bind?: boolean;
+}
+
+/** The serif sentences: set large, so a single word left on the last line shows. */
+const SENTENCES: Partial<Record<TextVariant, true>> = { headline: true, lead: true, display: true, story: true };
+
+/** The children with the last two words of the last piece of text bound together. */
+function bound(children: ReactNode): ReactNode {
+  if (typeof children === "string") return bindLast(children);
+  if (Array.isArray(children) && typeof children[children.length - 1] === "string") {
+    return [...children.slice(0, -1), bindLast(children[children.length - 1] as string)];
+  }
+  return children;
 }
 
 /**
@@ -61,11 +80,12 @@ export function variantText(variant: TextVariant) {
   return { style: styles[variant], tabular: styles.tabular, maxFontSizeMultiplier: MAX_SCALE[variant] };
 }
 
-export function AppText({ variant = "body", color, tabular, style, ...rest }: AppTextProps) {
+export function AppText({ variant = "body", color, tabular, bind, style, children, ...rest }: AppTextProps) {
   return (
     <Text
       maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...rest}
+      children={bind ?? SENTENCES[variant] ? bound(children) : children}
       style={[styles[variant], color ? { color } : null, tabular ? styles.tabular : null, style]}
     />
   );

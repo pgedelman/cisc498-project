@@ -22,7 +22,7 @@ import { useSparklines } from "../hooks/usePrices";
 import { awaitingResults, type CalendarView, dayHeading, type EarningsEvent, localDay, prepareCalendar } from "../lib/earnings";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { earningsMove } from "../lib/prices";
-import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 
 const weekday = (day: string) => {
   const [y, m, d] = day.split("-").map(Number);
@@ -97,8 +97,8 @@ export function EarningsScreen() {
       )}
       renderSectionHeader={({ section }) => (
         <View style={styles.dayHeader}>
-          <AppText variant="subheading">{dayHeading(section.day, today, tomorrow, yesterday)}</AppText>
-          <AppText variant="caption">{section.data.length}</AppText>
+          <AppText variant="eyebrow" accessibilityRole="header">{dayHeading(section.day, today, tomorrow, yesterday)}</AppText>
+          <AppText variant="eyebrow" tabular>{`${section.data.length} ${section.data.length === 1 ? "report" : "reports"}`}</AppText>
         </View>
       )}
       stickySectionHeadersEnabled
@@ -267,12 +267,11 @@ const styles = themed(() => StyleSheet.create({
   sheetHead: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10 },
   sheetHeadNative: { paddingTop: spacing.lg },
   sentence: { paddingHorizontal: gutter, marginTop: spacing.sm },
-  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.xl },
+  strip: { gap: card.gap, paddingHorizontal: gutter, paddingTop: spacing.xl },
   dayCard: {
     minWidth: 96,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: 16,
+    padding: card.inset.padding,
+    borderRadius: card.inset.radius,
     backgroundColor: colors.surface,
     gap: 2,
   },
@@ -288,8 +287,8 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "baseline",
     paddingHorizontal: gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.background,
   },
   chip: {

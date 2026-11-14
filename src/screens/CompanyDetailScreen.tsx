@@ -184,7 +184,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <View style={styles.headerRight}>
           {leadTrade ? (
             <Touchable
-              hitSlop={10}
+              hitSlop={12}
               scale={0.9}
               haptic="tick"
               onPress={() => setShared(leadTrade)}
@@ -198,7 +198,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           {watchEntry && userId ? (
             <Touchable
               disabled={setMuted.isPending}
-              hitSlop={10}
+              hitSlop={12}
               scale={0.9}
               haptic="tick"
               onPress={() => setMuted.mutate({ item: watchEntry, muted: !watchEntry.muted })}
@@ -211,7 +211,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           ) : null}
           <Touchable
             disabled={watchBusy}
-            hitSlop={10}
+            hitSlop={12}
             scale={0.9}
             onPress={() => {
               if (watchEntry) {

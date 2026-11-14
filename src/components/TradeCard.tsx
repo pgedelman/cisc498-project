@@ -158,10 +158,17 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
   const who_ = company && onOpenInsider ? (
     <View style={styles.lineRow}>
       <NameLink text={shortOwner(owner)} onPress={onOpenInsider} />
-      {rest ? <AppText variant="caption" numberOfLines={1} style={styles.lineRest}>{`· ${rest}`}</AppText> : null}
+      {rest ? (
+        <>
+          {/* The dot stays with the name, so a line that wraps never opens with it. */}
+          <AppText variant="caption" style={styles.lineDot}>{"\u00b7"}</AppText>
+          <AppText variant="caption" numberOfLines={1} style={styles.lineRest}>{rest}</AppText>
+        </>
+      ) : null}
     </View>
   ) : (
-    <AppText variant="caption" numberOfLines={1}>{line}</AppText>
+    // Three short facts at most (when, how many, the stake): they wrap rather than lose their end.
+    <AppText variant="caption">{line}</AppText>
   );
 
   const amount = <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />;
@@ -209,7 +216,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} /> : null}
       <View style={styles.body}>
         {company ? (
-          <AppText variant="rowTitle" numberOfLines={1} color={story.routine ? colors.textSecondary : colors.text}>
+          <AppText variant="rowTitle" numberOfLines={2} color={story.routine ? colors.textSecondary : colors.text}>
             {title}
           </AppText>
         ) : onOpenInsider ? (
@@ -224,7 +231,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           </AppText>
         )}
         {company ? who_ : (
-          <AppText variant="caption" numberOfLines={1}>
+          <AppText variant="caption">
             {line}
           </AppText>
         )}
@@ -265,10 +272,12 @@ const styles = themed(() => StyleSheet.create({
   underText: { flex: 1, minWidth: 0, gap: 3 },
   meta: { textTransform: "uppercase" },
   note: { marginTop: 2 },
-  lineRow: { flexDirection: "row", alignItems: "center", minWidth: 0 },
-  nameLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1, maxWidth: "78%" },
+  // A name and what follows it. When both do not fit, what follows moves to the next line whole instead of both being cut.
+  lineRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", minWidth: 0 },
+  nameLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1, maxWidth: "100%" },
   nameText: { flexShrink: 1 },
   // A margin, not a leading space: the web drops a space that opens a block of text.
-  lineRest: { flexShrink: 1, minWidth: 0, marginLeft: 4 },
+  lineDot: { marginHorizontal: 4 },
+  lineRest: { flexShrink: 1, minWidth: 0 },
   roleRest: { flexShrink: 1, minWidth: 0, marginLeft: 7 },
 }));

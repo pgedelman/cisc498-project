@@ -6,7 +6,7 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { type ComponentProps, type ReactNode, useContext, useEffect, useState } from "react";
-import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
+import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewProps, type ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -19,7 +19,7 @@ import Animated, {
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { STALE_AFTER, staleness } from "../lib/freshness";
 import type { Tone } from "../lib/signal";
-import { avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
@@ -78,9 +78,18 @@ export function SectionHeader({
   );
 }
 
-/** A raised group. Rare: content normally sits on the page with hairlines between rows. */
-export function Card({ children, style, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
-  return <View style={[styles.card, padded && styles.cardPadded, style]}>{children}</View>;
+/**
+ * The app's filled box, in its two sizes (see `card` in the theme): a card
+ * that stands by itself, or an `inset` inside a page or another card. Rare:
+ * content normally sits on the page with hairlines between rows.
+ */
+export function Card({ children, style, padded = true, inset = false, ...rest }: ViewProps & { padded?: boolean; inset?: boolean }) {
+  return <View {...rest} style={[cardStyle(inset ? "inset" : "card", padded), style]}>{children}</View>;
+}
+
+/** The card's look as a style, for a card that is pressable (a `Touchable`) or animated. */
+export function cardStyle(kind: "card" | "inset" = "card", padded = true): StyleProp<ViewStyle> {
+  return kind === "inset" ? [styles.inset, padded && styles.insetPadded] : [styles.card, padded && styles.cardPadded];
 }
 
 export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyle }) {
@@ -303,8 +312,10 @@ const styles = themed(() => StyleSheet.create({
   },
   action: { ...fonts.regular, fontSize: 14, color: colors.textMuted },
   updated: { paddingHorizontal: gutter },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg },
-  cardPadded: { padding: spacing.lg },
+  card: { backgroundColor: colors.surface, borderRadius: card.radius },
+  cardPadded: { padding: card.padding },
+  inset: { backgroundColor: colors.surface, borderRadius: card.inset.radius },
+  insetPadded: { padding: card.inset.padding },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: colors.surfaceRaised },
   logoBox: { backgroundColor: "#FFFFFF" },

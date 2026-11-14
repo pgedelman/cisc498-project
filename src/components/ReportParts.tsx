@@ -8,7 +8,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatChange, formatCompactCurrency, formatShortDay } from "../lib/format";
 import { CHANGE_LABEL, type FilingVerdict, filingTitle, filingVerdict, PULL_MAX, pullText, type ReportFeedRow, type ReportItem } from "../lib/reports";
-import { avatarGap, avatarSize, colors, fonts, gutter, spacing, themed } from "../theme";
+import { card, radius, avatarGap, avatarSize, colors, fonts, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { RowPressable } from "./Touchable";
 import { TickerAvatar } from "./ui";
@@ -164,10 +164,10 @@ export function PullQuote({ item, source, onOpenFiling }: { item: ReportItem; /*
       <AppText variant="heading" style={text.length > PULL_MAX ? styles.pullTextLong : styles.pullText}>{text}</AppText>
       <View style={styles.pullSource}>
         <View style={styles.pullRule} />
-        <AppText variant="eyebrow" numberOfLines={1} style={styles.flexShrink}>
+        <AppText variant="eyebrow" numberOfLines={2} style={styles.flexShrink}>
           {[source, item.page ? `page ${item.page}` : null].filter(Boolean).join(" \u00b7 ")}
         </AppText>
-        <AppText variant="eyebrow" numberOfLines={1} color={item.kind === "positive" ? colors.buy : item.change === "new" ? colors.warning : colors.textMuted}>
+        <AppText variant="eyebrow" numberOfLines={1} style={styles.pullTag} color={item.kind === "positive" ? colors.buy : item.change === "new" ? colors.warning : colors.textMuted}>
           {what}
         </AppText>
       </View>
@@ -254,9 +254,11 @@ const styles = themed(() => StyleSheet.create({
   pullText: { fontSize: 27, lineHeight: 33, letterSpacing: -0.2 },
   pullTextLong: { fontSize: 22, lineHeight: 29 },
   pullSource: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
+  /** The tag is never the part that gives way: the source beside it wraps instead. */
+  pullTag: { flexShrink: 0 },
   pullRule: { width: 22, height: 1, backgroundColor: colors.accent },
   chipText: { ...fonts.medium },
-  formTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
+  formTag: { borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   formText: { ...fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textSecondary },
   feedRow: { flexDirection: "row", alignItems: "flex-start", gap: avatarGap, paddingHorizontal: gutter, paddingVertical: 16 },
   feedBody: { flex: 1, gap: 6, minWidth: 0 },
@@ -266,7 +268,7 @@ const styles = themed(() => StyleSheet.create({
   item: { paddingHorizontal: gutter, paddingVertical: 20, gap: spacing.sm },
   itemTitle: { fontSize: 18, lineHeight: 24 },
   badges: { flexDirection: "row", alignItems: "center", columnGap: 14, rowGap: 4, flexWrap: "wrap" },
-  quote: { gap: 6, backgroundColor: colors.surface, borderRadius: 14, padding: spacing.lg, marginTop: 4 },
+  quote: { gap: 6, backgroundColor: colors.surface, borderRadius: card.inset.radius, padding: card.inset.padding, marginTop: 4 },
   quoteText: { fontSize: 15, lineHeight: 22 },
   bars: { flexDirection: "row", gap: 6 },
   barCol: { flex: 1, alignItems: "center", gap: 4, minWidth: 0 },

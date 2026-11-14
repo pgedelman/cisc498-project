@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { colors, motion, spacing, themed } from "../theme";
+import { colors, motion, radius, spacing, themed } from "../theme";
 
 export interface SheetProps {
   visible: boolean;
@@ -175,11 +175,11 @@ const styles = themed(() => StyleSheet.create({
   backdrop: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     overflow: "hidden",
   },
-  short: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  short: { backgroundColor: colors.surface },
   body: { flex: 1 },
   handleZone: { height: 26, alignItems: "center", justifyContent: "center", paddingTop: spacing.xs },
   handle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong },

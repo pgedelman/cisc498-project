@@ -206,8 +206,8 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
         feed.isFetchingNextPage ? (
           <ActivityIndicator color={colors.textMuted} style={styles.footer} />
         ) : feed.items.length > 0 && !feed.hasNextPage ? (
-          <AppText variant="caption" style={styles.end}>
-            You're all caught up.
+          <AppText variant="eyebrow" style={styles.end}>
+            You're all caught up
           </AppText>
         ) : null
       }
@@ -238,5 +238,5 @@ const styles = themed(() => StyleSheet.create({
   day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   footer: { marginVertical: spacing.lg },
-  end: { textAlign: "center", marginVertical: spacing.xl },
+  end: { marginHorizontal: gutter, marginTop: spacing.xl, marginBottom: spacing.xxl, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));
