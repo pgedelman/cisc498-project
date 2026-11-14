@@ -463,8 +463,10 @@ export function companyCongressLine(rows: Pick<CongressTrade, "action" | "member
   const members = new Set(rows.map((r) => r.member_id)).size;
   const buyers = new Set(rows.filter((r) => r.action === "purchase").map((r) => r.member_id)).size;
   const sellers = new Set(rows.filter((r) => r.action === "sale").map((r) => r.member_id)).size;
-  const who = members === 1 ? "One member of Congress" : `${capital(countWord(members, true))} members of Congress`;
-  const parts = [buyers ? `${countWord(buyers, true)} bought` : null, sellers ? `${countWord(sellers, true)} sold` : null].filter(Boolean);
+  // Words for small counts; once any count needs digits, all of them are digits.
+  const word = (n: number) => (Math.max(members, buyers, sellers) > 12 ? String(n) : countWord(n, true));
+  const who = members === 1 ? "One member of Congress" : `${capital(word(members))} members of Congress`;
+  const parts = [buyers ? `${word(buyers)} bought` : null, sellers ? `${word(sellers)} sold` : null].filter(Boolean);
   if (members === 1) return `${who} ${buyers && sellers ? "bought and sold" : buyers ? "bought" : sellers ? "sold" : "traded"} it.`;
   return `${who} traded it${parts.length ? `: ${parts.join(", ")}` : ""}.`;
 }

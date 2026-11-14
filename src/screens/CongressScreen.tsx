@@ -173,7 +173,7 @@ export function CongressScreen({ segment }: { segment?: ReactNode }) {
             <EmptyState
               label="Not switched on yet"
               title="Congress trades aren't switched on yet"
-              message="This version of the app can show the stock trades members of the House report. The backend that collects them has not been set up for this project yet, so there is nothing to show."
+              message="The app is ready to show the stock trades House members report. The backend that collects them has not been set up yet."
             />
           ) : feed.isError ? (
             <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />

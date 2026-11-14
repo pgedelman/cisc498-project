@@ -11,7 +11,7 @@ import { InsiderSkeleton } from "../components/Skeletons";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { RowPressable, Touchable } from "../components/Touchable";
-import { Divider, RowDivider, SectionHeader, useBottomSpace } from "../components/ui";
+import { RowDivider, SectionHeader, useBottomSpace } from "../components/ui";
 import { useCongressMember } from "../hooks/useCongress";
 import { useNow } from "../hooks/useNow";
 import {
@@ -189,7 +189,7 @@ export function CongressMemberScreen({ route, navigation }: Props) {
           <>
             {shownFilings.map((f, i) => (
               <View key={f.id}>
-                {i > 0 ? <Divider style={styles.rule} /> : null}
+                {i > 0 ? <RowDivider /> : null}
                 <FilingRow filing={f} />
               </View>
             ))}
@@ -272,7 +272,6 @@ const styles = themed(() => StyleSheet.create({
   statValue: { ...fonts.monoMedium, fontSize: 15, lineHeight: 20, color: colors.text },
   section: { paddingTop: sectionGap },
   padded: { paddingHorizontal: gutter },
-  rule: { marginHorizontal: gutter },
   filing: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, paddingVertical: 12, minHeight: 64 },
   filingText: { flex: 1, minWidth: 0, gap: 2 },
   filingId: { color: colors.textMuted },

@@ -57,7 +57,7 @@ export function CongressLead({
       accessibilityHint={`Opens ${lead.company.ticker}`}
       testID={`congress-lead-${lead.company.ticker}`}
     >
-      <LeadText label={`Largest ${kind === "sell" ? "sale" : "buy"} in 30 days · filed ${formatShortDay(lead.filed_date, now)}`} phrase={phrase} byline={byline} />
+      <LeadText label={`Largest recent ${kind === "sell" ? "sale" : "buy"} · filed ${formatShortDay(lead.filed_date, now)}`} phrase={phrase} byline={byline} />
       <LeadChart
         line={sparks.data?.[lead.company.id]}
         ticker={lead.company.ticker}

@@ -7,7 +7,7 @@ import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { CongressRow } from "./CongressRow";
 import { Touchable } from "./Touchable";
-import { Divider, SectionHeader } from "./ui";
+import { RowDivider, SectionHeader } from "./ui";
 
 /** Trades shown before "Show all". */
 const SHOWN = 5;
@@ -36,7 +36,7 @@ export function CompanyCongressSection({ companyId, now }: { companyId: string; 
           <AppText variant="caption" color={colors.textSecondary} style={[styles.padded, styles.line]}>{companyCongressLine(rows)}</AppText>
           {shown.map((trade, i) => (
             <View key={trade.id}>
-              {i > 0 ? <Divider style={styles.rule} /> : null}
+              {i > 0 ? <RowDivider /> : null}
               <CongressRow trade={trade} now={now} variant="company" onPress={() => openMember(trade.member_id)} onOpenMember={() => openMember(trade.member_id)} />
             </View>
           ))}
@@ -59,7 +59,6 @@ const styles = themed(() => StyleSheet.create({
   section: { paddingTop: sectionGap },
   padded: { paddingHorizontal: gutter },
   line: { marginBottom: spacing.xs },
-  rule: { marginHorizontal: gutter },
   showAll: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginLeft: gutter, minHeight: 44, paddingRight: spacing.md },
   showAllText: { ...fonts.medium, fontSize: 14, color: colors.textSecondary },
   note: { marginTop: spacing.sm },
