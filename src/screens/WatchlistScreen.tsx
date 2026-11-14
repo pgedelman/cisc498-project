@@ -50,7 +50,7 @@ import {
 import { dayChange, type Sparkline, tradeMarkers } from "../lib/prices";
 import { shortRole } from "../lib/signal";
 import { applyWatchOrder, daySummary } from "../lib/watchOrder";
-import { useAuthStore } from "../store/authStore";
+import { useAuthStore, useOwnerId } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
 import { colors, fonts, gutter, radius, sectionGap, spacing, themed } from "../theme";
 
@@ -270,7 +270,8 @@ export function WatchlistScreen() {
   }
 
   // The order and pins are this device's own; the backend only knows what is watched.
-  const userId = useAuthStore((st) => st.user?.id);
+  const userId = useOwnerId();
+  const signedIn = useAuthStore((st) => !!st.user);
   const prefs = useWatchOrderStore((st) => st.prefs);
   const loadOrder = useWatchOrderStore((st) => st.load);
   const setArrangement = useWatchOrderStore((st) => st.setArrangement);
@@ -406,6 +407,23 @@ export function WatchlistScreen() {
                     <IconButton icon="swap-vertical" size={20} color={colors.textSecondary} label="Reorder or pin your list" onPress={() => setArranging(true)} testID="watchlist-arrange" />
                   </View>
                 ) : null}
+                {signedIn ? null : (
+                  <Touchable
+                    onPress={() => navigation.navigate("Welcome")}
+                    haptic="tick"
+                    scale={0.98}
+                    style={styles.guestNote}
+                    accessibilityRole="button"
+                    accessibilityLabel="Your list is saved on this phone only. Create an account to keep it on every device and get alerts."
+                    testID="watchlist-guest-note"
+                  >
+                    <Ionicons name="phone-portrait-outline" size={16} color={colors.textMuted} />
+                    <AppText variant="caption" style={styles.flexText}>
+                      Saved on this phone. <AppText variant="caption" color={colors.text}>Create an account</AppText> to sync it and get alerts.
+                    </AppText>
+                    <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+                  </Touchable>
+                )}
                 <UpdatedLine
                   latest={newest(watched.map((w) => sparks.data?.[w.company!.id]?.days.slice(-1)[0]))}
                   kind="prices"
@@ -477,6 +495,7 @@ const styles = themed(() => StyleSheet.create({
   updated: { paddingTop: spacing.md },
   flexText: { flex: 1, minWidth: 0 },
   summary: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 12, marginTop: 6, minHeight: 44 },
+  guestNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: gutter, marginTop: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
   arrangeHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: spacing.lg },
   arrangeHint: { marginTop: 8, fontSize: 15, lineHeight: 21 },
   done: { height: 36, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },

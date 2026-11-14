@@ -89,6 +89,15 @@ Weak ≥ 40, Concerning below. Scores compare reports of the same form (10-K wit
 10-Q with 10-Q); the weights are a starting point to be fitted against later returns.
 Quality check of the first ten live reports: `docs/eval/2026-10-29-filing-reports.md`.
 
+### No account needed
+
+The app opens straight to Today. Trades, prices, earnings and filings are readable with the
+publishable key alone, and a watchlist built without an account is kept on the phone
+(`src/lib/guestWatchlist.ts`). An account is asked for only where one is needed: Alerts, and
+keeping the watchlist on every device. Signing in moves the phone's list into the account
+(`moveGuestWatchlist` in `src/store/authStore.ts`). The welcome, sign-in and register screens
+are pushed on top of the app from Settings, Alerts and the Watchlist.
+
 ### What counts as a signal
 
 Every Form 4 is stored (one row per filing), but only **discretionary open-market trades**

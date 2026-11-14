@@ -40,7 +40,7 @@ import { type EarningsEvent, formatEps, HOUR_LABEL, localDay, pickReported, pick
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
 import { type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
-import { useAuthStore } from "../store/authStore";
+import { useOwnerId } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatPrice, prettifyName } from "../lib/format";
@@ -154,7 +154,7 @@ export function HomeScreen() {
   const feed = useInsiderFeed("key");
   const insets = useSafeAreaInsets();
   // The list in the order arranged on this phone (pins first), as on the Watchlist tab.
-  const userId = useAuthStore((st) => st.user?.id);
+  const userId = useOwnerId();
   const order = useWatchOrderStore((st) => st.prefs);
   const loadOrder = useWatchOrderStore((st) => st.load);
   useEffect(() => {

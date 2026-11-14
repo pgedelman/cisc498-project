@@ -2,17 +2,17 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { openVisit, parseVisit, type VisitState } from "../lib/lastVisit";
-import { useAuthStore } from "../store/authStore";
+import { useOwnerId } from "../store/authStore";
 
 const key = (userId: string) => `insiderpulse.last-visit.${userId}`;
 
 /**
- * When this account last used the app on this phone, for "Since you were
+ * When this person (account or guest) last used the app on this phone, for "Since you were
  * last here". Returns the time to compare with (null on the first run and
  * until storage has been read). Kept locally; nothing is sent anywhere.
  */
 export function useLastVisit(): number | null {
-  const userId = useAuthStore((s) => s.user?.id);
+  const userId = useOwnerId();
   const [since, setSince] = useState<number | null>(null);
 
   useEffect(() => {

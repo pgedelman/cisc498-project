@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 
+/** Signing in is optional: these open on top of the app when someone asks for an account. */
 export type AuthStackParamList = {
   Welcome: undefined;
   Login: undefined;
@@ -29,14 +30,14 @@ export type AppStackParamList = {
   InsiderProfile: { cik?: string; name?: string };
   Settings: undefined;
   Alerts: undefined;
-};
+} & AuthStackParamList;
 
-export type RootParamList = AuthStackParamList & AppStackParamList;
+export type RootParamList = AppStackParamList;
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace ReactNavigation {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    interface RootParamList extends AuthStackParamList, AppStackParamList {}
+    interface RootParamList extends AppStackParamList {}
   }
 }

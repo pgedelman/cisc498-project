@@ -6,7 +6,6 @@ import { LoadingView } from "../components/StateViews";
 import { useAuthStore } from "../store/authStore";
 import { navigationTheme } from "../theme";
 import { AppStack } from "./AppStack";
-import { AuthStack } from "./AuthStack";
 import { navigationRef } from "./navigationRef";
 
 const linking = {
@@ -88,7 +87,7 @@ export function RootNavigator() {
       }}
       onReady={() => setReady(true)}
     >
-      {session ? <AppStack /> : <AuthStack />}
+      <AppStack />
     </NavigationContainer>
   );
 }

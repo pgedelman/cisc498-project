@@ -4,6 +4,7 @@
  * delegated to the fetch-sec-filings Edge Function with the user's token.
  */
 
+import { guestRowId, readGuestWatchlist } from "./guestWatchlist";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Database, Json, Tables } from "../types/database";
 import { ApiError, toApiError } from "./errors";
@@ -282,6 +283,22 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
       muted: row.muted,
       company,
     };
+  });
+}
+
+/** The watchlist kept on this phone for someone without an account, with each company read from the backend. */
+export async function fetchGuestWatchlist(): Promise<WatchlistItem[]> {
+  const entries = await readGuestWatchlist();
+  if (entries.length === 0) return [];
+  const { data, error, status } = await supabase
+    .from("companies")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
+    .in("id", entries.map((e) => e.company_id));
+  if (error) throw toApiError(error, status);
+  const byId = new Map((data ?? []).map((c) => [c.id, c]));
+  return entries.flatMap((e) => {
+    const company = byId.get(e.company_id);
+    return company ? [{ id: guestRowId(e.company_id), created_at: e.created_at, muted: false, company }] : [];
   });
 }
 

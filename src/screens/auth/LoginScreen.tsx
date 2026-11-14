@@ -5,13 +5,13 @@ import { AppText } from "../../components/AppText";
 import { Button } from "../../components/Button";
 import { FormField } from "../../components/FormField";
 import { validateEmail, validatePassword } from "../../lib/validation";
-import type { AuthStackParamList } from "../../navigation/types";
+import type { AppStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
 import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
+type Props = NativeStackScreenProps<AppStackParamList, "Login">;
 
 export function LoginScreen({ navigation }: Props) {
   const signIn = useAuthStore((s) => s.signIn);

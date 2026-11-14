@@ -1,18 +1,30 @@
-/** The signed-in user's watchlist with optimistic add/remove. */
+/**
+ * The watchlist with optimistic add/remove: the account's when signed in,
+ * and one kept on this phone for someone browsing without an account.
+ */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToWatchlist, fetchWatchlist, fetchWatchlistTrades, queryKeys, removeFromWatchlist, type WatchlistItem } from "../lib/api";
+import {
+  addToWatchlist,
+  fetchGuestWatchlist,
+  fetchWatchlist,
+  fetchWatchlistTrades,
+  queryKeys,
+  removeFromWatchlist,
+  type WatchlistItem,
+} from "../lib/api";
+import { addGuestWatch, GUEST_ID, removeGuestWatch } from "../lib/guestWatchlist";
 import { useAuthStore } from "../store/authStore";
 
-/** Keyed by user, so a different account on the same device never sees it. */
+/** Keyed by user (or guest), so a different account on the same device never sees it. */
 function useWatchlistKey() {
   const userId = useAuthStore((s) => s.user?.id);
-  return { userId, key: queryKeys.watchlist(userId ?? "signed-out") };
+  return { userId, key: queryKeys.watchlist(userId ?? GUEST_ID) };
 }
 
 export function useWatchlist() {
   const { userId, key } = useWatchlistKey();
-  return useQuery({ queryKey: key, queryFn: fetchWatchlist, enabled: !!userId });
+  return useQuery({ queryKey: key, queryFn: userId ? fetchWatchlist : fetchGuestWatchlist });
 }
 
 export function useWatchlistEntry(companyId: string | undefined): WatchlistItem | undefined {
@@ -22,17 +34,19 @@ export function useWatchlistEntry(companyId: string | undefined): WatchlistItem 
 
 export function useAddToWatchlist() {
   const queryClient = useQueryClient();
+  const { userId } = useWatchlistKey();
   return useMutation({
-    mutationFn: (companyId: string) => addToWatchlist(companyId),
+    mutationFn: (companyId: string) => (userId ? addToWatchlist(companyId) : addGuestWatch(companyId)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.watchlists }),
   });
 }
 
 export function useRemoveFromWatchlist() {
   const queryClient = useQueryClient();
-  const { key } = useWatchlistKey();
+  const { userId, key } = useWatchlistKey();
   return useMutation({
-    mutationFn: (item: WatchlistItem) => removeFromWatchlist(item.id),
+    mutationFn: (item: WatchlistItem) =>
+      userId ? removeFromWatchlist(item.id) : item.company ? removeGuestWatch(item.company.id) : Promise.resolve(),
     onMutate: async (item) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<WatchlistItem[]>(key);

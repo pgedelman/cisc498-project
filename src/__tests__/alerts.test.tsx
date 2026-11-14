@@ -16,6 +16,8 @@ jest.mock("../lib/api", () => ({
   updateAlertPreferences: (...a: unknown[]) => mockApi.updateAlertPreferences(...a),
   sendTestAlert: (...a: unknown[]) => mockApi.sendTestAlert(...a),
 }));
+const mockNavigate = jest.fn();
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock("../lib/notifications", () => ({
   getPushPermission: () => Promise.resolve("granted"),
   syncPushToken: jest.fn(),
@@ -64,6 +66,18 @@ describe("AlertsScreen", () => {
     await waitFor(() => expect(mockApi.fetchAlertPreferences).toHaveBeenCalled());
     fireEvent.press(screen.getByText("Send a test alert"));
     await waitFor(() => expect(screen.getByText("Sent. It should arrive in a few seconds.")).toBeTruthy());
+  });
+
+  it("asks someone without an account to create one instead of showing switches", async () => {
+    useAuthStore.setState({ user: null, session: null, initialized: true });
+    await render(wrap(<AlertsScreen />));
+    expect(screen.getByText("Alerts need an account.")).toBeTruthy();
+    expect(screen.queryByText("Insider buys")).toBeNull();
+    expect(mockApi.fetchAlertPreferences).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Create an account"));
+    expect(mockNavigate).toHaveBeenCalledWith("Register");
+    fireEvent.press(screen.getByTestId("alerts-sign-in"));
+    expect(mockNavigate).toHaveBeenCalledWith("Login");
   });
 });
 

@@ -1,8 +1,10 @@
+import { useNavigation } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { SettingsChoice, SettingsGroup, SettingsRow, SettingsSwitch } from "../components/SettingsRows";
+import { EmptyState } from "../components/StateViews";
 import { useBottomSpace } from "../components/ui";
 import { DEFAULT_ALERT_PREFERENCES, hourLabel, useAlertPreferences, useSendTestAlert, useUpdateAlertPreferences } from "../hooks/useAlerts";
 import type { AlertPreferences } from "../lib/api";
@@ -71,6 +73,23 @@ export function AlertsScreen() {
   }
 
   const bottomSpace = useBottomSpace();
+  const navigation = useNavigation();
+
+  // Alerts are sent to an account's devices, so there is nothing to set without one.
+  if (!userId) {
+    return (
+      <View style={[styles.screen, styles.guest]} testID="alerts-guest">
+        <EmptyState
+          label="Alerts"
+          title="Alerts need an account"
+          message="With one, the app tells you when an insider buys at a company you watch, when it reports and when a filing lands."
+          actionLabel="Create an account"
+          onAction={() => navigation.navigate("Register")}
+        />
+        <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} testID="alerts-sign-in" />
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
@@ -179,6 +198,7 @@ export function AlertsScreen() {
 
 const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
+  guest: { flex: 1, justifyContent: "center", paddingHorizontal: gutter, paddingBottom: spacing.xxl },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   test: { paddingHorizontal: gutter, gap: spacing.md },
   note: {},

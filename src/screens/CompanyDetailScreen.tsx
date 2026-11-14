@@ -169,7 +169,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
               <Ionicons name="share-outline" size={23} color={colors.text} />
             </Touchable>
           ) : null}
-          {watchEntry ? (
+          {watchEntry && userId ? (
             <Touchable
               disabled={setMuted.isPending}
               hitSlop={10}
@@ -205,7 +205,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </View>
       ),
     });
-  }, [navigation, ticker, compact, headerPrice, liveChange, watchEntry, watchBusy, companyId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts, leadTrade]);
+  }, [navigation, ticker, compact, headerPrice, liveChange, watchEntry, watchBusy, companyId, userId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts, leadTrade]);
 
   // Opened from an alert: bring the trade or the earnings section into view once it has loaded.
   const target = highlight === "earnings" ? "earnings" : highlightAccession ? "trades" : null;

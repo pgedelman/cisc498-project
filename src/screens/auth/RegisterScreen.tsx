@@ -7,13 +7,13 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { FormField } from "../../components/FormField";
 import { MIN_PASSWORD_LENGTH, type RegistrationErrors, validateRegistration } from "../../lib/validation";
-import type { AuthStackParamList } from "../../navigation/types";
+import type { AppStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
 import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
+type Props = NativeStackScreenProps<AppStackParamList, "Register">;
 
 export function RegisterScreen({ navigation }: Props) {
   const signUp = useAuthStore((s) => s.signUp);

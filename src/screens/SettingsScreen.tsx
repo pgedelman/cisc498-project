@@ -11,6 +11,7 @@ import { useBottomSpace, UserAvatar } from "../components/ui";
 import { fetchProfile, queryKeys } from "../lib/api";
 import { getPushPermission, type PushPermission } from "../lib/notifications";
 import { clearQueryCache } from "../lib/queryClient";
+import { Button } from "../components/Button";
 import { useAuthStore } from "../store/authStore";
 import { useThemeStore } from "../store/themeStore";
 import { colors, gutter, spacing, themed } from "../theme";
@@ -67,13 +68,30 @@ export function SettingsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
 
-      <View style={styles.profile}>
-        <UserAvatar email={user?.email} size={56} />
-        <View style={styles.flex}>
-          <AppText variant="subheading" numberOfLines={1}>{user?.email ?? "Signed in"}</AppText>
-          <AppText variant="caption">Signed in with email and password</AppText>
+      {user ? (
+        <View style={styles.profile}>
+          <UserAvatar email={user.email} size={56} />
+          <View style={styles.flex}>
+            <AppText variant="subheading" numberOfLines={1}>{user.email ?? "Signed in"}</AppText>
+            <AppText variant="caption">Signed in with email and password</AppText>
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={styles.guest} testID="settings-guest">
+          <View style={styles.guestHead}>
+            <UserAvatar size={56} />
+            <View style={styles.flex}>
+              <AppText variant="subheading">No account yet</AppText>
+              <AppText variant="caption">Your watchlist is saved on this phone only.</AppText>
+            </View>
+          </View>
+          <AppText variant="body" color={colors.textSecondary}>
+            An account keeps your watchlist on every device and lets the app alert you when an insider buys.
+          </AppText>
+          <Button title="Create an account" onPress={() => navigation.navigate("Register")} testID="settings-create-account" />
+          <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} testID="settings-sign-in" />
+        </View>
+      )}
 
       <SettingsGroup title="Appearance">
         <SettingsChoice
@@ -93,7 +111,9 @@ export function SettingsScreen() {
           icon="notifications-outline"
           title="Alerts"
           subtitle={
-            deviceRegistered
+            !user
+              ? "Needs an account. Insider buys, earnings, filings, whales."
+              : deviceRegistered
               ? "Insider buys, earnings, filings, whales. Quiet hours and a daily cap."
               : permission
               ? permissionCopy[permission]
@@ -129,6 +149,7 @@ export function SettingsScreen() {
         />
       </SettingsGroup>
 
+      {user ? (
       <SettingsGroup>
         <SettingsRow
           icon="log-out-outline"
@@ -139,6 +160,7 @@ export function SettingsScreen() {
           testID="settings-sign-out"
         />
       </SettingsGroup>
+      ) : null}
 
       <View style={styles.disclaimer}>
         <Disclaimer />
@@ -151,6 +173,8 @@ const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  guest: { gap: spacing.md, paddingHorizontal: gutter, marginBottom: spacing.xxl },
+  guestHead: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: gutter, marginBottom: spacing.xxl },
   disclaimer: { paddingHorizontal: gutter },
 }));

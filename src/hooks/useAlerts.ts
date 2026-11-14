@@ -10,6 +10,7 @@ import {
   updateAlertPreferences,
   type WatchlistItem,
 } from "../lib/api";
+import { GUEST_ID } from "../lib/guestWatchlist";
 import { useAuthStore } from "../store/authStore";
 
 export const DEFAULT_ALERT_PREFERENCES: AlertPreferences = {
@@ -57,7 +58,7 @@ export function useUpdateAlertPreferences() {
 export function useSetWatchlistMuted() {
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
-  const key = queryKeys.watchlist(userId ?? "signed-out");
+  const key = queryKeys.watchlist(userId ?? GUEST_ID);
   return useMutation({
     mutationFn: ({ item, muted }: { item: WatchlistItem; muted: boolean }) => setWatchlistMuted(item.id, muted),
     onMutate: async ({ item, muted }) => {

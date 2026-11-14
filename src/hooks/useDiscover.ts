@@ -1,14 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 import { addRecent, parseRecents, type RecentCompany } from "../lib/discover";
-import { useAuthStore } from "../store/authStore";
+import { useOwnerId } from "../store/authStore";
 
 const recentKey = (userId: string) => `insiderpulse.recent-searches.${userId}`;
 const firstRunKey = (userId: string) => `insiderpulse.first-run-offered.${userId}`;
 
 /** Companies recently opened or added from search, on this phone, newest first. `active` re-reads them (a sheet opening). */
 export function useRecentSearches(active: boolean) {
-  const userId = useAuthStore((s) => s.user?.id);
+  const userId = useOwnerId();
   const [recents, setRecents] = useState<RecentCompany[]>([]);
   useEffect(() => {
     if (!userId || !active) return;
@@ -43,7 +43,7 @@ export function useRecentSearches(active: boolean) {
  * person followed companies or skipped.
  */
 export function useFirstRunOffered() {
-  const userId = useAuthStore((s) => s.user?.id);
+  const userId = useOwnerId();
   const [offered, setOffered] = useState<boolean | null>(null);
   useEffect(() => {
     if (!userId) return;
