@@ -564,6 +564,22 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 These moments are set like the rest of the page: straight on it, flush with the gutter, no icon
 and no box (`src/components/StateViews.tsx`, `src/components/Skeletons.tsx`).
 
+- **A line and a dot.** Above the label of an empty, not-found, offline or failed state sits
+  one small drawing in the app's own motif, 18pt tall, that moves a little (`StateMark`,
+  `src/lib/stateMark.ts`). It is decoration: screen readers skip it, and the words say
+  everything.
+  - **Nothing yet** (an empty list, the empty Watchlist): a level line with the logo's green
+    dot at its end. The dot swells slightly and lets go of a ring, every 1.1s.
+  - **No match** (a search or filter that found nothing): the line draws itself and ends in
+    a hollow ring. Once, 0.7s.
+  - **Offline:** the line is three dashes that light one after another, as if searching, and
+    the ring is hollow. A 1.2s loop.
+  - **Not loaded / something broke:** the line draws itself and breaks, the second half a
+    step lower. Once, 0.64s.
+  - Inside a section (a compact row) the drawing is a size smaller. No loop runs longer than
+    1.2s, everything runs on the UI thread, and with Reduce Motion the finished drawing is
+    simply shown.
+
 - **Loading** is a skeleton in the shape of what is coming, so nothing jumps when it arrives:
   a lead (label, sentence lines, byline, chart), list rows, filing rows (meta line, two lines
   of headline, facts), Home's tile shelf, the Earnings day strip and rows, the calendar's wall

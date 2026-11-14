@@ -2,7 +2,9 @@
  * The moments when there is nothing to show: still loading, nothing there,
  * or it did not load. They are set like the rest of the page, straight on it
  * and flush with the gutter: a small-caps label, a serif sentence, one quiet
- * line of detail in the mono face, and at most one action. No icon, no box.
+ * line of detail in the mono face, and at most one action. No icon, no box:
+ * only a small line-and-dot drawing above the label that moves a little
+ * (`StateMark`).
  */
 
 import type { Ionicons } from "@expo/vector-icons";
@@ -10,10 +12,14 @@ import { Component, type ComponentProps, type ReactNode, useEffect } from "react
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { emptyMark, errorMark, type StateMarkKind } from "../lib/stateMark";
 import { AppText } from "./AppText";
+import { StateMark } from "./StateMark";
 import { Touchable } from "./Touchable";
 
 interface StateProps {
+  /** The small drawing above the label. */
+  mark?: StateMarkKind;
   /** Small-caps line above the sentence: what kind of moment this is. */
   label: string;
   /** The sentence, in the serif. */
@@ -34,12 +40,13 @@ interface StateProps {
   testID?: string;
 }
 
-function StateView({ label, title, detail, actionLabel, onAction, compact = false, flush = false, style, testID }: StateProps) {
+function StateView({ mark, label, title, detail, actionLabel, onAction, compact = false, flush = false, style, testID }: StateProps) {
   if (compact) {
     // One row, like the rows it stands in for: the words on the left, the action on the right.
     return (
       <View style={[styles.compact, flush && styles.flush, style]} testID={testID}>
         <View style={styles.compactText}>
+          {mark ? <StateMark kind={mark} small /> : null}
           <AppText variant="eyebrow" color={colors.accent}>{label}</AppText>
           <AppText variant="rowTitle" style={styles.titleCompact}>{title}</AppText>
           {detail ? <AppText variant="mono" style={styles.detailCompact} numberOfLines={3}>{detail}</AppText> : null}
@@ -62,6 +69,7 @@ function StateView({ label, title, detail, actionLabel, onAction, compact = fals
   }
   return (
     <View style={[styles.full, flush && styles.flush, style]} testID={testID}>
+      {mark ? <StateMark kind={mark} /> : null}
       <AppText variant="eyebrow" color={colors.accent}>{label}</AppText>
       <AppText variant="lead" accessibilityRole="header" style={styles.title}>
         {title}
@@ -110,7 +118,7 @@ export function EmptyState({
   compact?: boolean;
   flush?: boolean;
 }) {
-  return <StateView label={label} title={sentence(title)} detail={message} actionLabel={actionLabel} onAction={onAction} compact={compact} flush={flush} testID="empty-state" />;
+  return <StateView mark={emptyMark(label)} label={label} title={sentence(title)} detail={message} actionLabel={actionLabel} onAction={onAction} compact={compact} flush={flush} testID="empty-state" />;
 }
 
 /** It did not load. Says whether the phone is offline or the server answered badly, and offers one retry. */
@@ -118,6 +126,7 @@ export function ErrorState({ message, onRetry, compact }: { message: string; onR
   const offline = /offline|can't be reached|network/i.test(message);
   return (
     <StateView
+      mark={errorMark(offline)}
       label={offline ? "No connection" : "Not loaded"}
       title={offline ? "You're offline." : "This didn't load."}
       detail={offline ? "The server can't be reached. Anything saved on this phone still shows." : message}
@@ -177,6 +186,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onReset?: ()
       return (
         <View style={styles.boundary}>
           <StateView
+            mark="error"
             label="Something broke"
             title="This screen couldn't be shown."
             detail="Nothing was lost. Starting again takes you back to Today."

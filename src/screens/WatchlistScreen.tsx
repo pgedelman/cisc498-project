@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AppText } from "../components/AppText";
+import { StateMark } from "../components/StateMark";
 import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { Button } from "../components/Button";
 import { HeaderActions } from "../components/HeaderActions";
@@ -201,7 +202,7 @@ function EmptyWatchlist({ onAdd, onFollow, onOpen }: { onAdd: () => void; onFoll
   return (
     <View testID="watchlist-empty">
       <View style={styles.lead}>
-        <LeadText label="Your list" phrase={[{ text: "Nothing on your list yet." }]}>
+        <LeadText label="Your list" phrase={[{ text: "Nothing on your list yet." }]} mark={<StateMark kind="empty" />}>
           <AppText variant="body" color={colors.textSecondary} style={styles.emptyBody}>
             Add a company and this page follows its price, what its insiders do, when it reports and each new filing.
           </AppText>

@@ -46,9 +46,10 @@ function markStyle(mark: PhraseMark) {
 }
 
 /** The text block of a lead: label, sentence, byline. */
-export function LeadText({ label, phrase, byline, children }: { label: string; phrase: Phrase; byline?: string | null; children?: ReactNode }) {
+export function LeadText({ label, phrase, byline, mark, children }: { label: string; phrase: Phrase; byline?: string | null; /** A small drawing above the label, for a lead that says there is nothing yet. */ mark?: ReactNode; children?: ReactNode }) {
   return (
     <View style={styles.text}>
+      {mark}
       <AppText variant="eyebrow" color={colors.accent} numberOfLines={1}>{label}</AppText>
       <PhraseText phrase={phrase} style={styles.sentence} />
       {byline ? (
