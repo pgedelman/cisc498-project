@@ -52,3 +52,25 @@ describe("mergeEarnings", () => {
     expect(miss.eps_surprise_pct).toBeCloseTo(-0.2, 6);
   });
 });
+
+describe("the Earnings lead", () => {
+  const { headliners, resultTally } = require("../lib/earnings");
+
+  it("picks the week's largest companies across days and skips unknown sizes", () => {
+    const days = [
+      { data: [{ t: "A", market_cap: 5 }, { t: "B", market_cap: null }] },
+      { data: [{ t: "C", market_cap: 9 }, { t: "D", market_cap: 1 }] },
+    ];
+    expect(headliners(days, 2).map((e: { t: string }) => e.t)).toEqual(["C", "A"]);
+    expect(headliners(days).map((e: { t: string }) => e.t)).toEqual(["C", "A", "D"]);
+  });
+
+  it("counts beats, misses, in line and pending", () => {
+    expect(resultTally([
+      { eps_actual: 1.4, eps_estimate: 1.35 },
+      { eps_actual: 1, eps_estimate: 1.2 },
+      { eps_actual: 1, eps_estimate: 1.001 },
+      { eps_actual: null, eps_estimate: 1 },
+    ])).toEqual({ beat: 1, miss: 1, inline: 1, pending: 1 });
+  });
+});

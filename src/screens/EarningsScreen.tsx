@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { calendarSentence, EarningsCalendar } from "../components/EarningsCalendar";
+import { DayLogos, EarningsLead } from "../components/EarningsLead";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { Rise, useEntrance } from "../components/Rise";
@@ -133,6 +134,12 @@ export function EarningsScreen() {
               <AppText style={styles.openText}>Calendar</AppText>
             </Touchable>
           </View>
+          <EarningsLead
+            days={all}
+            view={view}
+            today={today}
+            onOpen={(e) => navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker })}
+          />
           {calendar.isPending && !calendar.isPaused ? <DayStripSkeleton /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {all.map((s) => {
@@ -156,6 +163,7 @@ export function EarningsScreen() {
                   <AppText style={[styles.dayCount, selected && styles.dayNameOn]}>
                     {s.data.length} {s.data.length === 1 ? "report" : "reports"}
                   </AppText>
+                  <DayLogos events={s.data} ring={selected ? colors.primary : colors.surface} />
                 </Touchable>
               );
             })}
@@ -259,9 +267,9 @@ const styles = themed(() => StyleSheet.create({
   sheetHead: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10 },
   sheetHeadNative: { paddingTop: spacing.lg },
   sentence: { paddingHorizontal: gutter, marginTop: spacing.sm },
-  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.lg },
+  strip: { gap: spacing.sm, paddingHorizontal: gutter, paddingTop: spacing.xl },
   dayCard: {
-    minWidth: 84,
+    minWidth: 96,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: 16,

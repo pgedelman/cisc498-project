@@ -215,3 +215,26 @@ export function featuredEarnings<T extends { market_cap: number | null }>(day: T
   if (day.length >= 8 && ranked[1] && ranked[1].market_cap! >= ranked[0].market_cap! * 0.25) out.push(ranked[1]);
   return out;
 }
+
+/** The week's biggest reports across every day, largest company first. A company of unknown size is never one. */
+export function headliners<T extends { market_cap: number | null }>(days: { data: T[] }[], n = 6): T[] {
+  return days
+    .flatMap((d) => d.data)
+    .filter((e) => (e.market_cap ?? 0) > 0)
+    .sort((a, b) => b.market_cap! - a.market_cap!)
+    .slice(0, n);
+}
+
+export interface ResultTally {
+  beat: number;
+  inline: number;
+  miss: number;
+  pending: number;
+}
+
+/** How a set of reports landed against expectations. */
+export function resultTally(events: Pick<CompanyEarnings, "eps_actual" | "eps_estimate">[]): ResultTally {
+  const t: ResultTally = { beat: 0, inline: 0, miss: 0, pending: 0 };
+  for (const e of events) t[earningsOutcome(e)] += 1;
+  return t;
+}
