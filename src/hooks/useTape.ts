@@ -12,6 +12,7 @@ import { finnhubSocket } from "../lib/finnhub";
 import { marketState, nyTime } from "../lib/marketClock";
 import { buildTape, freshPrices, type StreamedPrice, TAPE_INDEXES, TAPE_MAX, type TapeItem, tapeCompanies, tapeTag } from "../lib/tape";
 import { useNetworkStatus } from "./useNetworkStatus";
+import { useQuotes } from "./useQuotes";
 import { useMarketHistory, useSparklines } from "./usePrices";
 
 /** How often streamed prices reach the screen. Trades arrive many times a second; the tape does not need them all. */
@@ -99,11 +100,13 @@ export function useTape({
     [settled, companies],
   );
   const streamed = useStreamedPrices(symbols, active);
+  // The stored closes can be days old; the provider's quote is always the latest session.
+  const quotes = useQuotes(symbols, { refresh: active });
 
   const today = nyTime(now).day;
   const items = useMemo(
-    () => buildTape({ markets: markets.data, companies, lines: lines.data, live: freshPrices(streamed, now), today }),
-    [markets.data, companies, lines.data, streamed, now, today],
+    () => buildTape({ markets: markets.data, companies, lines: lines.data, live: freshPrices(streamed, now), quotes, today }),
+    [markets.data, companies, lines.data, streamed, quotes, now, today],
   );
   const loading = waiting(markets) || !settled || (companies.length > 0 && waiting(lines));
   const market = marketState(now);

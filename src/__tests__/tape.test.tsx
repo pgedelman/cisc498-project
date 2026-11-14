@@ -8,6 +8,8 @@ jest.mock("../config/env", () => ({ ...jest.requireActual("../config/env"), hasF
 jest.mock("../lib/finnhub", () => ({
   ...jest.requireActual("../lib/finnhub"),
   finnhubSocket: { subscribe: (...args: unknown[]) => mockSubscribe(...args) },
+  // Quotes are covered in quoted.test.ts; here they never arrive, so the tape reads stored closes and the stream.
+  fetchQuote: () => new Promise(() => {}),
 }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 

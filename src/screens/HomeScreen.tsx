@@ -29,7 +29,9 @@ import { useLastVisit } from "../hooks/useLastVisit";
 import { useNow } from "../hooks/useNow";
 import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
+import { useQuotes } from "../hooks/useQuotes";
 import { useTape } from "../hooks/useTape";
+import { withQuotes } from "../lib/quoted";
 import { useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { shouldOfferFirstRun } from "../lib/discover";
@@ -181,7 +183,13 @@ export function HomeScreen() {
   const watchedIds = allWatched.map((w) => w.company!.id);
   const watchTrades = useWatchlistTrades(since !== null ? watchedIds : []);
   const watchExtras = useWatchlistExtras(since !== null ? watchedIds : []);
-  const watchSparks = useSparklines(watched.map((w) => w.company!.id));
+  const storedWatchSparks = useSparklines(watched.map((w) => w.company!.id));
+  const watchQuotes = useQuotes(watched.map((w) => w.company!.ticker));
+  const watchSparks = useMemo(
+    () => ({ data: withQuotes(storedWatchSparks.data, watched.map((w) => w.company!), watchQuotes, Date.now()) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storedWatchSparks.data, watchQuotes, watched.map((w) => w.company!.id).join(",")],
+  );
   const today = localDay(0);
 
   const openCompany = useCallback(

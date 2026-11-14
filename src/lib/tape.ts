@@ -50,6 +50,15 @@ export interface TapeItem {
   change: number | null;
   /** True when the price is a trade streamed moments ago. */
   live: boolean;
+  /** True when the price is the provider's latest quote instead of a stored close. */
+  quoted?: boolean;
+}
+
+/** The provider's latest quote for a symbol: its price and the close of the session before. */
+export interface TapeQuote {
+  current: number;
+  previousClose: number | null;
+  percentChange?: number | null;
 }
 
 export interface StreamedPrice {
@@ -80,7 +89,19 @@ export function tapeCompanies<T extends TapeCompany>(watched: T[], largest: T[],
  * the last close of an earlier day, so a close already stored for today is
  * not mistaken for yesterday's.
  */
-export function tapeQuote(line: TapeLine | undefined, live: number | undefined, today: string): { price: number; change: number | null; live: boolean } | null {
+export function tapeQuote(
+  line: TapeLine | undefined,
+  live: number | undefined,
+  today: string,
+  quote?: TapeQuote | null,
+): { price: number; change: number | null; live: boolean; quoted?: boolean } | null {
+  // A quote carries its own previous close, so it is right even when the stored closes are days old.
+  if (quote && quote.current > 0) {
+    const base = quote.previousClose && quote.previousClose > 0 ? quote.previousClose : null;
+    if (live !== undefined && live > 0) return { price: live, change: base ? live / base - 1 : null, live: true };
+    const change = base ? quote.current / base - 1 : typeof quote.percentChange === "number" ? quote.percentChange / 100 : null;
+    return { price: quote.current, change, live: false, quoted: true };
+  }
   const closes = (line?.closes ?? []).filter((c) => Number.isFinite(c) && c > 0);
   if (closes.length === 0) return live !== undefined && live > 0 ? { price: live, change: null, live: true } : null;
   const last = closes[closes.length - 1];
@@ -104,18 +125,20 @@ export function buildTape(input: {
   lines: Record<string, TapeLine> | undefined;
   /** Fresh streamed prices by ticker. */
   live?: Record<string, number>;
+  /** The provider's latest quotes by symbol; they win over stored closes. */
+  quotes?: Record<string, TapeQuote>;
   /** Today in New York (YYYY-MM-DD). */
   today: string;
 }): TapeItem[] {
-  const { markets, companies, lines, live = {}, today } = input;
+  const { markets, companies, lines, live = {}, quotes = {}, today } = input;
   const items: TapeItem[] = [];
   for (const index of TAPE_INDEXES) {
-    const quote = tapeQuote(markets?.[index.symbol], live[index.symbol], today);
+    const quote = tapeQuote(markets?.[index.symbol], live[index.symbol], today, quotes[index.symbol]);
     if (!quote || quote.change === null) continue;
-    items.push({ key: index.symbol, kind: "index", label: index.name, symbol: index.symbol, price: null, change: quote.change, live: quote.live });
+    items.push({ key: index.symbol, kind: "index", label: index.name, symbol: index.symbol, price: null, change: quote.change, live: quote.live, ...(quote.quoted ? { quoted: true } : {}) });
   }
   for (const c of companies) {
-    const quote = tapeQuote(lines?.[c.id], live[c.ticker], today);
+    const quote = tapeQuote(lines?.[c.id], live[c.ticker], today, quotes[c.ticker]);
     if (!quote) continue;
     items.push({ key: c.id, kind: "company", label: c.ticker, symbol: c.ticker, companyId: c.id, name: c.name, logoUrl: c.logoUrl, ...quote });
   }
@@ -130,6 +153,8 @@ export function buildTape(input: {
  */
 export function tapeTag(items: TapeItem[], market: { phase: "open" | "pre" | "after" | "closed"; lastSession: string }, lastDay?: string | null): string | null {
   if (items.length === 0 || items.some((i) => i.live)) return null;
+  // Quotes are the latest session's prices: current while the market trades, the close otherwise.
+  if (items.some((i) => i.quoted)) return market.phase === "open" ? null : "At close";
   if (lastDay && lastDay < market.lastSession) {
     const d = new Date(`${lastDay}T12:00:00Z`);
     return `Close of ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;

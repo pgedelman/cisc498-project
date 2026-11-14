@@ -20,6 +20,8 @@ import { AmountText, changeLabel, IconButton, RowDivider, ScreenHeader, SectionH
 import { WatchPanel, WatchPanelSkeleton } from "../components/WatchPanel";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
+import { useQuotes } from "../hooks/useQuotes";
+import { withQuotes } from "../lib/quoted";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
 import {
   earningsSoon,
@@ -284,7 +286,14 @@ export function WatchlistScreen() {
   const pinnedIds = new Set(prefs.pinned);
   const ids = data.map((w) => w.company?.id).filter((id): id is string => !!id);
   const extras = useWatchlistExtras(ids);
-  const sparks = useSparklines(ids, CHART_POINTS);
+  const storedSparks = useSparklines(ids, CHART_POINTS);
+  const quotes = useQuotes(data.map((w) => w.company?.ticker).filter((t): t is string => !!t));
+  // Each line ends on the provider's latest quote, so the price and the day's move are current even when stored closes lag.
+  const quotedLines = useMemo(
+    () => withQuotes(storedSparks.data, data.flatMap((w) => (w.company ? [w.company] : [])), quotes, Date.now()),
+    [storedSparks.data, data, quotes],
+  );
+  const sparks = { data: quotedLines, isPending: storedSparks.isPending, refetch: storedSparks.refetch };
   const trades = useWatchlistTrades(ids);
   const enter = useEntrance("watchlist", !watchlist.isPending && !(ids.length > 0 && sparks.isPending));
   const tradesByCompany = useMemo(() => {
