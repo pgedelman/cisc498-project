@@ -200,6 +200,10 @@ export const motion = {
   /** The gap between one row's rise and the next, and how many rows take part. */
   stagger: 40,
   staggerMax: 9,
+  /** A live price ticking: its changed digits roll, and the number holds its green or red, then lets it go. */
+  tick: 320,
+  tickHold: 220,
+  tickFade: 520,
   /** Press feedback and sliding indicators: quick, no bounce. */
   spring: { damping: 28, stiffness: 420, mass: 0.6 },
   /** The tab bar's dot travelling between tabs: a touch softer, still no overshoot to speak of. */

@@ -56,6 +56,11 @@ const MAX_SCALE: Record<TextVariant, number> = {
   eyebrow: 1.3,
 };
 
+/** The type of a variant and how far it may grow, for text that is drawn outside `AppText` (animated digits). */
+export function variantText(variant: TextVariant) {
+  return { style: styles[variant], tabular: styles.tabular, maxFontSizeMultiplier: MAX_SCALE[variant] };
+}
+
 export function AppText({ variant = "body", color, tabular, style, ...rest }: AppTextProps) {
   return (
     <Text

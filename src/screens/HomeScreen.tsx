@@ -18,6 +18,7 @@ import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { TickerSearchModal } from "../components/TickerSearchModal";
+import { LiveFigures } from "../components/LiveFigures";
 import { TickerTape, useTapeActive } from "../components/TickerTape";
 import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
@@ -30,6 +31,7 @@ import { useLastVisit } from "../hooks/useLastVisit";
 import { useNow } from "../hooks/useNow";
 import { useMarketHistory, useSparklines } from "../hooks/usePrices";
 import { useReportFeed } from "../hooks/useReports";
+import { LivePricesProvider } from "../hooks/useLivePrices";
 import { useQuotes } from "../hooks/useQuotes";
 import { useTape } from "../hooks/useTape";
 import { withQuotes } from "../lib/quoted";
@@ -130,10 +132,7 @@ function WatchRow({ item, spark, onPress }: { item: WatchlistItem; spark?: Spark
       logoUrl={company.logo_url}
       spark={closes.length >= 2 ? closes : undefined}
       right={last !== null ? (
-        <>
-          <AppText variant="figure" tabular>{formatPrice(last)}</AppText>
-          <ChangeText change={dayChange(closes)} />
-        </>
+        <LiveFigures ticker={company.ticker} closes={closes} />
       ) : undefined}
       onPress={onPress}
       testID={`home-watch-${company.ticker}`}
@@ -308,16 +307,18 @@ export function HomeScreen() {
             </View>
           </Touchable>
         ) : (
-          watched.map((item, i) => (
-            <View key={item.id}>
-              {i > 0 ? <RowDivider /> : null}
-              <WatchRow
-                item={item}
-                spark={watchSparks.data?.[item.company!.id]}
-                onPress={() => openCompany(item.company!.id, item.company!.ticker)}
-              />
-            </View>
-          ))
+          <LivePricesProvider tickers={watched.map((w) => w.company!.ticker)} active={tapeActive}>
+            {watched.map((item, i) => (
+              <View key={item.id}>
+                {i > 0 ? <RowDivider /> : null}
+                <WatchRow
+                  item={item}
+                  spark={watchSparks.data?.[item.company!.id]}
+                  onPress={() => openCompany(item.company!.id, item.company!.ticker)}
+                />
+              </View>
+            ))}
+          </LivePricesProvider>
         )}
       </Animated.View>
 

@@ -16,10 +16,12 @@ import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { Touchable } from "../components/Touchable";
 import { TickerSearchModal } from "../components/TickerSearchModal";
+import { useTapeActive } from "../components/TickerTape";
 import { AmountText, changeLabel, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { WatchPanel, WatchPanelSkeleton } from "../components/WatchPanel";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
+import { LivePricesProvider } from "../hooks/useLivePrices";
 import { useQuotes } from "../hooks/useQuotes";
 import { withQuotes } from "../lib/quoted";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlist, useWatchlistTrades } from "../hooks/useWatchlist";
@@ -294,6 +296,9 @@ export function WatchlistScreen() {
     () => withQuotes(storedSparks.data, data.flatMap((w) => (w.company ? [w.company] : [])), quotes, Date.now()),
     [storedSparks.data, data, quotes],
   );
+  // While this tab is in front, each panel's price follows the stream and ticks.
+  const liveActive = useTapeActive();
+  const liveTickers = useMemo(() => data.flatMap((w) => (w.company ? [w.company.ticker] : [])), [data]);
   const sparks = { data: quotedLines, isPending: storedSparks.isPending, refetch: storedSparks.refetch };
   const trades = useWatchlistTrades(ids);
   const enter = useEntrance("watchlist", !watchlist.isPending && !(ids.length > 0 && sparks.isPending));
@@ -331,6 +336,7 @@ export function WatchlistScreen() {
 
   return (
     <View style={styles.flex}>
+      <LivePricesProvider tickers={liveTickers} active={liveActive}>
       <BrandRefreshView refresh={pull}>
       <Animated.FlatList
         style={styles.list}
@@ -465,6 +471,7 @@ export function WatchlistScreen() {
         }
       />
       </BrandRefreshView>
+      </LivePricesProvider>
 
       {actionError ? (
         <View style={[styles.toast, styles.toastError]}>

@@ -55,6 +55,7 @@ motion:
   expand: "260ms (a row opening in place)"
   enter: "460ms fade up, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
+  tick: "320ms roll, 220ms hold, 520ms fade (a live price changing)"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
   dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
   sheet: "damping 34, stiffness 330, mass 0.9; lets go at 28% of its height or 900pt/s"
@@ -252,7 +253,8 @@ second in a seamless loop (`TickerTape`, `src/lib/tape.ts`, `src/hooks/useTape.t
   front, the app is open and the market trades, each symbol's latest trade from the shared
   price socket replaces the close, measured against the previous day's close. The tape
   subscribes only while it is on screen, flushes prices to the screen at most every two
-  seconds, and the socket refuses anything past the feed's 50 symbols.
+  seconds, and the socket refuses anything past the feed's 50 symbols. A price or move that
+  changes ticks (see Motion and touch).
 - **Touch.** A finger on the tape holds it still; dragging moves it and a flick settles back
   to the drift; a tap on a company opens it. Indexes do not open anything.
 - **Motion.** One frame callback on the UI thread moves it; nothing re-renders per frame. It
@@ -388,7 +390,24 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 - **Charts** draw in from the left: the company chart whenever its range changes, and the
   charts in leads and watchlist panels once, with trade dots and captions arriving as the line
   finishes. Small sparklines in rows do not animate.
-- **Numbers** roll to their value when they load or change (the price, the amount in a buy story).
+- **Numbers** roll to their value when they load (the price, the amount in a buy story).
+- **Live prices tick** (`TickingNumber`, `src/lib/ticking.ts`). When a live price changes, only
+  the digits that changed roll (up for a rise, down for a fall, 320ms) and the whole number is
+  washed green or red, holds for 220ms and fades back to its resting colour over 520ms. The
+  day's move beside it rolls with it in its own green or red. It is used on the tape, Today's
+  watched rows, the Watchlist panels, the company price and the price in the company's bar.
+  - **Only a real move ticks.** Nothing moves the first time a number is shown, when a row is
+    reused for another symbol, when a stored close gives way to the provider's quote (that is
+    the number arriving), or while a chart is being scrubbed.
+  - **Cheap.** At rest a price is one piece of text; the rolling digits exist only for the
+    second a tick lasts, laid over the text so nothing beside it shifts. Lists read prices from
+    one `LivePricesProvider` (quotes, plus trades from the shared socket flushed every two
+    seconds while the screen is in front), and only the two figures of a row redraw on a tick,
+    not the row, its chart or the screen.
+  - The serif price is drawn digit by digit (`split`) because a proportional face set in pieces
+    is not exactly as wide as the same text in one piece; it shrinks to fit its line itself.
+  - **Reduce Motion:** no roll; the number takes the colour for a moment and returns.
+  - **Screen readers** get the plain number, never digit fragments.
 - **Press.** Rows light up at once under the finger and the light fades on release
   (`RowPressable`); tiles, chips, buttons and leads sink slightly (`Touchable`).
 - **Haptics.** A selection tick for tabs, chips and chart scrub; a soft tap for buttons and

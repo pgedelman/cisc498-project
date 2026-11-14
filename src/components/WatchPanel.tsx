@@ -7,8 +7,9 @@ import { dayChange, rangeChange } from "../lib/prices";
 import { avatarGap, avatarSize, colors, gutter, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { type ChartMarker, Sparkline, trendColor } from "./Charts";
+import { LiveFigures } from "./LiveFigures";
 import { RowPressable } from "./Touchable";
-import { ChangeText, changeLabel, Skeleton, TickerAvatar } from "./ui";
+import { changeLabel, Skeleton, TickerAvatar } from "./ui";
 
 const CHART_H = 76;
 
@@ -86,8 +87,7 @@ export const WatchPanel = memo(function WatchPanel({
         </View>
         {last !== null ? (
           <View style={styles.right}>
-            <AppText variant="figure" tabular style={styles.price}>{formatPrice(last)}</AppText>
-            <ChangeText change={day} />
+            <LiveFigures ticker={ticker} closes={closes} priceStyle={styles.price} />
           </View>
         ) : (
           <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />

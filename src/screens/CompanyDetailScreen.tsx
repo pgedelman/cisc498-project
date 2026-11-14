@@ -8,7 +8,8 @@ import { AppText } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
-import { CountUp } from "../components/CountUp";
+import { useSettle } from "../components/CountUp";
+import { TickingNumber } from "../components/TickingNumber";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components/Skeletons";
@@ -66,6 +67,29 @@ function Stat({ label, value, note, color, loading }: { label: string; value: st
         </AppText>
       )}
     </View>
+  );
+}
+
+/**
+ * The big price. It counts up when the page loads and glides when a stored
+ * close gives way to the live quote or a scrubbed chart lets go; after that
+ * every live trade is a tick: the digits that changed roll and the number is
+ * washed green or red for a moment.
+ */
+function HeroPrice({ value, ticker, source }: { value: number; ticker: string; source: "scrub" | "live" | "close" }) {
+  const { shown, settling } = useSettle(value, { source, instant: source === "scrub" });
+  return (
+    <TickingNumber
+      value={shown}
+      text={formatPrice(shown)}
+      symbol={ticker}
+      armed={source === "live" && !settling}
+      variant="hero"
+      style={styles.price}
+      split
+      accessibilityLabel={formatPrice(value)}
+      testID="detail-price"
+    />
   );
 }
 
@@ -145,12 +169,14 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         <View style={styles.headerTitle} accessibilityRole="header">
           <AppText style={styles.headerTicker}>{ticker ?? ""}</AppText>
           {compact && headerPrice !== null ? (
-            <AppText
-              style={[styles.headerPrice, liveChange !== null ? { color: liveChange >= 0 ? colors.buy : colors.sell } : null]}
-              tabular
-            >
-              {formatPrice(headerPrice)}
-            </AppText>
+            <TickingNumber
+              value={headerPrice}
+              text={formatPrice(headerPrice)}
+              symbol={ticker ?? ""}
+              armed={price.price !== null}
+              color={liveChange !== null ? (liveChange >= 0 ? colors.buy : colors.sell) : undefined}
+              style={styles.headerPrice}
+            />
           ) : null}
         </View>
       ),
@@ -205,7 +231,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </View>
       ),
     });
-  }, [navigation, ticker, compact, headerPrice, liveChange, watchEntry, watchBusy, companyId, userId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts, leadTrade]);
+  }, [navigation, ticker, compact, headerPrice, price.price, liveChange, watchEntry, watchBusy, companyId, userId, addToWatchlist, removeFromWatchlist, setMuted, offerAlerts, leadTrade]);
 
   // Opened from an alert: bring the trade or the earnings section into view once it has loaded.
   const target = highlight === "earnings" ? "earnings" : highlightAccession ? "trades" : null;
@@ -304,13 +330,19 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         </AppText>
         {shownPrice !== null ? (
           <>
-            <CountUp variant="hero" value={shownPrice} format={formatPrice} instant={scrubbed} style={styles.price} numberOfLines={1} adjustsFontSizeToFit />
+            <HeroPrice value={shownPrice} ticker={detail.ticker} source={scrubbed ? "scrub" : price.price !== null ? "live" : "close"} />
             <View style={styles.changeRow}>
               {change !== null ? (
-                <AppText style={[styles.change, { color: change >= 0 ? colors.buy : colors.sell }]} tabular>
-                  {moved !== null ? `${moved >= 0 ? "+" : "\u2212"}${formatPrice(Math.abs(moved))}  ` : ""}
-                  {changeLabel(change)}
-                </AppText>
+                <TickingNumber
+                  value={change}
+                  text={`${moved !== null ? `${moved >= 0 ? "+" : "\u2212"}${formatPrice(Math.abs(moved))}\u00a0\u00a0` : ""}${changeLabel(change)}`}
+                  symbol={detail.ticker}
+                  armed={!scrubbed && price.changePercent !== null}
+                  flash={false}
+                  color={change >= 0 ? colors.buy : colors.sell}
+                  style={styles.change}
+                  testID="detail-change"
+                />
               ) : null}
               <AppText variant="eyebrow" numberOfLines={1} style={styles.changeNote}>{changeNote}</AppText>
               {isLive && !scrubbed ? (
@@ -538,8 +570,7 @@ const styles = themed(() => StyleSheet.create({
   headerRight: { flexDirection: "row", alignItems: "center", gap: 20, marginRight: Platform.OS === "web" ? gutter - 4 : 0 },
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm },
   identity: { fontSize: 15, lineHeight: 21 },
-  price: { marginTop: 2 },
-  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
+  price: { marginTop: 2 },  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
   change: { ...fonts.monoMedium, fontSize: 13, lineHeight: 18 },
   story: { marginTop: 18 },
   marked:

@@ -15,7 +15,9 @@ import { tick } from "../lib/haptics";
 import type { TapeItem } from "../lib/tape";
 import { colors, fonts, gutter, motion, themed } from "../theme";
 import { AppText } from "./AppText";
-import { changeLabel, Skeleton, TickerAvatar } from "./ui";
+import { DayChange } from "./LiveFigures";
+import { TickingNumber } from "./TickingNumber";
+import { Skeleton, TickerAvatar } from "./ui";
 
 /** Points a second: slow enough to read a quote as it passes. */
 const DRIFT = 26;
@@ -45,18 +47,23 @@ export function useTapeActive(): boolean {
 
 /** One quote: "NVDA 192.57 +1.24%". Only the move is coloured. */
 const Quote = memo(function Quote({ item, onPress }: { item: TapeItem; onPress?: (item: TapeItem) => void }) {
+  // A stored close giving way to a quote is the number arriving, not a tick.
+  const armed = item.live || !!item.quoted;
   const body = (
     <>
       {item.kind === "company" ? <TickerAvatar ticker={item.label} logoUrl={item.logoUrl} size={LOGO} /> : null}
       <AppText style={styles.label} allowFontScaling={false}>{item.label}</AppText>
       {item.price !== null ? (
-        <AppText style={styles.price} allowFontScaling={false}>{formatPrice(item.price).replace("$", "")}</AppText>
+        <TickingNumber
+          value={item.price}
+          text={formatPrice(item.price).replace("$", "")}
+          symbol={item.key}
+          armed={armed}
+          style={styles.price}
+          allowFontScaling={false}
+        />
       ) : null}
-      {item.change !== null ? (
-        <AppText style={[styles.change, { color: item.change >= 0 ? colors.buy : colors.sell }]} allowFontScaling={false}>
-          {changeLabel(item.change)}
-        </AppText>
-      ) : null}
+      <DayChange change={item.change} symbol={item.key} armed={armed} style={styles.change} allowFontScaling={false} />
     </>
   );
   if (!onPress || item.kind !== "company") return <View style={styles.quote}>{body}</View>;
