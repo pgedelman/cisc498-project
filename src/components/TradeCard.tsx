@@ -37,6 +37,12 @@ export interface TradeCardProps {
    * undefined for a row without a chart.
    */
   chart?: SparkData | null;
+  /**
+   * "Why this matters": one more quiet line under the row's own, where a
+   * trade is read in detail (a company's trades, an insider's profile).
+   * Feed rows with a chart never carry one.
+   */
+  note?: string | null;
 }
 
 /** "+$2.1M" for buys, "−$450K" for sales, the plain amount (or share count) for everything else. */
@@ -52,7 +58,7 @@ export function amountText(trade: InsiderTransaction, story: TradeStory): string
  * One insider trade as a list row: logo, ticker and what happened, the amount
  * in green or red on the right with the time under it.
  */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, onShare, chart }: TradeCardProps) {
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, onShare, chart, note }: TradeCardProps) {
   const sharing = onShare
     ? {
         onLongPress: () => {
@@ -86,6 +92,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     `${who}: ${story.headline}`,
     story.routine ? `${story.tag}, routine` : story.tag,
     `filed ${when}`,
+    note ? note.replace(/\.$/, "") : null,
   ].filter(Boolean).join(". ");
 
   // Market-wide list: a headline ("Caterpillar director buys"), then who and how it changed their stake.
@@ -154,6 +161,11 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
         <AppText variant="caption" numberOfLines={1}>
           {line}
         </AppText>
+        {note ? (
+          <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={styles.note} testID="row-note">
+            {note}
+          </AppText>
+        ) : null}
       </View>
       <View style={styles.right}>
         {amount}
@@ -185,4 +197,5 @@ const styles = themed(() => StyleSheet.create({
   under: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   underText: { flex: 1, minWidth: 0, gap: 3 },
   meta: { textTransform: "uppercase" },
+  note: { marginTop: 2 },
 }));

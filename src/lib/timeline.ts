@@ -11,6 +11,7 @@ import { countWord, roleSubject, shortOwner, spelledPercent, stakePhrase } from 
 import type { FilingReport } from "./reports";
 import { metricChange } from "./reports";
 import { describeTrade, shortRole } from "./signal";
+import { rowNote } from "./tradeContext";
 
 export type TimelineTarget =
   /** One Form 4 on SEC EDGAR. */
@@ -30,6 +31,8 @@ export interface TimelineEntry {
   tag: string;
   title: string;
   detail: string | null;
+  /** "Why this matters" for one insider's trade: one more plain line, or nothing. */
+  note?: string | null;
   /** Money moving: a buy or a beat, a sale or a miss. */
   tone?: "buy" | "sell";
   /** Still to come (the next earnings date). */
@@ -50,6 +53,12 @@ export interface TimelineTrade {
   signal_direction: number;
   post_transaction_shares?: number | null;
   stake_change_pct?: number | null;
+  insider_cik?: string | null;
+  is_10b5_1?: boolean | null;
+  is_sell_to_cover?: boolean | null;
+  is_option_sale?: boolean | null;
+  price_suspect?: boolean | null;
+  parser_version?: number | null;
 }
 
 /** Open-market trades, one entry per day and direction: one person is named by role, several are counted. */
@@ -74,6 +83,8 @@ function tradeEntries(trades: TimelineTrade[]): TimelineEntry[] {
         ...base,
         title: `${roleSubject(shortRole(t.owner_title))} ${verb} ${total}`,
         detail: [owner, stakePhrase(describeTrade(t).stakeNote)].filter(Boolean).join(" · "),
+        // Worked out from every trade the page holds, so "first" and "largest" mean on record here.
+        note: rowNote(t, trades),
         target: list.length === 1 ? { type: "form4", accession: t.accession_number } : { type: "trades" },
       };
     }

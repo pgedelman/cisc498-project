@@ -39,6 +39,7 @@ import { type ChartRange, RANGE_DAYS, rangeChange, tradeCaptions, tradeMarkers }
 import { getPushPermission, syncPushToken } from "../lib/notifications";
 import { shortRole } from "../lib/signal";
 import { buildTimeline, type TimelineEntry } from "../lib/timeline";
+import { routineNote } from "../lib/tradeContext";
 import { useAuthStore } from "../store/authStore";
 import type { AppStackParamList } from "../navigation/types";
 import { colors, fonts, gutter, sectionGap, spacing, themed } from "../theme";
@@ -453,6 +454,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
                 highlighted={trade.accession_number === highlightAccession}
                 onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))}
                 onShare={() => setShared(trade)}
+                // The Timeline above says why an open-market trade matters; here only routine filings are explained.
+                note={routineNote(trade)}
               />
             </View>
           ))

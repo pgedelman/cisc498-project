@@ -65,7 +65,7 @@ function Row({ entry, now, onOpen, first, last }: { entry: TimelineEntry; now: n
       onPress={() => onOpen(entry)}
       style={styles.row}
       accessibilityRole="button"
-      accessibilityLabel={`${formatShortDay(entry.day, now)}, ${entry.tag}. ${entry.title}. ${entry.detail ?? ""}`}
+      accessibilityLabel={`${formatShortDay(entry.day, now)}, ${entry.tag}. ${entry.title}. ${[entry.detail, entry.note].filter(Boolean).join(". ")}`}
       accessibilityHint={HINT[entry.target.type]}
       testID={`timeline-${entry.kind}`}
     >
@@ -81,6 +81,7 @@ function Row({ entry, now, onOpen, first, last }: { entry: TimelineEntry; now: n
         </AppText>
         <AppText variant="rowTitle" numberOfLines={2} style={styles.title}>{entry.title}</AppText>
         {entry.detail ? <AppText variant="caption" numberOfLines={1}>{entry.detail}</AppText> : null}
+        {entry.note ? <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={styles.note} testID="timeline-note">{entry.note}</AppText> : null}
       </View>
       <Ionicons
         name={entry.target.type === "form4" ? "open-outline" : entry.target.type === "report" ? "chevron-forward" : "chevron-down"}
@@ -105,6 +106,7 @@ const styles = themed(() => StyleSheet.create({
   nodeUpcoming: { backgroundColor: colors.background, borderColor: colors.accent },
   body: { flex: 1, minWidth: 0, paddingTop: 10, paddingBottom: 14 },
   title: { marginTop: 3, marginBottom: 1 },
+  note: { marginTop: 2 },
   go: { marginTop: 34, marginLeft: 10 },
   more: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginLeft: gutter + RAIL + 14, minHeight: 44 },
   moreText: { ...fonts.medium, fontSize: 14, color: colors.textSecondary },

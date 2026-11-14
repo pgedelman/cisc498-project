@@ -12,6 +12,7 @@ import { Button } from "./Button";
 import { Sparkline } from "./Charts";
 import { CountUp } from "./CountUp";
 import { ShareCardSheet } from "./ShareCardSheet";
+import { CompanyTradeNote } from "./TradeNote";
 import { changeLabel, IconButton, TickerAvatar } from "./ui";
 
 /**
@@ -40,7 +41,8 @@ export function BuyStory({
   const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(startIndex);
-  const chartH = Math.max(180, Math.min(300, height * 0.3));
+  // A little shorter than a third of the screen, so the note under it fits on a small phone.
+  const chartH = Math.max(150, Math.min(260, height * 0.22));
 
   useEffect(() => {
     if (!visible) return;
@@ -98,7 +100,7 @@ export function BuyStory({
               ["Filed with the SEC", timeAgo(item.filing_date, now)],
             ].filter(Boolean) as [string, string][];
             return (
-              <View key={item.id} style={{ width }}>
+              <ScrollView key={item.id} style={{ width }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.page}>
                 <View style={styles.text}>
                   <View style={styles.company}>
                     <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={40} />
@@ -144,6 +146,7 @@ export function BuyStory({
                       since the buy
                     </AppText>
                   ) : null}
+                  {near ? <CompanyTradeNote trade={item} style={since !== null ? undefined : styles.noteFirst} /> : <View style={styles.noteSpace} />}
                   {facts.map(([label, value]) => (
                     <View key={label} style={styles.fact}>
                       <AppText variant="caption">{label}</AppText>
@@ -151,7 +154,7 @@ export function BuyStory({
                     </View>
                   ))}
                 </View>
-              </View>
+              </ScrollView>
             );
           })}
         </ScrollView>
@@ -178,7 +181,10 @@ const styles = themed(() => StyleSheet.create({
   company: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   amount: { ...fonts.serif, fontSize: 76, lineHeight: 80, letterSpacing: -1.6, color: colors.buy, marginTop: spacing.xl },
   who: { fontSize: 18, lineHeight: 25 },
-  since: { fontSize: 17, marginTop: spacing.md, marginBottom: spacing.sm },
+  since: { fontSize: 17, marginTop: spacing.md },
+  page: { paddingBottom: spacing.md },
+  noteFirst: { marginTop: spacing.sm },
+  noteSpace: { height: 66 },
   fact: {
     flexDirection: "row",
     alignItems: "center",

@@ -105,4 +105,18 @@ describe("buildTimeline", () => {
     expect(entry).toMatchObject({ title: "Reported Q3 2026", detail: "Results pending" });
     expect(entry.tone).toBeUndefined();
   });
+
+  it("adds why a single insider's trade matters, and nothing when it has little to say", () => {
+    const entries = buildTimeline({
+      today: "2026-11-13",
+      trades: [
+        trade("n1", "2026-11-09", "DOE JANE", "Director", 1, 400_000),
+        trade("n2", "2026-02-02", "DOE JANE", "Director", 1, 100_000),
+        trade("n3", "2026-09-01", "ROE RICHARD", "CEO", -1, 100_000),
+      ],
+      earnings: [],
+      report: null,
+    });
+    expect(entries.map((e) => e.note ?? null)).toEqual(["First buy in nine months in the app's records.", null, null]);
+  });
 });

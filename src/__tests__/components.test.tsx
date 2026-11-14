@@ -31,6 +31,15 @@ const acme = { id: "c1", ticker: "ACME", company_name: "Acme Corp", cik: "000000
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 
 describe("TradeCard", () => {
+  it("carries a why-this-matters line when given one, and reads it out", async () => {
+    await render(<TradeCard trade={trade} now={NOW} note="Their largest buy in the app's records, of three." />);
+    expect(screen.getByTestId("row-note").props.children).toBe("Their largest buy in the app's records, of three.");
+    expect(screen.getByLabelText(/Their largest buy in the app's records, of three$/)).toBeTruthy();
+    // A feed row with a chart stays as it was.
+    await render(<TradeCard trade={trade} company={acme} now={NOW} chart={null} note="Never shown here." />);
+    expect(screen.queryByText("Never shown here.")).toBeNull();
+  });
+
   it("reads as a headline: who did what, the insider and their stake, the amount, and when", async () => {
     await render(<TradeCard trade={trade} company={acme} now={NOW} relatedFilers={1} />);
     expect(screen.getByText("Acme's CEO buys")).toBeTruthy();

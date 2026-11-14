@@ -269,6 +269,29 @@ says, `src/lib/shareCardDraw.ts` for the drawing, `ShareCardSheet` for the sheet
   desktop browser the button reads "Save image" and downloads the PNG; a browser that can
   share files shares it. If the image cannot be drawn, the text share is still there.
 
+## Why this matters
+
+One plain line that says whether a trade is signal or noise, worked out on the phone from rows
+the app already holds (`src/lib/tradeContext.ts`, with tests). No score, no verdict: a fact.
+
+- **One note per trade, the most telling one**, in this order: it is routine (a sale under a
+  plan set up in advance, a sale to pay tax, a sale of just-exercised options, an award, a
+  withholding, an exercise, a gift); it is one of several insiders trading the same way within
+  four days; it is their first buy in three months or more; it is their largest of three or
+  more; it changed their stake by a fifth or more, or opened a position; it is larger than
+  their one earlier buy; it is their first on record.
+- **Honest about the past.** The database only goes back so far, so every claim about history
+  says "in the app's records" and nothing claims a first ever. A fund and its general partner
+  filing the same trade count as one buyer.
+- **Where.** The buy story: a brass small-caps "WHY THIS MATTERS" (grey "ROUTINE FILING" for a
+  routine one) over one sentence, between the move since the buy and the facts; its pages now
+  scroll, so nothing is cut on a small phone. The company Timeline: a third quiet line under a
+  single insider's entry, in fewer words ("One of three who bought within days."); "first on
+  record" and stake changes are left out there, because they would repeat down the list or
+  restate the line above. A company's Insider trades: only the routine line, under routine
+  filings. The insider profile's list of trades. Feed rows carry no note: they are dense
+  already.
+
 ## Market hours
 
 `src/lib/marketClock.ts` knows the US stock market's day: New York time from the
