@@ -1,6 +1,6 @@
 /**
- * Earnings calendar and results, cached in the database from Finnhub by the
- * backend (phones never call Finnhub for these).
+ * Earnings calendar and results as the backend stores them (cached from
+ * Finnhub). The calendar on screen is read live: see earningsLive.ts.
  */
 
 import { toApiError } from "./errors";
