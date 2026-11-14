@@ -22,6 +22,7 @@ import type { Tone } from "../lib/signal";
 import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { HERO_LOGO, HeroSourceContext, rememberedLogo, useHeroSource, useHeroTarget } from "./HeroFlight";
 import { AppText } from "./AppText";
+import { KeyholeMark } from "./KeyholeMark";
 import { Touchable } from "./Touchable";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -31,6 +32,7 @@ export function ScreenHeader({ title, right, inset = true }: { title: string; ri
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screenHeader, { paddingTop: (inset ? insets.top : 0) + spacing.md }]}>
+      <KeyholeMark height={26} style={styles.headerMark} />
       <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
         {title}
       </AppText>
@@ -311,6 +313,7 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexShrink: { flexShrink: 1 },
+  headerMark: { marginRight: spacing.md },
   screenHeader: {
     flexDirection: "row",
     alignItems: "center",

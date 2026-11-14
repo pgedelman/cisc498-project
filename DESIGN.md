@@ -545,6 +545,10 @@ The Insider, inside the Pulse. Ink, paper and green only; never brass. `assets/i
 `adaptive-icon.png`, `favicon.png`, `mark.png`, `mark-light.png` and the two splash images are
 exported from the same drawing.
 
+In the app it sits in the top-left corner of every tab (`KeyholeMark` in `ScreenHeader`, and
+beside the dateline on Today), and in the launch cover, pull to refresh, the sign-in screens and
+share cards.
+
 ## Do's and Don'ts
 
 - Do lead with a sentence when there is a story to tell.

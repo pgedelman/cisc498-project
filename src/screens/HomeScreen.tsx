@@ -11,6 +11,7 @@ import { brandMark } from "../components/BrandMark";
 import { EarningsRow } from "../components/EarningsRow";
 import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
+import { KeyholeMark } from "../components/KeyholeMark";
 import { MarketLine } from "../components/MarketLine";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SinceStrip } from "../components/SinceStrip";
@@ -236,6 +237,7 @@ export function HomeScreen() {
     <BrandRefreshView refresh={pull}>
     <Animated.ScrollView style={styles.screen} contentContainerStyle={styles.content} {...pull.scroll}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+        <KeyholeMark height={30} style={styles.headMark} />
         <View style={styles.dateline}>
           <AppText variant="eyebrow" numberOfLines={1} accessibilityRole="header">{dateline}</AppText>
           <MarketLine />
@@ -411,6 +413,7 @@ const styles = themed(() => StyleSheet.create({
   padded: { paddingHorizontal: gutter },
   medium: { ...fonts.medium },
   header: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10, minHeight: 44 },
+  headMark: { marginRight: spacing.md },
   dateline: { flex: 1, gap: 3, minWidth: 0 },
   hero: { paddingTop: 14 },
   updated: { paddingTop: spacing.lg },
