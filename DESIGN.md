@@ -57,6 +57,7 @@ motion:
   expand: "260ms (a row opening in place)"
   enter: "460ms fade up, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
+  morph: "520ms, cubic ease in-out (the company chart bending from one range into the next)"
   tick: "320ms roll, 220ms hold, 520ms fade (a live price changing)"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
   dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
@@ -376,11 +377,29 @@ four hours past the close.
 
 ## Charts
 
-- One thin line, never smoothed, with a faint wash of its colour under it.
+- One thin line, never smoothed, with its colour fading away beneath it: strongest at the
+  line's highest point, most of it gone a third of the way down, nothing at the bottom edge
+  (`FADE_STOPS` in `src/lib/chartMorph.ts`; 30% at the top in dark, 22% in light). On the
+  company chart a soft light also hugs the underside of the line, so the fade starts at the
+  line everywhere and not only under its peak. The glow above the line is dark mode only: on
+  paper the top edge of the line stays crisp. Leads and watchlist panels use the same fade a
+  little fainter; sparklines in rows have none.
 - **The chart is the product.** Dragging across the company chart is magnetic to insider trades:
   the crosshair lands on the trade with a firmer tap, the dot grows, and the header shows who
   traded, how much, and what the stock has done since.
-- A dotted rule at the period's opening price; a breathing end dot while the price is live.
+- A dotted rule at the period's opening price.
+- **The latest price is a dot** at the end of the company chart's line, in the line's colour
+  with a faint halo (trade dots are larger and ringed in the page colour, so the two never
+  read alike). The line stops 16pt short of the right edge to give it room; the fade carries
+  on level to the edge. While the market is open and the price is today's quote the dot sends
+  out a ring every 1.8s; before the open, after the close, on a holiday, or when prices are
+  old, it is still. Still illustrations (sign-in, welcome) have no end dot.
+- **Changing range bends the line.** The old range stays on the chart until the new closes
+  arrive, then the line, its fade, the opening rule and the end dot move to the new shape in
+  520ms; a line that turns from up to down changes colour on the way. Both lines are cut at
+  every point either has, so the first frame is exactly the old chart and the last exactly
+  the new one. Trade dots and captions leave at once and return as the line settles. A range
+  picked while the last is still bending starts from wherever the line is.
 - **Trade dots** have a ring of the page colour. The biggest trades in view get a mono caption
   ("CEO bought $1.0M") on a raised pill, joined to the dot by a faint leader. Captions keep the
   gutter, never cover another caption or dot, and hide while scrubbing.
@@ -398,7 +417,7 @@ every headline, lead and watchlist note lives in `src/lib/headline.ts`, with tes
 
 One tempo, kept in `motion` in the theme: 180ms for small changes, 260ms for a row opening in
 place (`Collapsible`), 460ms for an entrance with
-40ms between rows, 700ms for a chart, and three springs (press and sliding indicators, the tab
+40ms between rows, 700ms for a chart drawing in, 520ms for it changing range, and three springs (press and sliding indicators, the tab
 dot, sheets). None of them bounces. With Reduce Motion everything lands instantly.
 
 - **Entrance.** The first time a screen is shown, its lead and first rows fade up into place
@@ -437,9 +456,11 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
   (search, the earnings calendar, share, first run, explanations), so they open on one spring
   and close on one curve: 240ms, starting gently and accelerating away down the path it came
   up, the dimmed page clearing with it; a flicked sheet carries on at the finger's speed.
-- **Charts** draw in from the left: the company chart whenever its range changes, and the
-  charts in leads and watchlist panels once, with trade dots and captions arriving as the line
-  finishes. Small sparklines in rows do not animate.
+- **Charts** draw in from the left once, the first time they have prices (the company chart,
+  and the charts in leads and watchlist panels), with trade dots and captions arriving as the
+  line finishes. After that the company chart bends from one range into the next (see
+  Charts). Small sparklines in rows do not animate. With Reduce Motion the new range simply
+  appears and the end dot never pulses. All of it runs on the UI thread.
 - **Numbers** roll to their value when they load (the price, the amount in a buy story).
 - **Live prices tick** (`TickingNumber`, `src/lib/ticking.ts`). When a live price changes, only
   the digits that changed roll (up for a rise, down for a fall, 320ms) and the whole number is

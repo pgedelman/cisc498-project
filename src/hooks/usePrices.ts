@@ -4,12 +4,18 @@ import { fetchMarketHistory, fetchPriceHistory, fetchSparklines, type Sparkline 
 
 const HOUR = 60 * 60_000;
 
-/** A company's closes for a chart range (end-of-day data: fresh for an hour). */
-export function usePriceHistory(companyId: string, days: number) {
+/**
+ * A company's closes for a chart range (end-of-day data: fresh for an hour).
+ * With `keepRange`, the same company's previous range stays as placeholder
+ * data while another loads, so a chart can bend from one into the next
+ * instead of going blank in between (`isPlaceholderData` says when).
+ */
+export function usePriceHistory(companyId: string, days: number, { keepRange = false }: { keepRange?: boolean } = {}) {
   return useQuery({
     queryKey: ["prices", companyId, days],
     queryFn: () => fetchPriceHistory(companyId, days),
     staleTime: HOUR,
+    placeholderData: keepRange ? (previous, query) => (query?.queryKey[1] === companyId ? previous : undefined) : undefined,
   });
 }
 

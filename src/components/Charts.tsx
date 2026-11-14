@@ -1,7 +1,7 @@
 /**
  * Price charts: a small sparkline for rows and the hero, and the large company
  * chart with a finger-scrub crosshair. One look everywhere: a thin line on
- * black, nothing under it. Insider trades sit on the line as dots (green =
+ * the page, its colour fading away beneath it. Insider trades sit on the line as dots (green =
  * bought, red = sold), and the biggest carry a small caption on a leader
  * ("CEO bought $10.0M"): the app's signature.
  */
@@ -19,8 +19,16 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { alphaHex, blend, FADE_STOPS, type MorphPair, morphPair, polyline, rgb } from "../lib/chartMorph";
 import { tap, tick } from "../lib/haptics";
-import { colors, fonts, motion, themed } from "../theme";
+import { colors, fonts, getScheme, motion, themed } from "../theme";
+
+/** How far down each stop of the fade sits, for a gradient. */
+const FADE_AT = FADE_STOPS.map((s) => s.at);
+/** The fade under a line of colour `stroke`, strongest at `top` (0 to 1). */
+function fadeColors(stroke: string, top: number): string[] {
+  return FADE_STOPS.map((s) => `${stroke}${alphaHex(s.alpha * top)}`);
+}
 
 /** Green when the line ends higher than it started, red when lower. */
 export function trendColor(values: number[]): string {
@@ -242,6 +250,9 @@ function WebLine({
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     const s = scale(values, width, height, pad);
+    const dark = getScheme() === "dark";
+    const fadeTop = dark ? 0.26 : 0.18;
+    const glow = dark ? 0.7 : 0.3;
     /** Paints the chart up to `p` of its width (1 = all of it, with the trade dots). */
     const paint = (p: number) => {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -253,9 +264,8 @@ function WebLine({
       ctx.clip();
     }
     if (wash) {
-      const g = ctx.createLinearGradient(0, 0, 0, height);
-      g.addColorStop(0, `${stroke}38`);
-      g.addColorStop(1, `${stroke}00`);
+      const g = ctx.createLinearGradient(0, pad, 0, height);
+      fadeColors(stroke, fadeTop).forEach((c, i) => g.addColorStop(FADE_AT[i], c));
       ctx.beginPath();
       ctx.moveTo(0, height);
       values.forEach((v, i) => ctx.lineTo(s.x(i), s.y(v)));
@@ -263,8 +273,8 @@ function WebLine({
       ctx.closePath();
       ctx.fillStyle = g;
       ctx.fill();
-      ctx.shadowColor = stroke;
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = `${stroke}${alphaHex(glow)}`;
+      ctx.shadowBlur = 12;
     }
     ctx.beginPath();
     values.forEach((v, i) => (i === 0 ? ctx.moveTo(s.x(i), s.y(v)) : ctx.lineTo(s.x(i), s.y(v))));
@@ -339,6 +349,7 @@ export function Sparkline({
   const stroke = color ?? trendColor(values);
   const big = captions.length > 0;
   const washed = wash ?? big;
+  const dark = getScheme() === "dark";
   const reduceMotion = useReducedMotion();
   const animate = drawIn && !reduceMotion;
   // Native: the line's end runs from 0 to 1; dots and captions arrive as it finishes.
@@ -379,9 +390,9 @@ export function Sparkline({
           {area ? (
             <>
               <Path path={area} opacity={progress}>
-                <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}38`, `${stroke}00`]} />
+                <LinearGradient start={vec(0, pad)} end={vec(0, height)} colors={fadeColors(stroke, dark ? 0.26 : 0.18)} positions={FADE_AT} />
               </Path>
-              <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35} end={progress}>
+              <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={dark ? 0.3 : 0.12} end={progress}>
                 <BlurMask blur={8} style="normal" />
               </Path>
             </>
@@ -416,18 +427,42 @@ const SNAP = 14;
 /** Width of the date label that rides the crosshair while scrubbing. */
 const SCRUB_W = 108;
 const SCRUB_H = 24;
+/** The line stops this far short of the right edge, so the latest price's dot and its ring have room. */
+const END_ROOM = 16;
+
+/** What the canvas draws: two lines cut at the same places, and the colours to go between. */
+interface Geometry {
+  ps: number[];
+  from: number[];
+  to: number[];
+  /** This morph runs while the clock goes from `k - 1` to `k`. */
+  k: number;
+  /** Where the line ends, and the full width the fade runs on to. */
+  width: number;
+  full: number;
+  height: number;
+  c0: [number, number, number];
+  c1: [number, number, number];
+}
+
+function morphAt(clock: number, k: number) {
+  "worklet";
+  return Math.max(0, Math.min(1, clock - k + 1));
+}
 
 /**
- * The big chart on the company page: one thin line, edge to edge. It draws
- * itself in from the left when the data or range changes (instant with Reduce
- * Motion), then the trade dots and their captions appear. A dotted rule marks
- * where the period opened, and while the price is live the last point is a
- * dot that breathes.
+ * The big chart on the company page: one thin line, edge to edge, with its
+ * colour fading away beneath it. It draws itself in from the left the first
+ * time it has prices; after that a new range bends the old line into the new
+ * one (`src/lib/chartMorph.ts`), and the trade dots and captions return as it
+ * settles. A dotted rule marks where the period opened. The latest price is
+ * a dot at the end of the line: still, or sending out a ring while `live`.
+ * With Reduce Motion everything lands at once and the dot is still.
  *
  * Drag a finger across it to read any day's close: a crosshair follows with a
  * date label and a tick under the finger, and `onScrub` reports the index (or
  * null when released). Captions hide while scrubbing. `interactive={false}`
- * makes it a still illustration.
+ * makes it a still illustration, without the end dot.
  */
 export function PriceChart({
   values,
@@ -449,7 +484,7 @@ export function PriceChart({
   scrubLabel?: (index: number) => string;
   /** How far captions stay from the left and right edges (the page gutter). */
   captionInset?: number;
-  /** The last price is streaming: the end dot breathes. */
+  /** The market is trading and this is today's price: the end dot sends out a ring. */
   live?: boolean;
   interactive?: boolean;
 }) {
@@ -457,19 +492,52 @@ export function PriceChart({
   const [active, setActive] = useState<number | null>(null);
   const lastIndex = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
+  /** The first drawing: the line's end runs from 0 to 1. */
   const progress = useSharedValue(reduceMotion ? 1 : 0);
+  /** Counts range changes: morph `k` plays while this goes from `k - 1` to `k`. */
+  const clock = useSharedValue(0);
+  const geom = useSharedValue<Geometry | null>(null);
   const pulse = useSharedValue(0);
   const stroke = trendColor(values);
   const pad = 26;
+  const dark = getScheme() === "dark";
+
+  /** The width the line is drawn across. */
+  const plotW = interactive ? Math.max(0, width - END_ROOM) : width;
+
+  const target = useMemo(() => (width > 0 && values.length >= 2 ? polyline(values, height, pad) : null), [values, width, height]);
+  /** What is on screen now, kept on the JS side so the next change knows where to start. */
+  const drawn0 = useRef<{ pair: MorphPair; k: number; values: number[]; color: [number, number, number] } | null>(null);
 
   useEffect(() => {
-    if (reduceMotion) {
-      progress.value = 1;
+    if (!target) return;
+    const color = rgb(stroke);
+    const before = drawn0.current;
+    if (!before) {
+      const pair = morphPair(target, target);
+      drawn0.current = { pair, k: 1, values, color };
+      geom.value = { ...pair, k: 1, width: plotW, full: width, height, c0: color, c1: color };
+      clock.value = 1;
+      progress.value = reduceMotion ? 1 : withTiming(1, { duration: motion.chart, easing: Easing.out(Easing.exp) });
       return;
     }
-    progress.value = 0;
-    progress.value = withTiming(1, { duration: motion.chart, easing: Easing.out(Easing.exp) });
-  }, [values, reduceMotion, progress]);
+    // Start from the line as it is drawn this instant, also when a morph is still running.
+    const now = blend(before.pair, morphAt(clock.value, before.k));
+    const pair = morphPair(now, target);
+    const k = before.k + 1;
+    const resized = before.values === values;
+    drawn0.current = { pair, k, values, color };
+    cancelAnimation(clock);
+    geom.value = { ...pair, k, width: plotW, full: width, height, c0: before.color, c1: color };
+    if (reduceMotion || resized) {
+      clock.value = k;
+    } else {
+      clock.value = k - 1;
+      clock.value = withTiming(k, { duration: motion.morph, easing: Easing.inOut(Easing.cubic) });
+    }
+    progress.value = 1;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, width, plotW, stroke, reduceMotion]);
 
   useEffect(() => {
     if (!live || reduceMotion) {
@@ -480,25 +548,85 @@ export function PriceChart({
     return () => cancelAnimation(pulse);
   }, [live, reduceMotion, pulse]);
 
-  const ruleOpacity = useDerivedValue(() => progress.value);
-  const dotOpacity = useDerivedValue(() => Math.max(0, (progress.value - 0.75) * 4));
-  const haloRadius = useDerivedValue(() => 4 + pulse.value * 9);
-  const haloOpacity = useDerivedValue(() => 0.4 * (1 - pulse.value));
-  const captionStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, (progress.value - 0.8) * 5) }));
+  const line = useDerivedValue(() => {
+    const g = geom.value;
+    const b = Skia.PathBuilder.Make();
+    if (!g) return b.detach();
+    const t = morphAt(clock.value, g.k);
+    for (let i = 0; i < g.ps.length; i++) {
+      const x = g.ps[i] * g.width;
+      const y = g.from[i] + (g.to[i] - g.from[i]) * t;
+      if (i === 0) b.moveTo(x, y);
+      else b.lineTo(x, y);
+    }
+    return b.detach();
+  });
+  const area = useDerivedValue(() => {
+    const g = geom.value;
+    const b = Skia.PathBuilder.Make();
+    if (!g) return b.detach();
+    const t = morphAt(clock.value, g.k);
+    b.moveTo(0, g.height);
+    let y = g.height;
+    for (let i = 0; i < g.ps.length; i++) {
+      y = g.from[i] + (g.to[i] - g.from[i]) * t;
+      b.lineTo(g.ps[i] * g.width, y);
+    }
+    // Past the latest price the fade carries on level to the edge of the screen.
+    b.lineTo(g.full, y);
+    b.lineTo(g.full, g.height);
+    b.close();
+    return b.detach();
+  });
+  /** The latest price's dot sits on the end of the line. */
+  const endX = useDerivedValue(() => geom.value?.width ?? 0);
+  const endY = useDerivedValue(() => {
+    const g = geom.value;
+    if (!g || g.ps.length === 0) return 0;
+    const i = g.ps.length - 1;
+    return g.from[i] + (g.to[i] - g.from[i]) * morphAt(clock.value, g.k);
+  });
+  const openY = useDerivedValue(() => {
+    const g = geom.value;
+    return g ? g.from[0] + (g.to[0] - g.from[0]) * morphAt(clock.value, g.k) : 0;
+  });
+  const ruleStart = useDerivedValue(() => vec(0, openY.value));
+  const ruleEnd = useDerivedValue(() => vec(geom.value?.full ?? 0, openY.value));
+  /** Red to green (or back) as the line bends, as plain [r, g, b, a]. */
+  const lineColor = useDerivedValue(() => {
+    const g = geom.value;
+    if (!g) return [0, 0, 0, 0];
+    const t = morphAt(clock.value, g.k);
+    return [g.c0[0] + (g.c1[0] - g.c0[0]) * t, g.c0[1] + (g.c1[1] - g.c0[1]) * t, g.c0[2] + (g.c1[2] - g.c0[2]) * t, 1];
+  });
+  const fadeTop = dark ? 0.3 : 0.22;
+  const fadeStops = useDerivedValue(() => {
+    const c = lineColor.value;
+    return FADE_STOPS.map((stop) => [c[0], c[1], c[2], stop.alpha * fadeTop]);
+  });
 
-  const path = useMemo(() => (width > 0 && values.length >= 2 ? linePath(values, width, height, pad) : null), [values, width, height]);
-  const area = useMemo(() => (width > 0 && values.length >= 2 ? areaPath(values, width, height, pad) : null), [values, width, height]);
+  const ruleOpacity = useDerivedValue(() => progress.value);
+  /** Dots and captions belong to the new range: they leave as it starts to bend and return as it settles. */
+  const settle = useDerivedValue(() => {
+    const g = geom.value;
+    const t = g ? morphAt(clock.value, g.k) : 0;
+    return Math.max(0, (progress.value - 0.75) * 4) * Math.max(0, (t - 0.7) / 0.3);
+  });
+  const endOpacity = useDerivedValue(() => Math.max(0, (progress.value - 0.75) * 4));
+  const haloRadius = useDerivedValue(() => 4 + pulse.value * 10);
+  const haloOpacity = useDerivedValue(() => 0.45 * (1 - pulse.value));
+  const captionStyle = useAnimatedStyle(() => ({ opacity: settle.value }));
 
   /** The finger is magnetic to insider trades: within a thumb's width it lands on the trade, with a firmer tap. */
   const pick = (x: number) => {
-    if (values.length < 2 || width <= 0) return;
+    if (values.length < 2 || plotW <= 0) return;
     const n = values.length - 1;
-    let i = Math.max(0, Math.min(n, Math.round((x / width) * n)));
+    let i = Math.max(0, Math.min(n, Math.round((x / plotW) * n)));
     let onTrade = false;
     let best = SNAP;
     for (const m of markers) {
       if (m.index < 0 || m.index > n) continue;
-      const d = Math.abs((m.index / n) * width - x);
+      const d = Math.abs((m.index / n) * plotW - x);
       if (d < best) {
         best = d;
         i = m.index;
@@ -519,8 +647,8 @@ export function PriceChart({
     onScrub?.(null);
   };
 
-  const s = useMemo(() => (width > 0 && values.length >= 2 ? scale(values, width, height, pad) : null), [values, width, height]);
-  const point = useMemo(() => (i: number) => (s ? dotAt(values, s, width, i, 9) : { x: 0, y: 0 }), [s, values, width]);
+  const s = useMemo(() => (plotW > 0 && values.length >= 2 ? scale(values, plotW, height, pad) : null), [values, plotW, height]);
+  const point = useMemo(() => (i: number) => (s ? dotAt(values, s, plotW, i, 9) : { x: 0, y: 0 }), [s, values, plotW]);
   const shownCaptions = useMemo(() => captions.filter((c) => c.index >= 0 && c.index < values.length), [captions, values.length]);
   const dotIndexes = useMemo(() => markers.map((m) => m.index).filter((i) => i >= 0 && i < values.length), [markers, values.length]);
   // Captioned trades are drawn last, so their dots sit on top of a cluster.
@@ -531,7 +659,8 @@ export function PriceChart({
       .sort((a, b) => Number(captioned.has(a.index)) - Number(captioned.has(b.index)));
   }, [markers, shownCaptions, values.length]);
   const activeKind = active !== null ? markers.find((m) => m.index === active)?.kind : undefined;
-  const end = s ? dotAt(values, s, width, values.length - 1, 6) : { x: 0, y: 0 };
+  // A scrubbed index can outlive its range for a frame when the range changes under the finger.
+  const at = active !== null && active < values.length ? active : null;
   const responder = interactive
     ? {
         onStartShouldSetResponder: () => true,
@@ -555,54 +684,62 @@ export function PriceChart({
         ...shownCaptions.map((c) => c.label),
       ].join(" ")}
     >
-      {path && s ? (
+      {target && s ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Line p1={vec(0, s.y(values[0]))} p2={vec(width, s.y(values[0]))} color={colors.borderStrong} strokeWidth={1.5} strokeCap="round" opacity={ruleOpacity}>
+          <Line p1={ruleStart} p2={ruleEnd} color={colors.borderStrong} strokeWidth={1.5} strokeCap="round" opacity={ruleOpacity}>
             <DashPathEffect intervals={[0.5, 6]} />
           </Line>
-          {area ? (
-            <Path path={area} opacity={ruleOpacity}>
-              <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[`${stroke}33`, `${stroke}00`]} />
+          {/* The fade: the line's colour from its highest point down to nothing at the bottom edge. */}
+          <Path path={area} opacity={ruleOpacity}>
+            <LinearGradient start={vec(0, pad)} end={vec(0, height)} colors={fadeStops} positions={FADE_AT} />
+          </Path>
+          {/* A soft light that hugs the underside of the line, so the fade starts at the line and not at the chart's top. */}
+          <Group clip={area} opacity={ruleOpacity}>
+            <Path path={line} style="stroke" strokeWidth={22} strokeJoin="round" color={lineColor} opacity={dark ? 0.2 : 0.13} end={progress}>
+              <BlurMask blur={14} style="normal" />
+            </Path>
+          </Group>
+          {dark ? (
+            <Path path={line} style="stroke" strokeWidth={5} strokeJoin="round" color={lineColor} opacity={0.28} end={progress}>
+              <BlurMask blur={7} style="normal" />
             </Path>
           ) : null}
-          <Path path={path} style="stroke" strokeWidth={6} strokeJoin="round" color={stroke} opacity={0.35} end={progress}>
-            <BlurMask blur={9} style="normal" />
-          </Path>
-          <Path path={path} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={stroke} end={progress} />
-          <Group opacity={dotOpacity}>
-            {live ? (
-              <>
-                <Circle cx={end.x} cy={end.y} r={haloRadius} color={stroke} opacity={haloOpacity} />
-                <Circle cx={end.x} cy={end.y} r={3.5} color={stroke} />
-              </>
-            ) : null}
+          <Path path={line} style="stroke" strokeWidth={2} strokeJoin="round" strokeCap="round" color={lineColor} end={progress} />
+          {interactive ? (
+            <Group opacity={endOpacity}>
+              {live ? <Circle cx={endX} cy={endY} r={haloRadius} color={lineColor} opacity={haloOpacity} /> : null}
+              <Circle cx={endX} cy={endY} r={7.5} color={lineColor} opacity={0.2} />
+              <Circle cx={endX} cy={endY} r={3.5} color={lineColor} />
+            </Group>
+          ) : null}
+          <Group opacity={settle}>
             {drawn.map((m) => {
               const d = point(m.index);
               return <TradeDot key={m.index} cx={d.x} cy={d.y} r={5} kind={m.kind} />;
             })}
           </Group>
-          {active !== null ? (
+          {at !== null ? (
             <>
-              <Line p1={vec(s.x(active), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(active), height)} color={colors.textFaint} strokeWidth={1} />
+              <Line p1={vec(s.x(at), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(at), height)} color={colors.textFaint} strokeWidth={1} />
               {activeKind ? (
                 <>
-                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={16} color={activeKind === "buy" ? colors.buy : colors.sell} opacity={0.22} />
-                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={9.5} color={colors.background} />
-                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={7} color={activeKind === "buy" ? colors.buy : colors.sell} />
+                  <Circle cx={s.x(at)} cy={s.y(values[at])} r={16} color={activeKind === "buy" ? colors.buy : colors.sell} opacity={0.22} />
+                  <Circle cx={s.x(at)} cy={s.y(values[at])} r={9.5} color={colors.background} />
+                  <Circle cx={s.x(at)} cy={s.y(values[at])} r={7} color={activeKind === "buy" ? colors.buy : colors.sell} />
                 </>
               ) : (
                 <>
-                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={7.5} color={colors.background} />
-                  <Circle cx={s.x(active)} cy={s.y(values[active])} r={5} color={colors.text} />
+                  <Circle cx={s.x(at)} cy={s.y(values[at])} r={7.5} color={colors.background} />
+                  <Circle cx={s.x(at)} cy={s.y(values[at])} r={5} color={colors.text} />
                 </>
               )}
             </>
           ) : null}
         </Canvas>
       ) : null}
-      {s && active !== null && scrubLabel ? (
-        <View style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(active) - SCRUB_W / 2)) }]} pointerEvents="none">
-          <Text style={styles.scrubText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{scrubLabel(active)}</Text>
+      {s && at !== null && scrubLabel ? (
+        <View style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(at) - SCRUB_W / 2)) }]} pointerEvents="none">
+          <Text style={styles.scrubText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{scrubLabel(at)}</Text>
         </View>
       ) : null}
       {s && shownCaptions.length ? (
@@ -612,7 +749,7 @@ export function PriceChart({
             point={point}
             width={width}
             height={height}
-            visible={active === null}
+            visible={at === null}
             edge={captionInset}
             dots={dotIndexes}
           />

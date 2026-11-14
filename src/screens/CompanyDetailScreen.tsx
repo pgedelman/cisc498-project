@@ -111,7 +111,11 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   // No shared-element transition from the row (not dependable on the native stack): the header rises in instead.
   const enter = useEntrance(`company-${companyId}`, !company.isPending);
   const bottomSpace = useBottomSpace();
-  const history = usePriceHistory(companyId, RANGE_DAYS[range]);
+  // The range before stays on the chart until the new one arrives, so the line bends into it.
+  const history = usePriceHistory(companyId, RANGE_DAYS[range], { keepRange: true });
+  /** The range the chart is showing (the pill moves at once; the prices follow). */
+  const shownRange = useRef(range);
+  if (history.data && !history.isPlaceholderData) shownRange.current = range;
   const year = usePriceHistory(companyId, RANGE_DAYS["1Y"]);
   const keyTrades = useCompanyTransactions(companyId, "key", 200);
   const transactions = useCompanyTransactions(companyId, scope, 15);
@@ -273,7 +277,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
     ? formatDay(days[scrub!])
     : price.changePercent !== null
       ? market.phase === "open" ? "Today" : "At close"
-      : `Past ${range}${pricesStale ? ` \u00b7 as of ${formatShortDay(days[days.length - 1], now)}` : ""}`;
+      : `Past ${shownRange.current}${pricesStale ? ` \u00b7 as of ${formatShortDay(days[days.length - 1], now)}` : ""}`;
   const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
   const isLive = price.status === "live";
   const lastClose = closes[closes.length - 1];
@@ -424,7 +428,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             onScrub={setScrub}
             scrubLabel={(i) => formatShortDay(days[i])}
             captionInset={gutter}
-            live={isLive}
+            // The end dot sends out a ring only while the market trades and the price is today's quote.
+            live={market.phase === "open" && price.price !== null && !pricesStale}
             height={236}
           />
           <View style={styles.ranges}>

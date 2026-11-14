@@ -213,6 +213,8 @@ export const motion = {
   expand: 260,
   /** A chart drawing itself in from the left. */
   chart: 700,
+  /** The company chart's line bending from one range into the next. */
+  morph: 520,
   /** A lead, section or row rising into place the first time a screen shows. */
   enter: 460,
   /** The gap between one row's rise and the next, and how many rows take part. */
