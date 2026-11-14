@@ -27,16 +27,33 @@ import { Touchable } from "./Touchable";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-/** The large title at the top of a tab (scrolls with the content). */
-export function ScreenHeader({ title, right, inset = true }: { title: string; right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
+/**
+ * The top bar of every tab: the Keyhole P and the name on the left, the
+ * screen's actions on the right. Scrolls with the content.
+ */
+export function BrandBar({ right, inset = true }: { right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screenHeader, { paddingTop: (inset ? insets.top : 0) + spacing.md }]}>
-      <KeyholeMark height={26} style={styles.headerMark} />
-      <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
-        {title}
-      </AppText>
+    <View style={[styles.brandBar, { paddingTop: (inset ? insets.top : 0) + spacing.sm }]}>
+      <View style={styles.brand} accessible accessibilityLabel="InsiderPulse">
+        <KeyholeMark height={24} />
+        <AppText style={styles.wordmark} numberOfLines={1}>InsiderPulse</AppText>
+      </View>
       {right}
+    </View>
+  );
+}
+
+/** The top of a tab: the brand bar, then the large title (both scroll with the content). */
+export function ScreenHeader({ title, right, inset = true }: { title: string; right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
+  return (
+    <View>
+      <BrandBar right={right} inset={inset} />
+      <View style={styles.screenHeader}>
+        <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
+          {title}
+        </AppText>
+      </View>
     </View>
   );
 }
@@ -313,15 +330,22 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexShrink: { flexShrink: 1 },
-  headerMark: { marginRight: spacing.md },
-  screenHeader: {
+  brandBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
     paddingLeft: gutter,
     paddingRight: gutter - 10,
-    paddingBottom: spacing.sm,
     minHeight: 44,
+  },
+  brand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  wordmark: { ...fonts.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: colors.text },
+  screenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: gutter,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
   sectionHeader: {
     flexDirection: "row",

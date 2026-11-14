@@ -3,7 +3,6 @@ import { useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../components/AppText";
 import { BiggestBuys } from "../components/BiggestBuys";
 import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
@@ -11,7 +10,6 @@ import { brandMark } from "../components/BrandMark";
 import { EarningsRow } from "../components/EarningsRow";
 import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
-import { KeyholeMark } from "../components/KeyholeMark";
 import { MarketLine } from "../components/MarketLine";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SinceStrip } from "../components/SinceStrip";
@@ -23,7 +21,7 @@ import { LiveFigures } from "../components/LiveFigures";
 import { TickerTape, useTapeActive } from "../components/TickerTape";
 import { Touchable } from "../components/Touchable";
 import { amountText } from "../components/TradeCard";
-import { ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
+import { BrandBar, ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
 import { useEarningsCalendar, useWatchlistExtras } from "../hooks/useEarnings";
 import { useFirstRunOffered } from "../hooks/useDiscover";
 import { useOpenInsider } from "../hooks/useInsider";
@@ -152,7 +150,6 @@ export function HomeScreen() {
   const reported = useEarningsCalendar(-4, 0);
   const watchlist = useWatchlist();
   const feed = useInsiderFeed("key");
-  const insets = useSafeAreaInsets();
   // The list in the order arranged on this phone (pins first), as on the Watchlist tab.
   const userId = useOwnerId();
   const order = useWatchOrderStore((st) => st.prefs);
@@ -236,13 +233,12 @@ export function HomeScreen() {
   return (
     <BrandRefreshView refresh={pull}>
     <Animated.ScrollView style={styles.screen} contentContainerStyle={styles.content} {...pull.scroll}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <KeyholeMark height={30} style={styles.headMark} />
+      <BrandBar right={<HeaderActions />} />
+      <View style={styles.header}>
         <View style={styles.dateline}>
           <AppText variant="eyebrow" numberOfLines={1} accessibilityRole="header">{dateline}</AppText>
           <MarketLine />
         </View>
-        <HeaderActions />
       </View>
       <TickerTape
         items={tape.items}
@@ -412,8 +408,7 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   padded: { paddingHorizontal: gutter },
   medium: { ...fonts.medium },
-  header: { flexDirection: "row", alignItems: "center", paddingLeft: gutter, paddingRight: gutter - 10, minHeight: 44 },
-  headMark: { marginRight: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: gutter, paddingTop: spacing.md, paddingBottom: spacing.xs },
   dateline: { flex: 1, gap: 3, minWidth: 0 },
   hero: { paddingTop: 14 },
   updated: { paddingTop: spacing.lg },
