@@ -18,13 +18,16 @@ export interface TouchableProps extends Omit<PressableProps, "style" | "children
 /**
  * The app's press feedback for anything that is not a full-width row: cards,
  * tiles, chips, buttons and icon buttons sink a little and dim under the
- * finger, then spring back. With Reduce Motion they only dim.
+ * finger, then spring back. With Reduce Motion they only dim. Disabled, they
+ * stay dimmed.
  */
 export function Touchable({ children, style, scale = 0.97, haptic, onPressIn, onPressOut, onPress, ...rest }: TouchableProps) {
   const pressed = useSharedValue(0);
   const reduceMotion = useReducedMotion();
+  // A disabled control is dimmed here: the animated opacity below would override one set in `style`.
+  const restOpacity = rest.disabled ? 0.45 : 1;
   const animated = useAnimatedStyle(() => ({
-    opacity: 1 - pressed.value * 0.14,
+    opacity: restOpacity * (1 - pressed.value * 0.14),
     transform: [{ scale: reduceMotion ? 1 : 1 - pressed.value * (1 - scale) }],
   }));
   return (
