@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Linking, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { AppText } from "../components/AppText";
+import { AppText, HERO } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { PriceChart } from "../components/Charts";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
@@ -51,7 +51,7 @@ type Props = NativeStackScreenProps<AppStackParamList, "CompanyDetail">;
 const RANGES = (["1W", "1M", "3M", "1Y", "2Y"] as ChartRange[]).map((r) => ({ value: r, label: r }));
 
 /** How far the page scrolls before the price moves up into the navigation bar. */
-const COMPACT_AFTER = 150;
+const COMPACT_AFTER = 178;
 
 /** One figure in the key-value grid under the chart: a quiet label, the number, an optional note. */
 function Stat({ label, value, note, color, loading }: { label: string; value: string; note?: string; color?: string; loading?: boolean }) {
@@ -87,6 +87,7 @@ function HeroPrice({ value, ticker, source }: { value: number; ticker: string; s
       variant="hero"
       style={styles.price}
       split
+      digitWidth={HERO.digit}
       accessibilityLabel={formatPrice(value)}
       testID="detail-price"
     />
@@ -369,8 +370,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           </>
         ) : history.isPending || price.status === "loading" ? (
           <>
-            <Skeleton width={200} height={52} radius={12} style={styles.price} />
-            <Skeleton width={130} height={16} style={styles.changeSkeleton} />
+            <Skeleton width={236} height={68} radius={14} style={styles.priceSkeleton} />
+            <Skeleton width={150} height={16} style={styles.changeSkeleton} />
           </>
         ) : null}
         {!scrubbed && !activity.isPending && activity.data ? (
@@ -583,17 +584,19 @@ const styles = themed(() => StyleSheet.create({
   identityRow: identityRow,
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm },
   identity: { fontSize: 15, lineHeight: 21 },
-  price: { marginTop: 2 },
-  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
-  change: { ...fonts.monoMedium, fontSize: 13, lineHeight: 18 },
+  price: { marginTop: 0 },
+  priceSkeleton: { marginTop: 18, marginBottom: 14 },
+  // On a narrow phone the note and the pill move to a second line whole; nothing is cut.
+  changeRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 10, rowGap: 4, marginTop: 2, minHeight: 22 },
+  change: { ...fonts.monoMedium, fontSize: 15, lineHeight: 22, letterSpacing: -0.2 },
   story: { marginTop: 18 },
   marked:
     Platform.OS === "web" && colors.buyHighlight !== "transparent"
       ? ({ backgroundImage: `linear-gradient(transparent 58%, ${colors.buyHighlight} 58%)` } as object)
       : { backgroundColor: colors.buyHighlight },
-  changeSkeleton: { marginTop: spacing.sm },
+  changeSkeleton: { marginTop: 5 },
   live: { marginLeft: "auto" },
-  changeNote: { flexShrink: 1 },
+  changeNote: { flexShrink: 0 },
   focus: { marginTop: 18, gap: 4, minHeight: 56 },
   focusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   focusAmount: { ...fonts.medium },

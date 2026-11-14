@@ -37,6 +37,16 @@ export interface AppTextProps extends TextProps {
   bind?: boolean;
 }
 
+/**
+ * The price on a company page: display size, set tight. Instrument Serif has
+ * no tabular figures (its 1 is 0.25em wide, its 0 0.46em), so the price is
+ * drawn with every digit centred in a cell `digit` of the type size wide
+ * (`TickingNumber`'s `digitWidth`): a hair under the widest digit, which
+ * keeps two zeros from touching and the number from reading as spaced out.
+ * `tracking` applies to "$", the point and commas only.
+ */
+export const HERO = { size: 96, line: 100, tracking: -2, digit: 0.43 } as const;
+
 /** The serif sentences: set large, so a single word left on the last line shows. */
 const SENTENCES: Partial<Record<TextVariant, true>> = { headline: true, lead: true, display: true, story: true };
 
@@ -92,12 +102,12 @@ export function AppText({ variant = "body", color, tabular, bind, style, childre
 }
 
 /**
- * Serif for headlines and the big number (hero 68, headline 40, display 40,
+ * Serif for headlines and the big number (hero 96, headline 40, display 40,
  * title 34, heading 26, story 22, rowTitle 19); Geist for running text and
  * controls (17 / 16 / 14 / 13); Geist Mono for figures and small-caps labels.
  */
 const styles = themed(() => StyleSheet.create({
-  hero: { ...fonts.serif, fontSize: 68, lineHeight: 72, color: colors.text, letterSpacing: -1.4 },
+  hero: { ...fonts.serif, fontSize: HERO.size, lineHeight: HERO.line, color: colors.text, letterSpacing: HERO.tracking },
   headline: { ...fonts.serif, fontSize: 40, lineHeight: 44, color: colors.text, letterSpacing: -0.4 },
   lead: { ...fonts.serif, fontSize: 34, lineHeight: 38, color: colors.text, letterSpacing: -0.3 },
   display: { ...fonts.serif, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.4 },

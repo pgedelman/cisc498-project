@@ -3,7 +3,8 @@ import { StyleSheet } from "react-native";
 import { useSettle } from "../components/CountUp";
 import { LiveFigures } from "../components/LiveFigures";
 import { TickingNumber } from "../components/TickingNumber";
-import { changedCount, livePrice, nextTick, tickDirection, tickSlots } from "../lib/ticking";
+import { changedCount, livePrice, nextTick, tickDirection, tickSlots, cellWidth, digitCell } from "../lib/ticking";
+import { HERO } from "../components/AppText";
 import { colors, motion } from "../theme";
 
 let mockReduceMotion = false;
@@ -253,5 +254,36 @@ describe("useSettle (the company price)", () => {
     mockReduceMotion = true;
     const still = await renderHook(() => useSettle(55, { source: "live" }));
     expect(still.result.current).toEqual({ shown: 55, settling: false });
+  });
+});
+
+describe("the hero price in cells of one width", () => {
+  // Instrument Serif's advances, as fractions of the type size (read from the font file).
+  const ADVANCE: Record<string, number> = { $: 0.417, ".": 0.213, ",": 0.217, "0": 0.46, "1": 0.249, "8": 0.433 };
+  const advance = (char: string) => ADVANCE[char] ?? 0.4;
+
+  it("gives every digit the same cell and leaves everything else alone", () => {
+    const widths = [..."0123456789"].map((d) => digitCell(d, HERO.size, HERO.digit));
+    expect(new Set(widths).size).toBe(1);
+    expect(widths[0]).toBeCloseTo(HERO.size * HERO.digit, 2);
+    for (const char of ["$", ".", ",", "+", "−", "%", " "]) expect(digitCell(char, HERO.size, HERO.digit)).toBeNull();
+    expect(digitCell("7", HERO.size, undefined)).toBeNull();
+  });
+
+  it("keeps a price the same width whatever its digits are, so a tick never moves its neighbours", () => {
+    const width = (text: string) => cellWidth(text, HERO.size, HERO.digit, advance, HERO.tracking);
+    expect(width("$111.11")).toBe(width("$888.08"));
+    expect(width("$4,238.57")).toBe(width("$1,111.11"));
+  });
+
+  it("leaves room between two of the widest digits", () => {
+    // A zero's ink is 0.388 of the type size wide (36 to 424 of 1000 units).
+    expect(HERO.digit).toBeGreaterThan(0.388 + 0.03);
+  });
+
+  it("fits a four-digit price with cents on an iPhone's line without shrinking", () => {
+    const line = 390 - 24 * 2;
+    expect(cellWidth("$4,238.57", HERO.size, HERO.digit, advance, HERO.tracking)).toBeLessThanOrEqual(line);
+    expect(cellWidth("$38.42", HERO.size, HERO.digit, advance, HERO.tracking)).toBeLessThan(line * 0.75);
   });
 });

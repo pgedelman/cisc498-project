@@ -89,3 +89,23 @@ export function livePrice(
   const base = quote?.previousClose && quote.previousClose > 0 ? quote.previousClose : null;
   return { price, change: base ? price / base - 1 : null };
 }
+
+/**
+ * The width of one character's cell when a number is set with every digit
+ * the same width: `size * digitWidth` for a digit, null (its own width) for
+ * anything else or when no digit width is asked for. Rounded to a hundredth
+ * of a point so a row of cells adds up the same way every time.
+ */
+export function digitCell(char: string, size: number, digitWidth: number | undefined): number | null {
+  if (!digitWidth || !(size > 0) || !/^[0-9]$/.test(char)) return null;
+  return Math.round(size * digitWidth * 100) / 100;
+}
+
+/**
+ * How wide a number set that way is, in points: digits in cells, every other
+ * character at its own advance (`advance` gives it as a fraction of the type
+ * size) plus the tracking. For checking that a price fits its line.
+ */
+export function cellWidth(text: string, size: number, digitWidth: number, advance: (char: string) => number, letterSpacing = 0): number {
+  return [...text].reduce((sum, char) => sum + (digitCell(char, size, digitWidth) ?? size * advance(char) + letterSpacing), 0);
+}

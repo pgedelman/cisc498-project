@@ -158,8 +158,8 @@ export function CompanySkeleton({ identity }: { /** The page's logo slot, drawn 
         <Skeleton width={identity ? 180 : 210} height={14} />
       </View>
       <View style={[styles.inset, styles.underIdentity]}>
-        <Skeleton width={196} height={56} radius={12} style={styles.price} />
-        <Skeleton width={150} height={13} style={styles.gapSm} />
+        <Skeleton width={236} height={68} radius={14} style={styles.price} />
+        <Skeleton width={150} height={16} style={styles.underPrice} />
         <Skeleton width="94%" height={20} radius={7} style={styles.gapLg} />
         <Skeleton width="62%" height={20} radius={7} style={styles.gapSm} />
       </View>
@@ -298,7 +298,9 @@ const styles = themed(() => StyleSheet.create({
   reportRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   reportBody: { flex: 1, gap: 9, minWidth: 0 },
   reportMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
-  price: { marginTop: 10 },
+  /** The price is 96/100: the block and its margins take the same 100pt, so nothing moves when it arrives. */
+  price: { marginTop: 18, marginBottom: 14 },
+  underPrice: { marginTop: 5 },
   chart: { marginTop: 22 },
   pills: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter + 12, paddingTop: 18 },
   stats: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: gutter, paddingTop: sectionGap - 6, rowGap: 20 },

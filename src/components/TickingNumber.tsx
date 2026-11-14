@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
+import { PixelRatio, type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
 import Animated, {
   Easing,
   interpolateColor,
@@ -9,7 +9,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
-import { nextTick, type Tick, type TickSeen, tickSlots } from "../lib/ticking";
+import { digitCell, nextTick, type Tick, type TickSeen, tickSlots } from "../lib/ticking";
 import { colors, motion, themed } from "../theme";
 import { AppText, type TextVariant, variantText } from "./AppText";
 
@@ -40,6 +40,15 @@ export interface TickingNumberProps {
    * piece of text, and the rolling digits are laid over it.
    */
   split?: boolean;
+  /**
+   * Split numbers only: the width of every digit, as a fraction of the type
+   * size. A face without tabular figures (the serif) sets a 1 much narrower
+   * than a 0, so a live price would change width on every tick and the
+   * digits beside a rolling one would shuffle sideways. With this each digit
+   * sits centred in a cell of one width; "$", the point and commas keep
+   * their own.
+   */
+  digitWidth?: number;
   allowFontScaling?: boolean;
   /** Read by screen readers; the plain text when not given. */
   accessibilityLabel?: string;
@@ -71,6 +80,7 @@ export const TickingNumber = memo(function TickingNumber({
   variant = "figure",
   style,
   split = false,
+  digitWidth,
   allowFontScaling,
   accessibilityLabel,
   testID,
@@ -114,6 +124,13 @@ export const TickingNumber = memo(function TickingNumber({
       ? { fontSize: flat.fontSize * fit.scale, letterSpacing: (flat.letterSpacing ?? 0) * fit.scale }
       : null;
   const textStyle = [type.style, type.tabular, style, scaled];
+  const size = scaled?.fontSize ?? flat.fontSize;
+  /** How much the phone's text size setting enlarges this type, so a digit's cell grows with its digit. */
+  const grown = allowFontScaling === false ? 1 : Math.min(PixelRatio.getFontScale(), type.maxFontSizeMultiplier);
+  const cell = (char: string): TextStyle | null => {
+    const width = split && typeof size === "number" ? digitCell(char, size * grown, digitWidth) : null;
+    return width === null ? null : { width, textAlign: "center", letterSpacing: 0 };
+  };
   const rolling = !!tick && !reduceMotion;
   const height = lineHeight.current || (typeof flat.lineHeight === "number" ? flat.lineHeight : 20);
   const a11y = { accessible: true, accessibilityRole: "text" as const, accessibilityLabel: accessibilityLabel ?? text };
@@ -153,10 +170,11 @@ export const TickingNumber = memo(function TickingNumber({
               maxFontSizeMultiplier={type.maxFontSizeMultiplier}
               allowFontScaling={allowFontScaling}
               spread={false}
+              cell={cell}
             />
           ) : (
             [...text].map((char, i) => (
-              <AppText key={text.length - 1 - i} variant={variant} style={[textStyle, { color: tone }]} allowFontScaling={allowFontScaling}>
+              <AppText key={text.length - 1 - i} variant={variant} style={[textStyle, { color: tone }, cell(char)]} allowFontScaling={allowFontScaling}>
                 {char}
               </AppText>
             ))
@@ -215,7 +233,10 @@ function Rolling({
   maxFontSizeMultiplier,
   allowFontScaling,
   spread,
+  cell,
 }: {
+  /** The fixed cell of a character, when the number is set in cells of one width. */
+  cell?: (char: string) => TextStyle | null;
   tick: Ticking;
   text: string;
   height: number;
@@ -253,12 +274,12 @@ function Rolling({
       {tickSlots(tick.from, text).map((slot) =>
         slot.changed ? (
           <View key={slot.key} style={[styles.slot, spread ? styles.spread : styles.clip]} testID="tick-roll">
-            <Animated.Text {...type} style={[textStyle, styles.leaving, tint, leaving]}>{slot.from}</Animated.Text>
-            <Animated.Text {...type} style={[textStyle, tint, arriving]}>{slot.to}</Animated.Text>
+            <Animated.Text {...type} style={[textStyle, cell?.(slot.to), styles.leaving, tint, leaving]}>{slot.from}</Animated.Text>
+            <Animated.Text {...type} style={[textStyle, cell?.(slot.to), tint, arriving]}>{slot.to}</Animated.Text>
           </View>
         ) : (
           <View key={slot.key} style={spread ? styles.spread : null}>
-            <Animated.Text {...type} style={[textStyle, tint]}>{slot.to}</Animated.Text>
+            <Animated.Text {...type} style={[textStyle, cell?.(slot.to), tint]}>{slot.to}</Animated.Text>
           </View>
         ),
       )}

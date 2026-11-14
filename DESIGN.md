@@ -28,7 +28,7 @@ colors:
     sell: "#C2402A"
     warning: "#9A6B00"
 typography:
-  hero: "Instrument Serif 68/72 (the price on a company page)"
+  hero: "Instrument Serif 96/100, digits in cells 0.43em wide, -2 tracking on the rest (the price on a company page)"
   headline: "Instrument Serif 40/44 (Home's story, screen titles)"
   lead: "Instrument Serif 34/38 (the lead sentence under a tab's title)"
   heading: "Instrument Serif 26/32 (section titles)"
@@ -110,6 +110,25 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
 - **Geist** for running text, names and controls. Regular, Medium and SemiBold; nothing is bold.
 - **Geist Mono** for every figure, ticker, date line and small-caps label, so numbers line up and
   update without shifting.
+
+### The price
+
+The price on a company page is the largest thing in the app: Instrument Serif at 96/100
+(`HERO` in `AppText.tsx`), set tight.
+
+- **Digits of one width.** Instrument Serif has no tabular figures: its 1 is 0.25em wide and
+  its 0 0.46em, so a live price would change width on every tick. Each digit is centred in a
+  cell 0.43em wide (a hair under the widest digit, which keeps the number tight without two
+  zeros touching); "$", the point and commas keep their own width with -2 tracking. The cell
+  grows with the phone's text size, like the digit in it.
+- **Never cut.** "$4,238.57" fits a 390pt screen at full size. Anything wider (a longer price,
+  a 320pt screen) shrinks the type until the whole number fits on its line; it is never
+  truncated and never wraps.
+- **The move beneath it** is Geist Mono Medium 15 in green or red ("+$2.08  +5.72%"), then
+  the small-caps note ("PAST 3M", "TODAY", "AT CLOSE") and, at the right, the Live or
+  market pill. When the line is too narrow for all three (a small phone), the note or the
+  pill moves to a second line whole.
+- The skeleton's price block takes the same 100pt, so nothing moves when the price arrives.
 
 ## Layout
 
@@ -477,6 +496,8 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
     not the row, its chart or the screen.
   - The serif price is drawn digit by digit (`split`) because a proportional face set in pieces
     is not exactly as wide as the same text in one piece; it shrinks to fit its line itself.
+    Every digit sits in a cell of one width (`digitWidth`, see The price), so a tick never
+    moves the digits beside it.
   - **Reduce Motion:** no roll; the number takes the colour for a moment and returns.
   - **Screen readers** get the plain number, never digit fragments.
 - **Press.** Rows light up at once under the finger and the light fades on release
@@ -551,7 +572,7 @@ and never pretends (`src/lib/freshness.ts`, `UpdatedLine` in `ui.tsx`):
 - **Text size.** Every `AppText` variant has a cap on how far the phone's text size setting can
   grow it (running text up to 1.4x, the large serif sizes 1.1 to 1.15x, figures and labels 1.25
   to 1.3x), so large text reflows instead of breaking fixed rows. Letters inside logo discs do
-  not scale; the company price shrinks to fit one line.
+  not scale; the company price shrinks to fit one line (see The price).
 - **Keyboard.** The sign-in screens move above the keyboard on both platforms and dismiss it on
   drag; the search list scrolls clear of it and dismisses it on drag.
 - **Two modes at launch.** The system launch screen follows the phone: an ink mark on paper, or
