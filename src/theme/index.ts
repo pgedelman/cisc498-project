@@ -228,6 +228,10 @@ export const motion = {
   dot: { damping: 24, stiffness: 300, mass: 0.7 },
   /** A sheet opening, closing or settling back after a drag. */
   sheet: { damping: 34, stiffness: 330, mass: 0.9 },
+  /** A sheet leaving: it accelerates away, a little quicker than it came. */
+  sheetClose: 240,
+  /** One tab's page dissolving into the next, while the dot travels. */
+  tab: 180,
   /** A sheet lets go when it is dragged this far of its height, or flicked this fast (points a second). */
   sheetDismiss: 0.28,
   sheetFlick: 900,

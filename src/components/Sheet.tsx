@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   useAnimatedStyle,
@@ -13,6 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { colors, motion, radius, spacing, themed } from "../theme";
+import { HeroSourceContext } from "./HeroFlight";
 
 export interface SheetProps {
   visible: boolean;
@@ -48,10 +50,12 @@ export function Sheet({ visible, onClose, detent = "page", header, children, tes
   if (Platform.OS === "ios" && detent === "page") {
     return (
       <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} testID={testID}>
-        <View style={styles.native}>
-          {header}
-          {children}
-        </View>
+        <HeroSourceContext.Provider value={false}>
+          <View style={styles.native}>
+            {header}
+            {children}
+          </View>
+        </HeroSourceContext.Provider>
       </Modal>
     );
   }
@@ -85,8 +89,9 @@ function DrawnSheet({ visible, onClose, detent, header, children, testID }: Shee
       }
     } else if (mounted) {
       if (reduceMotion) fade.value = withTiming(0, { duration: motion.fast });
-      else offset.value = withTiming(Math.max(height.value, 240), { duration: motion.fast + 60 });
-      closing.current = setTimeout(() => setMounted(false), motion.fast + 80);
+      // Leaves the way it came, down the same path: starts gently and accelerates away. The dimmed page clears with it.
+      else offset.value = withTiming(Math.max(height.value, 240), { duration: motion.sheetClose, easing: Easing.bezier(0.4, 0, 0.9, 0.6) });
+      closing.current = setTimeout(() => setMounted(false), (reduceMotion ? motion.fast : motion.sheetClose) + 20);
     }
     return () => clearTimeout(closing.current);
     // `mounted` is read, not watched: this runs when the caller opens or closes the sheet.
@@ -106,7 +111,10 @@ function DrawnSheet({ visible, onClose, detent, header, children, testID }: Shee
       const far = offset.value > height.value * motion.sheetDismiss;
       const flicked = e.velocityY > motion.sheetFlick && offset.value > 12;
       if (far || flicked) {
-        offset.value = withTiming(height.value, { duration: motion.fast });
+        // Let go: it carries on down at about the speed of the finger.
+        const left = Math.max(height.value - offset.value, 0);
+        const ms = Math.max(120, Math.min(motion.sheetClose, (left / Math.max(e.velocityY, 600)) * 1000));
+        offset.value = withTiming(height.value, { duration: ms, easing: Easing.out(Easing.quad) });
         scheduleOnRN(close);
       } else {
         offset.value = withSpring(0, motion.sheet);
@@ -133,6 +141,7 @@ function DrawnSheet({ visible, onClose, detent, header, children, testID }: Shee
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose} testID={testID}>
       {/* Gestures inside a Modal need their own root on Android. */}
+      <HeroSourceContext.Provider value={false}>
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[styles.backdrop, backdropStyle]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
@@ -165,6 +174,7 @@ function DrawnSheet({ visible, onClose, detent, header, children, testID }: Shee
           )}
         </Animated.View>
       </GestureHandlerRootView>
+      </HeroSourceContext.Provider>
     </Modal>
   );
 }

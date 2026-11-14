@@ -12,6 +12,7 @@ import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sparkline } from "./Charts";
 import { CountUp } from "./CountUp";
+import { HeroSourceContext } from "./HeroFlight";
 import { ShareCardSheet } from "./ShareCardSheet";
 import { Touchable } from "./Touchable";
 import { CompanyTradeNote } from "./TradeNote";
@@ -71,6 +72,8 @@ export function BuyStory({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+      {/* A separate window over the app: logos here do not take part in the flight to a company page. */}
+      <HeroSourceContext.Provider value={false}>
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.bar}>
           <IconButton icon="close" label="Close" onPress={onClose} size={28} />
@@ -188,6 +191,7 @@ export function BuyStory({
         ) : null}
       </View>
       <ShareCardSheet spec={shareSpec} visible={sharing} onClose={() => setSharing(false)} />
+      </HeroSourceContext.Provider>
     </Modal>
   );
 }

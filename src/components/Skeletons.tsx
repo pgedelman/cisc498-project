@@ -5,6 +5,7 @@
  * (List rows and leads have theirs in ui.tsx and Lead.tsx.)
  */
 
+import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { card, avatarGap, avatarSize, colors, gutter, sectionGap, spacing, themed } from "../theme";
 import { Skeleton } from "./ui";
@@ -149,11 +150,14 @@ export function ChartSkeleton({ height = 200, inset = false }: { height?: number
 }
 
 /** The company page before the company has loaded: name, price, move, the insider sentence, chart, range pills, stats. */
-export function CompanySkeleton() {
+export function CompanySkeleton({ identity }: { /** The page's logo slot, drawn where the loaded page has it. */ identity?: ReactNode }) {
   return (
     <View style={styles.page} {...busy}>
-      <View style={styles.inset}>
-        <Skeleton width={210} height={14} />
+      <View style={identityRow}>
+        {identity}
+        <Skeleton width={identity ? 180 : 210} height={14} />
+      </View>
+      <View style={[styles.inset, styles.underIdentity]}>
         <Skeleton width={196} height={56} radius={12} style={styles.price} />
         <Skeleton width={150} height={13} style={styles.gapSm} />
         <Skeleton width="94%" height={20} radius={7} style={styles.gapLg} />
@@ -260,7 +264,15 @@ export function ReportSkeleton() {
   );
 }
 
+/**
+ * The first line of a company page: its logo, then its name and industry.
+ * Shared with the page itself, so the logo slot does not move when the
+ * skeleton gives way to the page.
+ */
+export const identityRow = { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: gutter, paddingTop: spacing.sm, minHeight: 28 + spacing.sm } as const;
+
 const styles = themed(() => StyleSheet.create({
+  underIdentity: { paddingTop: spacing.sm },
   page: { flex: 1, backgroundColor: colors.background },
   inset: { paddingHorizontal: gutter },
   gapSm: { marginTop: 8 },

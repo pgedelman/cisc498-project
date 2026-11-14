@@ -60,7 +60,9 @@ motion:
   tick: "320ms roll, 220ms hold, 520ms fade (a live price changing)"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
   dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
-  sheet: "damping 34, stiffness 330, mass 0.9; lets go at 28% of its height or 900pt/s"
+  sheet: "damping 34, stiffness 330, mass 0.9; closes in 240ms; lets go at 28% of its height or 900pt/s"
+  flight: "260 to 340ms (a company's logo travelling from the tapped row to the company page)"
+  tab: "180ms cross-fade between tabs"
 ---
 
 ## Overview
@@ -170,7 +172,7 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   logo: the story, the chips, both tile shelves, every row and the tape. The page ends with a
   hairline, the mark beside "INSIDERPULSE" and one line: "From SEC filings and market data.
   For education and analysis, not investment advice."
-- **Company.** Mono ticker in the bar; name and industry; serif price; mono change; the insider
+- **Company.** Mono ticker in the bar; the logo, name and industry; serif price; mono change; the insider
   sentence (replaced by the trade's details while scrubbing the chart); chart, range pills,
   legend; a mono stats grid; then the Timeline, insider trades, buying vs. selling, earnings
   and the latest filing. The Timeline merges the past year's open-market trades (one entry
@@ -402,9 +404,28 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
 - **Entrance.** The first time a screen is shown, its lead and first rows fade up into place
   one after another (`useEntrance` and `Rise` in `src/components/Rise.tsx`). It happens once per
   screen per run: rows that mount later while scrolling, paging, filtering or refreshing simply
-  appear. Company and report pages do the same with their header. There is no shared-element
-  move from a row to the company page: it is not dependable on the native stack with the
-  installed libraries, so the header rises in instead.
+  appear. Company and report pages do the same with their header.
+- **Nothing cuts: the logo travels** (`HeroFlight`, `src/lib/heroFlight.ts`). Opening a company
+  from a row, tile, chip or the tape lifts its logo off the place that was tapped and flies it
+  to the logo at the top of the company page (28pt, before the name) while the page arrives
+  underneath: 260 to 340ms, one eased straight line, shrinking or growing evenly.
+  - **How.** It is an overlay above the navigator, not the libraries' shared-element
+    transition: Reanimated 4.5's is behind an experimental build flag that is off, and
+    react-native-screens 4.26 has no zoom transition in its stable stack. Every company logo
+    registers itself; when a company page is pushed, the logo nearest the finger is the one
+    that lifts; the page's logo slot says where to land. The logo leaves at once for where a
+    company page's logo always is, and bends its course if the page reports another place.
+  - **There is only ever one logo.** The tapped logo is unseen while its copy is in the air,
+    the page's logo is unseen until the copy lands, and the slot is in the same place in the
+    page's skeleton, so nothing jumps when the page loads.
+  - **It only decorates the push.** The page opens at the usual speed whatever happens. No
+    logo near the finger (a link in a sentence, a notification), a logo inside a sheet or the
+    buy story, a page that never reports its logo, anything measured off screen, or Reduce
+    Motion: no flight, the ordinary push, and both logos shown as normal.
+  - The ticker does not travel: the bar's title is placed by the system and cannot be met
+    exactly; the bar shows it as before.
+- **Tabs** dissolve into each other in 180ms while the dot travels (a plain cross-fade; a
+  tab's first showing already rises into place). Nothing with Reduce Motion.
 - **Tab bar.** There is one brass dot and it travels: changing tab springs it to the new word.
   Text tabs' rule, chips and the range pill slide the same way.
 - **Sheets** (`src/components/Sheet.tsx`). On an iPhone a tall sheet is the system page sheet,
@@ -412,7 +433,10 @@ dot, sheets). None of them bounces. With Reduce Motion everything lands instantl
   sheets everywhere (the explanations behind an info button), the sheet is drawn by the app: it
   springs up over a dimmed page, follows a drag on its handle and title, springs back if let go
   early, and leaves when dragged past 28% of its height or flicked. Tapping outside, the
-  Android back button and Escape close it.
+  Android back button and Escape close it. Every sheet in the app is this one component
+  (search, the earnings calendar, share, first run, explanations), so they open on one spring
+  and close on one curve: 240ms, starting gently and accelerating away down the path it came
+  up, the dimmed page clearing with it; a flicked sheet carries on at the finger's speed.
 - **Charts** draw in from the left: the company chart whenever its range changes, and the
   charts in leads and watchlist panels once, with trade dots and captions arriving as the line
   finishes. Small sparklines in rows do not animate.

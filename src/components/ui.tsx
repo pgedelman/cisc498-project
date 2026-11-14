@@ -20,6 +20,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { STALE_AFTER, staleness } from "../lib/freshness";
 import type { Tone } from "../lib/signal";
 import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed } from "../theme";
+import { HERO_LOGO, HeroSourceContext, rememberedLogo, useHeroSource, useHeroTarget } from "./HeroFlight";
 import { AppText } from "./AppText";
 import { Touchable } from "./Touchable";
 
@@ -116,12 +117,14 @@ export function TickerAvatar({
   logoUrl?: string | null;
 }) {
   const [failed, setFailed] = useState(false);
+  // A logo can lift off and travel to the company page when its company is opened (see HeroFlight).
+  const hero = useHeroSource(ticker, logoUrl);
   const clean = (ticker ?? "?").replace(/[^A-Za-z0-9]/g, "");
   const letters = clean.slice(0, clean.length <= 2 ? 2 : 1).toUpperCase();
-  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const shape = { width: size, height: size, borderRadius: size / 2, opacity: hero.hidden ? 0 : 1 };
   if (logoUrl && !failed) {
     return (
-      <View style={[styles.avatar, styles.logoBox, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View ref={hero.ref} collapsable={false} style={[styles.avatar, styles.logoBox, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image
           source={{ uri: logoUrl }}
           style={{ width: size, height: size }}
@@ -132,10 +135,26 @@ export function TickerAvatar({
     );
   }
   return (
-    <View style={[styles.avatar, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View ref={hero.ref} collapsable={false} style={[styles.avatar, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <AppText allowFontScaling={false} style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.33 : 0.38), lineHeight: size * 0.5 }]}>
         {letters || "?"}
       </AppText>
+    </View>
+  );
+}
+
+/**
+ * The logo at the top of a company page: where a logo that lifted off a row
+ * lands. It stays unseen while its copy is in the air, so there are never
+ * two. Before the page's own data has loaded it shows the logo the row had.
+ */
+export function HeroLogo({ ticker, logoUrl, size = HERO_LOGO }: { ticker: string | null | undefined; logoUrl?: string | null; size?: number }) {
+  const target = useHeroTarget(ticker);
+  return (
+    <View ref={target.ref} collapsable={false} style={{ width: size, height: size, opacity: target.hidden ? 0 : 1 }} testID="hero-logo">
+      <HeroSourceContext.Provider value={false}>
+        <TickerAvatar ticker={ticker} logoUrl={logoUrl ?? rememberedLogo(ticker)} size={size} />
+      </HeroSourceContext.Provider>
     </View>
   );
 }

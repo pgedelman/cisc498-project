@@ -12,14 +12,14 @@ import { useSettle } from "../components/CountUp";
 import { TickingNumber } from "../components/TickingNumber";
 import { Disclaimer } from "../components/Disclaimer";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components/Skeletons";
+import { identityRow, ChartSkeleton, CompanySkeleton, PlainRowsSkeleton } from "../components/Skeletons";
 import { ErrorState } from "../components/StateViews";
 import { ShareCardSheet } from "../components/ShareCardSheet";
 import { StatusPill } from "../components/StatusPill";
 import { Touchable } from "../components/Touchable";
 import { Timeline } from "../components/Timeline";
 import { TradeCard } from "../components/TradeCard";
-import { changeLabel, Divider, SectionHeader, Skeleton, useBottomSpace } from "../components/ui";
+import { HeroLogo, changeLabel, Divider, SectionHeader, Skeleton, useBottomSpace } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
 import { useOpenInsider } from "../hooks/useInsider";
@@ -252,7 +252,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       </View>
     );
   }
-  if (company.isPending) return <CompanySkeleton />;
+  // The logo slot is in the same place before and after the page loads, so a logo arriving from a row lands once.
+  if (company.isPending) return <CompanySkeleton identity={<HeroLogo ticker={ticker} />} />;
   if (company.isLoadingError) {
     return (
       <View style={styles.stateScreen}>
@@ -324,10 +325,16 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
         />
       }
     >
+      {/* The logo is not part of the entrance: a logo that travelled here from a row has to land on something still. */}
+      <View style={styles.identityRow}>
+        <HeroLogo ticker={detail.ticker} logoUrl={detail.logo_url} />
+        <Rise enter={enter} index={0} style={styles.flex}>
+          <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.identity}>
+            {detail.company_name}{detail.industry ? ` · ${detail.industry}` : ""}
+          </AppText>
+        </Rise>
+      </View>
       <Rise enter={enter} index={0} style={styles.hero}>
-        <AppText variant="body" color={colors.textSecondary} numberOfLines={1} style={styles.identity}>
-          {detail.company_name}{detail.industry ? ` · ${detail.industry}` : ""}
-        </AppText>
         {shownPrice !== null ? (
           <>
             <HeroPrice value={shownPrice} ticker={detail.ticker} source={scrubbed ? "scrub" : price.price !== null ? "live" : "close"} />
@@ -568,9 +575,11 @@ const styles = themed(() => StyleSheet.create({
   headerTicker: { ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text },
   headerPrice: { ...fonts.monoMedium, fontSize: 13, color: colors.textSecondary },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 20, marginRight: Platform.OS === "web" ? gutter - 4 : 0 },
+  identityRow: identityRow,
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm },
   identity: { fontSize: 15, lineHeight: 21 },
-  price: { marginTop: 2 },  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
+  price: { marginTop: 2 },
+  changeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2, minHeight: 20 },
   change: { ...fonts.monoMedium, fontSize: 13, lineHeight: 18 },
   story: { marginTop: 18 },
   marked:

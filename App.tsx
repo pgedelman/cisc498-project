@@ -7,7 +7,9 @@ import { Appearance, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Launch } from "./src/components/Launch";
+import { HeroFlightLayer, noteTouch } from "./src/components/HeroFlight";
 import { OfflineBanner } from "./src/components/OfflineBanner";
+import { TickerAvatar } from "./src/components/ui";
 import { ErrorBoundary } from "./src/components/StateViews";
 import { isConfigured } from "./src/config/env";
 import { useFinnhubLifecycle } from "./src/hooks/useAppLifecycle";
@@ -53,10 +55,12 @@ export default function App() {
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <View style={styles.root}>
+          {/* Every touch is noted, so a company's logo can lift off from the row that was tapped. */}
+          <View style={styles.root} onTouchStart={(e) => noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
             <ErrorBoundary onReset={forgetNavigationState}>
               {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
             </ErrorBoundary>
+            <HeroFlightLayer renderLogo={(ticker, logoUrl, size) => <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={size} />} />
             <OfflineBanner />
             <Launch />
           </View>
