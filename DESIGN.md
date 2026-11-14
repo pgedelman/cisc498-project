@@ -241,7 +241,11 @@ The price on a company page is the largest thing in the app: Instrument Serif at
   a ring otherwise, the day and a brass tag, a serif line ("The CEO bought $1.0M") and a quiet
   detail. Six show; the rest open in place. An entry opens what it refers to: the Form 4 on
   EDGAR, the report, or the section further down. It uses only what the page already loads
-  (`src/lib/timeline.ts`).
+  (`src/lib/timeline.ts`). The page's last section, after the latest filing, is **Congress
+  trades**: one sentence ("14 members of Congress traded it: 7 bought, 11 sold."), then who,
+  "R-FL", what they did and when, and the range; five show and the rest open in place; a name
+  opens the member. It is absent while loading, when it failed, and while Congress trades are
+  not switched on; nothing above it moved.
 - **Insiders.** Text tabs with a brass underline and the live status beside them, filter chips,
   then the lead: the biggest open-market trade among the latest filings in the current filter,
   sales included ("A 10% owner sold $45.8 million of Talos Energy."), with the stock's three
@@ -255,6 +259,43 @@ The price on a company page is the largest thing in the app: Instrument Serif at
   logo, every trade as a dot) that opens in place to the individual trades, each the usual
   row (`src/lib/clusters.ts`, `ClusterRow`). The Leaderboard leads with the company at the top ("One insider put
   $1.2 billion into Republic Services."), who is next, and its line with the last trade marked.
+  - **Congress** is the tab's third view, beside Live trades and Leaderboard: the stock trades
+    members of the House report (`CongressScreen`). Everything about Congress lives in this
+    tab; no other tab carries it. One row of chips that combine (Buys, Sells · Democrats,
+    Republicans · $15K+, $100K+, $1M+; see Controls), then the lead: the trade in the highest
+    range among the reports of the past 30 days ("Nancy Pelosi's spouse bought $1 million to
+    $5 million of Bloom Energy."), a byline with party, seat, the day of the trade and how long
+    the report took, and the stock's three months with the trade marked. Under it, day labels
+    by the day the report was filed ("FILED THU, NOV 12") and rows: a serif headline ("Taylor
+    buys Broadcom") with the range in green or red ("$1K–$15K"), the member's name as a link
+    with "R-OH" and whose account it was when not their own ("spouse"), the stock's small
+    line with the trade as a dot, and a mono line of its own: ticker, the day of the trade,
+    "FILED 7 DAYS LATER". A row opens the company; the name opens the member.
+    - **Amounts are ranges, always.** The law asks for a range ("$15,001 to $50,000"), so the
+      app shows the range and never a figure inside it. Totals add the low ends and the high
+      ends and are ranges too ("$3.4M–$9.8M"); a total with an open-ended range reads "At
+      least $50M". Only a filer who wrote a dollar figure gets one. Wording and sums live in
+      `src/lib/congress.ts`, with tests.
+    - **Party is a letter, never a colour.** "D-CA", "R-OH" in the text grey. Green and red
+      stay with money.
+    - **Not switched on.** While the backend has no Congress tables the view is one state:
+      "NOT SWITCHED ON YET / Congress trades aren't switched on yet." No chips, no sample rows.
+    - The live status and the info button now sit at the right end of the title's line (they
+      shared the tab row when it held two tabs).
+- **Member of Congress** (pushed from a name in the Congress view, a company's Congress
+  trades, or search). A mono "CONGRESS" in the bar; the name in the serif; "Democrat ·
+  California's 11th district"; one sentence in the story size with its counts marked
+  ("Reported eight stock buys and eight sales. Typically files 24 days after trading."). A
+  mono grid of six: stock buys and sales (the count in the label, the total as a range),
+  the typical filing delay (the median), how many were reported after the law's 45 days,
+  other assets (options, bonds, funds: listed, tagged, never counted as stock), the latest
+  report. **Most traded**: the usual stock rows with "1 buy · 1 sale · last Jan 16" and the
+  total range, five at first. **Original filings**: one row per report with the day, how many
+  trades it holds and the Clerk's number, each opening the PDF. A report filed on paper is a
+  scanned image: its row says so, and a note says its trades are not in the lists.
+  **Every trade**: newest first, "Bought Apple", the day, the account, the delay, the range,
+  and a tag for anything that is not a plain stock. A trade dated after its own report (a
+  typing slip in the filing) is shown as filed, with no delay.
 - **Insider** (pushed from a name). A mono "INSIDER" in the bar; the name in the serif; where
   they file, one row per company with its logo ("Director at Salesforce"), each opening the
   company; then one sentence in the story size with its count marked ("Bought five times since
@@ -318,7 +359,9 @@ The price on a company page is the largest thing in the app: Instrument Serif at
 - **Search** (the sheet behind the magnifier and "Add a stock"). Before anything is typed it
   lists Recent (companies opened or added from search on this phone, with Clear) and
   "Insiders are buying" (the four most bought in 90 days, from the leaderboard), under brass
-  small-caps labels. Typing replaces both with results, which now carry logos.
+  small-caps labels. Typing replaces both with results, which now carry logos. From the
+  header's search, a name also lists matching **Members of Congress** under the companies
+  (name, party and seat, how many trades they reported); a row opens the member.
 - **First run.** The first time Today opens with nothing followed, a sheet offers the eight
   companies insiders bought most and asks for up to three ("Follow 3 companies"), or "Skip
   for now". It is offered once per account per phone and never to someone who already
@@ -430,6 +473,9 @@ four hours past the close.
 1. **Text tabs** switch what a screen shows. The current tab is ink with a brass rule that slides.
 2. **Chips** filter the list under them. The selected chip is ink.
 3. **Range pills** on the chart: mono labels, one ink pill that slides.
+   Where filters combine (the Congress view), the chips sit in small groups set apart by a
+   wider gap; one chip per group at most, and tapping the chip that is on turns it off
+   (`ToggleChips`). Nothing selected means everything.
 4. A compact **segmented toggle** sits beside a section heading for a two-way switch.
 5. The **tab bar** is five words; the current one is ink with a brass dot above it. The dot
    slides between tabs.
