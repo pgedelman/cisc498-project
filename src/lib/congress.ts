@@ -269,7 +269,8 @@ export function assetLabel(t: Pick<CongressTrade, "company" | "ticker" | "asset_
     .replace(/\s+(Class [A-Z] )?(Common|Ordinary) (Stock|Shares).*$/i, "")
     .replace(/\s+American Depositary (Shares|Receipts).*$/i, "")
     .trim();
-  return shortCompany(name || t.asset_name, t.ticker);
+  // Without a ticker it is not a listed company (a bond, a fund, a partnership): keep the name as filed.
+  return t.ticker ? shortCompany(name || t.asset_name, t.ticker) : name || t.asset_name;
 }
 
 const VERB: Record<TradeKind, [string, string]> = { buy: ["buys", "bought"], sell: ["sells", "sold"], exchange: ["exchanges", "exchanged"] };

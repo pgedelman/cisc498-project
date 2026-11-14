@@ -176,6 +176,7 @@ describe("words", () => {
     expect(assetLabel(trade({ company: null, ticker: "VSNT", asset_name: "Versant Media Group, Inc. - Class A Common Stock" }))).toBe("Versant Media Group");
     expect(assetLabel(trade({ company: null, ticker: "SONY", asset_name: "Sony Group Corporation American Depositary Shares" }))).toBe("Sony Group");
     expect(assetLabel(trade({ company: null, ticker: null, asset_name: "U.S. Treasury Note due 2/28/2029" }))).toBe("U.S. Treasury Note due 2/28/2029");
+    expect(assetLabel(trade({ company: null, ticker: null, asset_name: "REOF XXX" }))).toBe("REOF XXX");
   });
   it("tags anything that is not a plain stock", () => {
     expect(assetTag("stock")).toBeNull();
