@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
 import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { useOpenInsider } from "../hooks/useInsider";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
 import { useLazySparklines } from "../hooks/usePrices";
@@ -88,6 +89,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const now = useNow();
   const enter = useEntrance("insiders-feed", !feed.isPending);
 
+  const openInsider = useOpenInsider();
   const openCompany = useCallback(
     (item: FeedItem) => {
       if (item.company) navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker });
@@ -141,6 +143,7 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
               chart={lines[row.items[0].company_id] ?? null}
               freshIds={freshIds}
               onShareTrade={shareTrade}
+              onOpenInsider={openInsider}
             />
           ) : (
             <TradeCard
@@ -152,12 +155,13 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
               chart={lines[row.item.company_id] ?? null}
               onPress={() => openCompany(row.item)}
               onShare={() => shareTrade(row.item)}
+              onOpenInsider={() => openInsider(row.item)}
             />
           )}
         </Rise>
       );
     },
-    [now, freshIds, openCompany, rows, enter, openClusters, toggleCluster, lines, shareTrade],
+    [now, freshIds, openCompany, openInsider, rows, enter, openClusters, toggleCluster, lines, shareTrade],
   );
 
   const loadMore = () => {

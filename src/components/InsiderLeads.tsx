@@ -1,12 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
+import { useCompanyTransactions } from "../hooks/useCompany";
 import { useSparklines } from "../hooks/usePrices";
 import type { FeedItem, LeaderboardEntry, SignalDirection } from "../lib/api";
 import { formatCompactCurrency, formatPrice, formatShortDay, prettifyName } from "../lib/format";
 import { leaderLead, phraseText, pickLeadTrade, shortCompany, shortOwner, stakePhrase, tradeLead } from "../lib/headline";
+import { type InsiderRef, insiderName, topInsider } from "../lib/insider";
 import { describeTrade, shortRole } from "../lib/signal";
-import { spacing, themed } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
+import { AppText } from "./AppText";
 import { LeadChart, LeadSkeleton, LeadText } from "./Lead";
 import { Touchable } from "./Touchable";
+import { Skeleton } from "./ui";
 
 /** Three months of closes for a lead's chart. */
 const LEAD_POINTS = 63;
@@ -90,11 +95,14 @@ export function LeaderLead({
   direction,
   loading,
   onOpen,
+  onOpenInsider,
 }: {
   rows: LeaderboardEntry[];
   direction: SignalDirection;
   loading: boolean;
   onOpen: (row: LeaderboardEntry) => void;
+  /** Adds a line under the lead naming who bought (or sold) most there, opening their profile. */
+  onOpenInsider?: (ref: InsiderRef) => void;
 }) {
   const top = rows[0];
   const sparks = useSparklines(top ? [top.company_id] : [], LEAD_POINTS);
@@ -112,6 +120,7 @@ export function LeaderLead({
   ].filter(Boolean).join(" ");
 
   return (
+    <View>
     <Touchable
       style={styles.lead}
       scale={0.99}
@@ -130,9 +139,53 @@ export function LeaderLead({
         markLabel={buying ? "Last buy" : "Last sale"}
       />
     </Touchable>
+    {onOpenInsider ? <LeaderInsider companyId={top.company_id} direction={direction} onOpen={onOpenInsider} /> : null}
+    </View>
+  );
+}
+
+/** The leaderboard counts trades from this many days back. */
+const LEADER_DAYS = 90;
+
+/**
+ * Under the leaderboard's lead: who put the most money into the company at
+ * the top (or took the most out), as a link to their profile. Read from the
+ * company's open-market trades, the same cached query its page uses.
+ */
+function LeaderInsider({ companyId, direction, onOpen }: { companyId: string; direction: SignalDirection; onOpen: (ref: InsiderRef) => void }) {
+  const trades = useCompanyTransactions(companyId, "key", 200);
+  if (trades.isPending) {
+    return (
+      <View style={styles.insider} accessibilityLabel="Loading" accessibilityRole="progressbar">
+        <Skeleton width={210} height={13} />
+      </View>
+    );
+  }
+  const since = new Date(Date.now() - LEADER_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const best = topInsider(trades.data ?? [], direction, since);
+  if (!best) return null;
+  const buying = direction === "buying";
+  const name = insiderName(best.ref.name);
+  const detail = `${formatCompactCurrency(best.total)} over ${best.days} ${best.days === 1 ? "day" : "days"}`;
+  return (
+    <Touchable
+      onPress={() => onOpen(best.ref)}
+      haptic="tick"
+      scale={0.99}
+      style={styles.insider}
+      accessibilityRole="link"
+      accessibilityLabel={`${buying ? "Biggest buyer" : "Biggest seller"}: ${name}, ${detail}. Insider profile`}
+      testID="leader-insider"
+    >
+      <AppText variant="eyebrow" numberOfLines={1}>{buying ? "Biggest buyer" : "Biggest seller"}</AppText>
+      <AppText variant="body" numberOfLines={1} style={styles.insiderName}>{name}</AppText>
+      <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+    </Touchable>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   lead: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
+  insider: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: gutter, minHeight: 44 },
+  insiderName: { flexShrink: 1, fontSize: 15, lineHeight: 21 },
 }));

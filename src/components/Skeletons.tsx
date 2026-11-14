@@ -175,6 +175,47 @@ export function CompanySkeleton() {
   );
 }
 
+/** An insider's profile before it has loaded: name, where they file, the sentence, figures, the record, rows. */
+export function InsiderSkeleton() {
+  return (
+    <View style={styles.page} {...busy}>
+      <View style={styles.inset}>
+        <Skeleton width="72%" height={40} radius={10} style={styles.gapSm} />
+        <View style={styles.insiderAt}>
+          <Skeleton width={28} height={28} radius={14} />
+          <Skeleton width={170} height={14} />
+        </View>
+        <Skeleton width="94%" height={20} radius={7} style={styles.gapLg} />
+        <Skeleton width="80%" height={20} radius={7} style={styles.gapSm} />
+        <Skeleton width="46%" height={20} radius={7} style={styles.gapSm} />
+      </View>
+      <View style={styles.stats}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={styles.stat}>
+            <Skeleton width={84} height={11} />
+            <Skeleton width={68} height={15} style={styles.gapSm} />
+          </View>
+        ))}
+      </View>
+      <View style={[styles.inset, styles.section]}>
+        <Skeleton width={150} height={24} radius={7} />
+        <View style={styles.insiderRecord}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={styles.insiderWindow}>
+              <Skeleton width={56} height={11} />
+              <Skeleton width={74} height={28} radius={8} />
+              <Skeleton width={64} height={11} />
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={styles.gapLg}>
+        <PlainRowsSkeleton rows={3} />
+      </View>
+    </View>
+  );
+}
+
 /** A filing report before it has loaded: company and period, the facts, the summary, bars, the first item. */
 export function ReportSkeleton() {
   return (
@@ -250,6 +291,9 @@ const styles = themed(() => StyleSheet.create({
   pills: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: gutter + 12, paddingTop: 18 },
   stats: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: gutter, paddingTop: sectionGap - 6, rowGap: 20 },
   stat: { width: "50%" },
+  insiderAt: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
+  insiderRecord: { flexDirection: "row", marginTop: 18 },
+  insiderWindow: { flex: 1, gap: 8 },
   reportHead: { paddingTop: spacing.md, gap: 10 },
   reportHero: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: spacing.lg },
   reportFacts: { flexDirection: "row", gap: 14, paddingTop: 18 },

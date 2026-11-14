@@ -7,6 +7,7 @@
 import { clusterRoles } from "./clusters";
 import { type CompanyEarnings, dayHeading, earningsOutcome, formatEps, localDay } from "./earnings";
 import { formatCompactCurrency, prettifyName } from "./format";
+import { type InsiderRef, insiderRef } from "./insider";
 import { countWord, roleSubject, shortOwner, spelledPercent, stakePhrase } from "./headline";
 import type { FilingReport } from "./reports";
 import { metricChange } from "./reports";
@@ -33,6 +34,8 @@ export interface TimelineEntry {
   detail: string | null;
   /** "Why this matters" for one insider's trade: one more plain line, or nothing. */
   note?: string | null;
+  /** One insider's trade: who, so the entry can open their profile, and the name as the detail line starts with it. */
+  insider?: { ref: InsiderRef; label: string };
   /** Money moving: a buy or a beat, a sale or a miss. */
   tone?: "buy" | "sell";
   /** Still to come (the next earnings date). */
@@ -85,6 +88,7 @@ function tradeEntries(trades: TimelineTrade[]): TimelineEntry[] {
         detail: [owner, stakePhrase(describeTrade(t).stakeNote)].filter(Boolean).join(" · "),
         // Worked out from every trade the page holds, so "first" and "largest" mean on record here.
         note: rowNote(t, trades),
+        insider: { ref: insiderRef(t), label: owner },
         target: list.length === 1 ? { type: "form4", accession: t.accession_number } : { type: "trades" },
       };
     }

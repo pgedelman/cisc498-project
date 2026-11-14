@@ -7,6 +7,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Database, Json, Tables } from "../types/database";
 import { ApiError, toApiError } from "./errors";
+import { type InsiderRef, insiderKey } from "./insider";
 import { collapseGroupFilings, MIN_SIGNAL_VALUE } from "./signal";
 import { supabase } from "./supabase";
 
@@ -98,6 +99,7 @@ export const queryKeys = {
   companyEarnings: (companyId: string) => ["company", companyId, "earnings"] as const,
   watchlistExtras: (companyIds: string) => ["watchlist", "extras", companyIds] as const,
   watchlistTrades: (companyIds: string) => ["watchlist", "trades", companyIds] as const,
+  insider: (ref: InsiderRef) => ["insider", insiderKey(ref)] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */
@@ -480,4 +482,25 @@ export async function fetchWatchlistTrades(companyIds: string[], days = 60): Pro
     .limit(200);
   if (error) throw toApiError(error, status);
   return data ?? [];
+}
+
+/** The most filings one profile loads; the screen says so when someone has more. */
+export const INSIDER_TRADES_LIMIT = 300;
+
+/**
+ * Every filing by one person at the companies the app covers, newest first:
+ * by their SEC number, or by exact name for rows that carry none.
+ */
+export async function fetchInsiderTrades(ref: InsiderRef, limit = INSIDER_TRADES_LIMIT): Promise<FeedItem[]> {
+  let query = supabase
+    .from("insider_transactions")
+    .select(`${TRANSACTION_COLUMNS}, company:companies!inner(id, ticker, company_name, cik, logo_url, in_universe)`)
+    .eq("company.in_universe", true);
+  query = ref.cik ? query.eq("insider_cik", ref.cik) : query.is("insider_cik", null).eq("reporting_owner_name", ref.name);
+  const { data, error, status } = await query
+    .order("filing_date", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((row) => ({ ...row, company: one(row.company) }));
 }

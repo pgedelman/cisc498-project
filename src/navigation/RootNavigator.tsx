@@ -15,6 +15,7 @@ const linking = {
     screens: {
       CompanyDetail: "company/:companyId",
       FilingReport: "filing/:reportId",
+      InsiderProfile: "insider/:cik?",
       Settings: "settings",
       MainTabs: {
         screens: { Home: "home", Insiders: "insiders", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },

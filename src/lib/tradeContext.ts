@@ -138,16 +138,23 @@ export function tradeContext(trade: ContextTrade, history: ContextTrade[] = []):
     };
   }
 
-  // The same person's earlier days on this side, each day's lots added up.
+  // The same person's other days on this side, each day's lots added up.
   const earlier = new Map<string, number>();
+  const later = new Map<string, number>();
   let today = trade.total_value;
   for (const h of side) {
     if (!samePerson(h, trade)) continue;
     if (h.transaction_date === trade.transaction_date) today += h.total_value;
-    else if (h.transaction_date < trade.transaction_date) earlier.set(h.transaction_date, (earlier.get(h.transaction_date) ?? 0) + h.total_value);
+    else {
+      const days = h.transaction_date < trade.transaction_date ? earlier : later;
+      days.set(h.transaction_date, (days.get(h.transaction_date) ?? 0) + h.total_value);
+    }
   }
   const days = [...earlier.keys()].sort();
   const largest = days.length > 0 && today > Math.max(...earlier.values());
+  // "Their largest" has to hold against everything on record, later trades included.
+  const largestOfAll = largest && today > Math.max(0, ...later.values());
+  const onRecord = days.length + later.size + 1;
   const pct = trade.stake_change_pct ?? null;
 
   if (days.length > 0) {
@@ -161,10 +168,10 @@ export function tradeContext(trade: ContextTrade, history: ContextTrade[] = []):
       };
     }
   }
-  if (largest && days.length >= 2) {
+  if (largestOfAll && onRecord >= 3) {
     return {
       kind: "largest",
-      text: `Their largest ${noun} in the app's records, of ${countWord(days.length + 1, true)}.`,
+      text: `Their largest ${noun} in the app's records, of ${countWord(onRecord, true)}.`,
       short: `Their largest ${noun} in the app's records.`,
       routine: false,
     };
@@ -174,7 +181,9 @@ export function tradeContext(trade: ContextTrade, history: ContextTrade[] = []):
     return { kind: "stake", text, short: text, routine: false };
   }
   if (largest) {
-    const text = `Larger than their earlier ${noun} in the app's records.`;
+    const text = days.length === 1
+      ? `Larger than their earlier ${noun} in the app's records.`
+      : `Larger than any of their earlier ${noun}s in the app's records.`;
     return { kind: "largest", text, short: text, routine: false };
   }
   if (days.length === 0) {

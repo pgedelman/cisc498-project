@@ -24,6 +24,7 @@ import { amountText } from "../components/TradeCard";
 import { ChangeText, RowDivider, SectionHeader, SkeletonRows, TickerAvatar, UpdatedLine } from "../components/ui";
 import { useEarningsCalendar, useWatchlistExtras } from "../hooks/useEarnings";
 import { useFirstRunOffered } from "../hooks/useDiscover";
+import { useOpenInsider } from "../hooks/useInsider";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useLastVisit } from "../hooks/useLastVisit";
 import { useNow } from "../hooks/useNow";
@@ -196,6 +197,7 @@ export function HomeScreen() {
     (companyId: string, ticker?: string) => navigation.navigate("CompanyDetail", { companyId, ticker }),
     [navigation],
   );
+  const openInsider = useOpenInsider();
   const openTrade = useCallback((item: BigBuy) => item.company && openCompany(item.company.id, item.company.ticker), [openCompany]);
 
   const refreshing = reports.isRefetching || upcoming.isRefetching || reported.isRefetching || markets.isRefetching;
@@ -257,7 +259,7 @@ export function HomeScreen() {
       <>
       <SinceStrip items={news} since={since} now={now} onOpen={openNews} />
       <Animated.View style={styles.hero} entering={FadeInDown.duration(motion.enter).delay(0)}>
-        <BiggestBuys now={now} onOpen={openTrade} />
+        <BiggestBuys now={now} onOpen={openTrade} onOpenInsider={openInsider} />
         <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" what="Insider trades" now={now} style={styles.updated} />
       </Animated.View>
 

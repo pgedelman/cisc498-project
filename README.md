@@ -14,6 +14,12 @@ against the filing, and a **Report Score** computed only from the reported numbe
 counted risk changes. An **earnings calendar** shows who reports next and whether insiders
 bought in the 30 days before.
 
+Every trade read in detail carries one plain line on **why it matters** (routine, one of
+several insiders buying within days, a first buy in months, their largest), and every insider
+has a **profile**: where they file, each open-market buy with the stock's move one, three and
+six months later, and all their filings. Both are worked out on the phone from the public
+tables; a window that has not passed, or has no prices, reads "not yet", never zero.
+
 The app has five tabs: **Home · Insiders · Filings · Earnings · Watchlist**.
 
 > Information provided is strictly for educational and analytical purposes and does not
@@ -162,9 +168,9 @@ src/
   config/env.ts                       EXPO_PUBLIC_* config; refuses secret/service_role keys
   lib/                                supabase client, secure storage adapter, API, Finnhub, push, cache
   store/authStore.ts                  Zustand auth state (session restore on boot)
-  navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Report, Settings)
+  navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Insider, Report, Settings)
   screens/                            Home, Insiders (Feed + Signals), Filings, Earnings, Watchlist,
-                                      CompanyDetail, FilingReport, Settings, auth screens
+                                      CompanyDetail, InsiderProfile, FilingReport, Settings, auth screens
   components/                         TradeCard, SentimentGauge, BuySellChart, TickerSearchModal, …
   __tests__/                          Jest unit + component tests
 supabase/
@@ -365,7 +371,7 @@ Notes:
 ## Testing
 
 ```bash
-npm run verify           # TypeScript + Jest (115 tests) + client secret scan
+npm run verify           # TypeScript + Jest (319 tests) + client secret scan
 npm run test:functions   # Deno tests for both Edge Functions (128 tests, real SEC fixtures, recorded model replies)
 npm run test:db          # migrations + WISI / Insider Signal / reports / earnings / RLS checks on a local PostgreSQL
 ```

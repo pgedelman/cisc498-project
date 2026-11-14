@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +13,7 @@ import { Button } from "./Button";
 import { Sparkline } from "./Charts";
 import { CountUp } from "./CountUp";
 import { ShareCardSheet } from "./ShareCardSheet";
+import { Touchable } from "./Touchable";
 import { CompanyTradeNote } from "./TradeNote";
 import { changeLabel, IconButton, TickerAvatar } from "./ui";
 
@@ -28,6 +30,7 @@ export function BuyStory({
   now,
   onClose,
   onOpenCompany,
+  onOpenInsider,
 }: {
   items: BigBuy[];
   sparks?: Record<string, SparkData>;
@@ -36,6 +39,8 @@ export function BuyStory({
   now: number;
   onClose: () => void;
   onOpenCompany: (item: BigBuy) => void;
+  /** Makes the buyer's name a link to their profile. */
+  onOpenInsider?: (item: BigBuy) => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -120,9 +125,27 @@ export function BuyStory({
                   ) : (
                     <AppText style={styles.amount}> </AppText>
                   )}
-                  <AppText variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.who}>
-                    {role ? `${owner}, ${role}` : owner}
-                  </AppText>
+                  {onOpenInsider ? (
+                    <Touchable
+                      onPress={() => onOpenInsider(item)}
+                      haptic="tick"
+                      scale={0.98}
+                      hitSlop={{ top: 8, bottom: 8 }}
+                      style={styles.whoLink}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${role ? `${owner}, ${role}` : owner}. Insider profile`}
+                      testID="story-insider"
+                    >
+                      <AppText variant="body" color={colors.textSecondary} numberOfLines={2} style={[styles.who, styles.whoText]}>
+                        {role ? `${owner}, ${role}` : owner}
+                      </AppText>
+                      <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
+                    </Touchable>
+                  ) : (
+                    <AppText variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.who}>
+                      {role ? `${owner}, ${role}` : owner}
+                    </AppText>
+                  )}
                 </View>
                 <View style={{ height: chartH, marginTop: spacing.xl }}>
                   {near && line && line.closes.length >= 2 ? (
@@ -181,6 +204,8 @@ const styles = themed(() => StyleSheet.create({
   company: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   amount: { ...fonts.serif, fontSize: 76, lineHeight: 80, letterSpacing: -1.6, color: colors.buy, marginTop: spacing.xl },
   who: { fontSize: 18, lineHeight: 25 },
+  whoLink: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%", minHeight: 30 },
+  whoText: { flexShrink: 1 },
   since: { fontSize: 17, marginTop: spacing.md },
   page: { paddingBottom: spacing.md },
   noteFirst: { marginTop: spacing.sm },

@@ -28,7 +28,16 @@ const CHART_H = 172;
  * the stock's last three months with the buy marked on the line. A quiet week
  * falls back to the month.
  */
-export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBuy) => void }) {
+export function BiggestBuys({
+  now,
+  onOpen,
+  onOpenInsider,
+}: {
+  now: number;
+  onOpen: (item: BigBuy) => void;
+  /** From the full story: the buyer's profile. */
+  onOpenInsider?: (item: BigBuy) => void;
+}) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const [story, setStory] = useState<number | null>(null);
@@ -184,6 +193,14 @@ export function BiggestBuys({ now, onOpen }: { now: number; onOpen: (item: BigBu
           setStory(null);
           onOpen(item);
         }}
+        onOpenInsider={
+          onOpenInsider
+            ? (item) => {
+                setStory(null);
+                onOpenInsider(item);
+              }
+            : undefined
+        }
       />
     </View>
   );

@@ -96,6 +96,20 @@ describe("why a trade matters", () => {
     expect(tradeContext(trade(), [trade({ transaction_date: "2026-08-20", total_value: 10_000 })])?.text).toBe("Larger than their earlier buy in the app's records.");
   });
 
+  it("calls a buy their largest only when nothing later on record is bigger", () => {
+    const first = trade({ transaction_date: "2026-08-01", total_value: 60_000 });
+    const second = trade({ transaction_date: "2026-08-20", total_value: 90_000 });
+    const third = trade({ transaction_date: "2026-09-01", total_value: 200_000 });
+    const fourth = trade({ transaction_date: "2026-09-10", total_value: 150_000 });
+    const all = [first, second, third, fourth];
+    expect(tradeContext(third, all)?.text).toBe("Their largest buy in the app's records, of four.");
+    // Bigger than the one before it, but not their largest: the smaller claim, or none.
+    expect(tradeContext(second, all)?.text).toBe("Larger than their earlier buy in the app's records.");
+    expect(tradeContext(fourth, all)).toBeNull();
+    const fifth = trade({ transaction_date: "2026-08-25", total_value: 120_000 });
+    expect(tradeContext(fifth, [...all, fifth])?.text).toBe("Larger than any of their earlier buys in the app's records.");
+  });
+
   it("says when the stake changed a lot", () => {
     const earlier = [trade({ transaction_date: "2026-08-20", total_value: 500_000 })];
     expect(tradeContext(trade({ stake_change_pct: 51.4 }), earlier)?.text).toBe("It raised their stake by 51%.");

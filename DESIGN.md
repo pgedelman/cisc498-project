@@ -166,6 +166,28 @@ Three typefaces, each with one job (bundled in `assets/fonts`, all OFL):
   logo, every trade as a dot) that opens in place to the individual trades, each the usual
   row (`src/lib/clusters.ts`, `ClusterRow`). The Leaderboard leads with the company at the top ("One insider put
   $1.2 billion into Republic Services."), who is next, and its line with the last trade marked.
+- **Insider** (pushed from a name). A mono "INSIDER" in the bar; the name in the serif; where
+  they file, one row per company with its logo ("Director at Salesforce"), each opening the
+  company; then one sentence in the story size with its count marked ("Bought five times since
+  July 2026. The stock was higher a month later after four of them."). It talks about the
+  longest window at least half of the buys are old enough for, and says "Too soon to say"
+  when none is. A mono grid: open-market buys and sales (how many, how much), routine
+  filings, on record since. **Track record**: three columns (1, 3, 6 months) with the average
+  move in the serif and "higher 3 of 4" under it, then one row per buy (a day's lots are one
+  buy): the day, the ticker and the amount, and the stock's move after each window in the
+  mono face. A window that has not ended, or has no stored closes, reads "not yet" in grey:
+  never a zero, never in an average. When nothing can be measured, the section is one line
+  ("Nothing to measure yet.") with the day the first result needs prices for. Six buys show;
+  the rest open in place; a row opens the company. **Every filing**: the usual trade rows,
+  newest first, saying what was traded instead of repeating the name, with the
+  why-this-matters line; each opens the company. The page ends by saying what the records
+  cover. People are matched by SEC number, or by exact filed name when a row has none; only
+  companies the app covers are listed. Maths in `src/lib/trackRecord.ts`, with tests.
+  - **Ways in.** The buyer's line in the buy story; the name under a single insider's entry
+    on a company's Timeline and in its Insider trades; the name in a feed row and in a
+    group's opened trades; "BIGGEST BUYER" (or seller) under the leaderboard's lead. A name
+    inside a row is its own target with room around it, and the row keeps its own tap;
+    screen readers get "Open ...'s profile" as an action on the row.
 - **Filings.** The lead is the week's most important report as a short story: a sentence from
   the report's own counts ("Microsoft added 7 new risks while revenue grew 18.8%."), the passage
   behind it in the company's words beside a brass rule (the most severe new risk, its quote and
@@ -289,8 +311,8 @@ the app already holds (`src/lib/tradeContext.ts`, with tests). No score, no verd
   single insider's entry, in fewer words ("One of three who bought within days."); "first on
   record" and stake changes are left out there, because they would repeat down the list or
   restate the line above. A company's Insider trades: only the routine line, under routine
-  filings. The insider profile's list of trades. Feed rows carry no note: they are dense
-  already.
+  filings. The insider profile's list of filings, where "their largest" has to hold against
+  later trades too. Feed rows carry no note: they are dense already.
 
 ## Market hours
 
@@ -395,7 +417,7 @@ and no box (`src/components/StateViews.tsx`, `src/components/Skeletons.tsx`).
   a lead (label, sentence lines, byline, chart), list rows, filing rows (meta line, two lines
   of headline, facts), Home's tile shelf, the Earnings day strip and rows, the calendar's wall
   of logos, watchlist panels, the company page (name, price, sentence, chart, range pills,
-  stats) and a report. Skeleton blocks breathe slowly, and stay still with Reduce Motion. The
+  stats), an insider's profile and a report. Skeleton blocks breathe slowly, and stay still with Reduce Motion. The
   one moment with no known shape, restoring the session, is a mono label over a short brass
   rule that breathes.
 - **Empty** and **not loaded** are a brass small-caps label ("NOTHING YET", "NO MATCH", "NOT

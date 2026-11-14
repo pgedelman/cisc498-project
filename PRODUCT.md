@@ -19,7 +19,10 @@ mobile data. They know what a stock is and roughly what an insider is; they do n
 InsiderPulse turns three public SEC and market data streams into one glanceable app:
 
 1. **What insiders did** — Form 4 open-market buys and sells, live, with the noise (planned 10b5-1
-   sales, tax sales, option cash-outs, awards) separated out.
+   sales, tax sales, option cash-outs, awards) separated out. Each trade read in detail says in
+   one line why it matters, and each insider has a profile with a track record: what the stock
+   did one, three and six months after each of their open-market buys. These are counts and
+   price moves from the app's own records, worded as such; they are not a rating of the person.
 2. **What the company had to admit** — each 10-K / 10-Q compared with the previous one: new and
    dropped risk factors, revenue and profit, in plain English with quotes checked word for word
    against the filing.

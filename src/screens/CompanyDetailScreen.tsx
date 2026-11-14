@@ -21,6 +21,7 @@ import { TradeCard } from "../components/TradeCard";
 import { changeLabel, Divider, SectionHeader, Skeleton, useBottomSpace } from "../components/ui";
 import { useCompany, useCompanyRealtime, useCompanyTransactions, useInsiderActivity } from "../hooks/useCompany";
 import { useCompanyEarnings } from "../hooks/useEarnings";
+import { useOpenInsider } from "../hooks/useInsider";
 import { useLivePrice } from "../hooks/useLivePrice";
 import { useNow } from "../hooks/useNow";
 import { marketState } from "../lib/marketClock";
@@ -82,6 +83,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const [compact, setCompact] = useState(false);
 
   const company = useCompany(companyId);
+  const openInsider = useOpenInsider();
   // No shared-element transition from the row (not dependable on the native stack): the header rises in instead.
   const enter = useEntrance(`company-${companyId}`, !company.isPending);
   const bottomSpace = useBottomSpace();
@@ -420,7 +422,12 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       {timeline.length ? (
         <View style={styles.section}>
           <SectionHeader title="Timeline" right={<AppText variant="eyebrow">Past year</AppText>} />
-          <Timeline entries={timeline} now={now} onOpen={openTimeline} />
+          <Timeline
+            entries={timeline}
+            now={now}
+            onOpen={openTimeline}
+            onOpenInsider={(ref) => openInsider({ insider_cik: ref.cik, reporting_owner_name: ref.name })}
+          />
         </View>
       ) : null}
 
@@ -454,6 +461,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
                 highlighted={trade.accession_number === highlightAccession}
                 onPress={() => Linking.openURL(secFilingUrl(detail.cik, trade.accession_number))}
                 onShare={() => setShared(trade)}
+                onOpenInsider={() => openInsider(trade)}
                 // The Timeline above says why an open-market trade matters; here only routine filings are explained.
                 note={routineNote(trade)}
               />

@@ -25,6 +25,8 @@ export type AppStackParamList = {
     highlight?: "earnings";
   };
   FilingReport: { reportId: string; ticker?: string };
+  /** One insider: by SEC number (CIK), or by the exact filed name when a row has none. */
+  InsiderProfile: { cik?: string; name?: string };
   Settings: undefined;
   Alerts: undefined;
 };

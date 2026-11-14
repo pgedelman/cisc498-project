@@ -32,6 +32,7 @@ function ClusterRowComponent({
   onToggle,
   onOpenTrade,
   onShareTrade,
+  onOpenInsider,
   chart,
   freshIds,
 }: {
@@ -42,6 +43,8 @@ function ClusterRowComponent({
   onOpenTrade: (item: Item) => void;
   /** Touch and hold one of the trades inside: share it. */
   onShareTrade?: (item: Item) => void;
+  /** Makes each member's name a link to that insider's profile. */
+  onOpenInsider?: (item: Item) => void;
   chart: SparkData | null;
   freshIds: ReadonlySet<string>;
 }) {
@@ -130,6 +133,7 @@ function ClusterRowComponent({
               chart={chart}
               onPress={() => onOpenTrade(item)}
               onShare={onShareTrade ? () => onShareTrade(item) : undefined}
+              onOpenInsider={onOpenInsider ? () => onOpenInsider(item) : undefined}
             />
           ))}
           <View style={styles.rule} pointerEvents="none" />

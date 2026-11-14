@@ -13,6 +13,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { AmountText, RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { useOpenInsider } from "../hooks/useInsider";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useSparklines } from "../hooks/usePrices";
 import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirection } from "../lib/api";
@@ -23,6 +24,7 @@ import { colors, gutter, spacing, themed } from "../theme";
 /** Index companies ranked by how many dollars insiders put in (or took out) in 90 days. */
 export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const navigation = useNavigation();
+  const openInsider = useOpenInsider();
   const [direction, setDirection] = useState<SignalDirection>("buying");
   const board = useQuery({ queryKey: queryKeys.leaderboard(direction), queryFn: () => fetchLeaderboard(direction) });
   const rows = board.data ?? [];
@@ -88,6 +90,7 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
               direction={direction}
               loading={board.isPending && !board.isPaused}
               onOpen={(row) => navigation.navigate("CompanyDetail", { companyId: row.company_id, ticker: row.ticker })}
+              onOpenInsider={(ref) => openInsider({ insider_cik: ref.cik, reporting_owner_name: ref.name })}
             />
           </Rise>
           <View style={styles.window}>

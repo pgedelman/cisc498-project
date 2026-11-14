@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { CompanySummary, InsiderTransaction } from "../lib/api";
@@ -15,7 +16,7 @@ import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/hea
 import type { Sparkline as SparkData } from "../lib/prices";
 import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
-import { RowPressable } from "./Touchable";
+import { RowPressable, Touchable } from "./Touchable";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
 import { RowChart } from "./RowChart";
@@ -43,6 +44,42 @@ export interface TradeCardProps {
    * Feed rows with a chart never carry one.
    */
   note?: string | null;
+  /**
+   * Makes the insider's name its own tap target (and a screen-reader action)
+   * that opens their profile. The rest of the row keeps its own tap.
+   */
+  onOpenInsider?: () => void;
+  /**
+   * On a page that is already about the insider (their profile): the second
+   * line says what was traded and when, as on a company's page, instead of
+   * repeating their name.
+   */
+  ownPage?: boolean;
+}
+
+/** The insider's name as a link inside a row, with room around it for a finger. A headline name carries a faint chevron; a name in a caption line is only a shade brighter than the words after it. */
+function NameLink({ text, strong, onPress }: { text: string; strong?: boolean; onPress: () => void }) {
+  return (
+    <Touchable
+      // On the web a click would also reach the row around it: the name's tap is its own.
+      onPress={(e) => {
+        e?.stopPropagation?.();
+        onPress();
+      }}
+      haptic="tick"
+      scale={0.98}
+      hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+      style={styles.nameLink}
+      accessibilityRole="link"
+      accessibilityLabel={`${text}, insider profile`}
+      testID="trade-insider"
+    >
+      <AppText variant={strong ? "bodyStrong" : "caption"} color={strong ? colors.text : colors.textSecondary} numberOfLines={1} style={styles.nameText}>
+        {text}
+      </AppText>
+      {strong ? <Ionicons name="chevron-forward" size={13} color={colors.textFaint} /> : null}
+    </Touchable>
+  );
 }
 
 /** "+$2.1M" for buys, "−$450K" for sales, the plain amount (or share count) for everything else. */
@@ -58,22 +95,34 @@ export function amountText(trade: InsiderTransaction, story: TradeStory): string
  * One insider trade as a list row: logo, ticker and what happened, the amount
  * in green or red on the right with the time under it.
  */
-function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, onShare, chart, note }: TradeCardProps) {
-  const sharing = onShare
-    ? {
-        onLongPress: () => {
-          tap();
-          onShare();
-        },
-        accessibilityActions: [{ name: "share", label: "Share this trade" }],
-        onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
-          if (e.nativeEvent.actionName === "share") onShare();
-        },
-      }
-    : null;
+function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 0, onPress, onShare, chart, note, onOpenInsider, ownPage }: TradeCardProps) {
+  const owner = prettifyName(trade.reporting_owner_name);
+  // Touch and hold shares; screen readers get sharing and the insider's profile as actions of the row.
+  const actions = [
+    onShare ? { name: "share", label: "Share this trade" } : null,
+    onOpenInsider ? { name: "insider", label: `Open ${owner}'s profile` } : null,
+  ].filter((a): a is { name: string; label: string } => !!a);
+  const sharing = {
+    ...(onShare
+      ? {
+          onLongPress: () => {
+            tap();
+            onShare();
+          },
+        }
+      : null),
+    ...(actions.length
+      ? {
+          accessibilityActions: actions,
+          onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+            if (e.nativeEvent.actionName === "share") onShare?.();
+            if (e.nativeEvent.actionName === "insider") onOpenInsider?.();
+          },
+        }
+      : null),
+  };
   const charted = chart !== undefined && !!company;
   const story = describeTrade(trade);
-  const owner = prettifyName(trade.reporting_owner_name);
   const role = shortRole(trade.owner_title);
   const who = role ? `${owner} · ${role}` : owner;
   const when = timeAgo(trade.filing_date, now);
@@ -100,9 +149,20 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
   const title = company
     ? tradeHeadline({ company: shortCompany(company.company_name, company.ticker), role, kind: story.kind, action: story.action })
     : owner;
-  const line = company
+  const line = company && !ownPage
     ? [shortOwner(owner), stakePhrase(story.stakeNote), relatedFilers > 0 ? extras[extras.length - 1] : null].filter(Boolean).join(" · ")
     : [`${story.action} ${formatShortDay(trade.transaction_date, now)}`, shares, stakePhrase(story.stakeNote)].filter(Boolean).join(" · ");
+
+  // With a profile to open, the name leads the line as its own link and the rest follows it.
+  const rest = [stakePhrase(story.stakeNote), relatedFilers > 0 ? extras[extras.length - 1] : null].filter(Boolean).join(" · ");
+  const who_ = company && onOpenInsider ? (
+    <View style={styles.lineRow}>
+      <NameLink text={shortOwner(owner)} onPress={onOpenInsider} />
+      {rest ? <AppText variant="caption" numberOfLines={1} style={styles.lineRest}>{`· ${rest}`}</AppText> : null}
+    </View>
+  ) : (
+    <AppText variant="caption" numberOfLines={1}>{line}</AppText>
+  );
 
   const amount = <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />;
 
@@ -127,7 +187,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           </View>
           <View style={styles.under}>
             <View style={styles.underText}>
-              <AppText variant="caption" numberOfLines={1}>{line}</AppText>
+              {who_}
               <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>{`${company.ticker} · ${brief}`}</AppText>
             </View>
             <RowChart line={chart} marks={story.kind === "buy" || story.kind === "sell" ? [{ day: trade.transaction_date, kind: story.kind }] : []} />
@@ -152,15 +212,22 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
           <AppText variant="rowTitle" numberOfLines={1} color={story.routine ? colors.textSecondary : colors.text}>
             {title}
           </AppText>
+        ) : onOpenInsider ? (
+          <View style={styles.lineRow}>
+            <NameLink text={title} strong onPress={onOpenInsider} />
+            {role ? <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.roleRest}>{role}</AppText> : null}
+          </View>
         ) : (
           <AppText variant="bodyStrong" numberOfLines={1}>
             {title}
             {role ? <AppText variant="caption" color={colors.textMuted}>{`  ${role}`}</AppText> : null}
           </AppText>
         )}
-        <AppText variant="caption" numberOfLines={1}>
-          {line}
-        </AppText>
+        {company ? who_ : (
+          <AppText variant="caption" numberOfLines={1}>
+            {line}
+          </AppText>
+        )}
         {note ? (
           <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={styles.note} testID="row-note">
             {note}
@@ -198,4 +265,10 @@ const styles = themed(() => StyleSheet.create({
   underText: { flex: 1, minWidth: 0, gap: 3 },
   meta: { textTransform: "uppercase" },
   note: { marginTop: 2 },
+  lineRow: { flexDirection: "row", alignItems: "center", minWidth: 0 },
+  nameLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1, maxWidth: "78%" },
+  nameText: { flexShrink: 1 },
+  // A margin, not a leading space: the web drops a space that opens a block of text.
+  lineRest: { flexShrink: 1, minWidth: 0, marginLeft: 4 },
+  roleRest: { flexShrink: 1, minWidth: 0, marginLeft: 7 },
 }));
