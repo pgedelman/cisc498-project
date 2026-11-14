@@ -14,7 +14,7 @@ import {
 import { tap } from "../lib/haptics";
 import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
 import type { Sparkline as SparkData } from "../lib/prices";
-import { describeTrade, shortRole, type TradeStory } from "../lib/signal";
+import { describeTrade, shortRole, type TradeStory, tradeTone } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { RowPressable, Touchable } from "./Touchable";
 import { AmountText, TickerAvatar } from "./ui";
@@ -171,7 +171,9 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     <AppText variant="caption">{line}</AppText>
   );
 
-  const amount = <AmountText text={amountText(trade, story)} tone={story.routine ? "neutral" : story.tone} />;
+  // Green and red are for open-market trades an insider chose to make; a routine sale is never red.
+  const tone = story.routine ? "neutral" : tradeTone(trade);
+  const amount = <AmountText text={amountText(trade, story)} tone={tone} />;
 
   // Feed rows: the headline and amount share the first line; who, ticker and time sit beside the chart.
   if (charted) {
@@ -197,7 +199,7 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
               {who_}
               <AppText variant="mono" tabular numberOfLines={1} style={styles.meta}>{`${company.ticker} · ${brief}`}</AppText>
             </View>
-            <RowChart line={chart} marks={story.kind === "buy" || story.kind === "sell" ? [{ day: trade.transaction_date, kind: story.kind }] : []} />
+            <RowChart line={chart} marks={tone === "buy" || tone === "sell" ? [{ day: trade.transaction_date, kind: tone }] : []} />
           </View>
         </View>
       </RowPressable>

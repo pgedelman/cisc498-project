@@ -66,3 +66,46 @@ describe("elevation steps", () => {
     }
   });
 });
+
+describe("the loss colour", () => {
+  const over = (fg: string, alpha: number, bg: string) => {
+    const f = parseInt(fg.slice(1), 16);
+    const b = parseInt(bg.slice(1), 16);
+    const ch = (s: number) => Math.round(((f >> s) & 255) * alpha + ((b >> s) & 255) * (1 - alpha));
+    return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
+  };
+  const alphaOf = (rgba: string) => Number(/,\s*([\d.]+)\)$/.exec(rgba)?.[1]);
+
+  it.each(["dark", "light"] as const)("reads at 4.5:1 or better as text on the page and on a card (%s)", (scheme) => {
+    inScheme(scheme, () => {
+      expect(contrast(colors.sell, elevation.canvas)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.sell, elevation.card)).toBeGreaterThanOrEqual(4.5);
+      // On its own tint over a card (a missed quarter in the calendar, an error toast).
+      expect(contrast(colors.sell, over(colors.sell, alphaOf(colors.sellMuted), elevation.card))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it("in dark mode also holds on raised fills", () => {
+    inScheme("dark", () => expect(contrast(colors.sell, elevation.raised)).toBeGreaterThanOrEqual(4.5));
+  });
+
+  it("is a red-orange, not a pure red: clearly more green than blue in it", () => {
+    for (const scheme of ["dark", "light"] as const) {
+      inScheme(scheme, () => {
+        const n = parseInt(colors.sell.slice(1), 16);
+        const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        expect(r).toBeGreaterThan(g);
+        expect(g).toBeGreaterThan(b + 20);
+      });
+    }
+  });
+
+  it("the neutral tone for routine sales is readable too", () => {
+    for (const scheme of ["dark", "light"] as const) {
+      inScheme(scheme, () => {
+        expect(contrast(colors.textSecondary, elevation.canvas)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors.textSecondary, elevation.card)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  });
+});

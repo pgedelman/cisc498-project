@@ -4,6 +4,8 @@ import {
   describeTrade,
   formatPoints,
   normalizeSignalLabel,
+  routineSale,
+  tradeTone,
   shortRole,
   signalDirection,
   signalLabel,
@@ -148,5 +150,65 @@ describe("summaries", () => {
     });
     const out = collapseGroupFilings([row("a"), row("b"), row("c", "c2"), row("d", "c1", 5)]);
     expect(out.map((r) => [r.id, r.relatedFilers])).toEqual([["a", 1], ["c", 0], ["d", 0]]);
+  });
+});
+
+describe("which sales are red", () => {
+  const sale = { transaction_code: "S", parser_version: 2 };
+
+  it("an open-market sale the insider chose to make is the only red one", () => {
+    expect(routineSale(sale)).toBeNull();
+    expect(tradeTone(sale)).toBe("sell");
+    expect(tradeTone({ ...sale, is_10b5_1: false, is_sell_to_cover: false, is_option_sale: false, price_suspect: false })).toBe("sell");
+  });
+
+  it.each([
+    [{ ...sale, is_10b5_1: true }, "plan"],
+    [{ ...sale, is_sell_to_cover: true }, "tax"],
+    [{ ...sale, is_option_sale: true }, "options"],
+    [{ ...sale, price_suspect: true }, "suspect"],
+    [{ transaction_code: "F", parser_version: 2 }, "withholding"],
+    [{ transaction_code: "S", parser_version: 1 }, "unverified"],
+    [{ transaction_code: "S" }, "unverified"],
+  ] as const)("%j is routine (%s) and neutral", (trade, why) => {
+    expect(routineSale(trade)).toBe(why);
+    expect(tradeTone(trade)).toBe("neutral");
+  });
+
+  it("a tax sale under a plan is still routine, and says the more specific reason", () => {
+    expect(routineSale({ ...sale, is_10b5_1: true, is_sell_to_cover: true })).toBe("tax");
+  });
+
+  it("buys are green unless planned; awards, exercises and gifts are neutral and are not sales", () => {
+    expect(tradeTone({ transaction_code: "P", parser_version: 2 })).toBe("buy");
+    expect(tradeTone({ transaction_code: "P", parser_version: 2, is_10b5_1: true })).toBe("neutral");
+    for (const code of ["A", "M", "X", "C", "G", "J", ""]) {
+      expect(tradeTone({ transaction_code: code, parser_version: 2 })).toBe("neutral");
+      expect(routineSale({ transaction_code: code, parser_version: 2 })).toBeNull();
+    }
+    expect(routineSale({ transaction_code: "P", parser_version: 2 })).toBeNull();
+  });
+
+  it("agrees with the database's signal_direction and with how the row is described, for every combination", () => {
+    for (const code of ["P", "S", "F", "A", "M", "G", "s"]) {
+      for (const bits of Array.from({ length: 32 }, (_, i) => i)) {
+        const trade = {
+          transaction_code: code,
+          is_10b5_1: !!(bits & 1),
+          is_sell_to_cover: !!(bits & 2),
+          is_option_sale: !!(bits & 4),
+          price_suspect: !!(bits & 8),
+          parser_version: bits & 16 ? 2 : 1,
+        };
+        const direction = signalDirection({ ...trade, transaction_code: code.toUpperCase() });
+        const tone = tradeTone(trade);
+        expect(tone).toBe(direction > 0 ? "buy" : direction < 0 ? "sell" : "neutral");
+        // Red exactly when it is a sale that is not routine.
+        expect(tone === "sell").toBe(code.toUpperCase() === "S" && routineSale(trade) === null);
+        // Anything the row's own description calls routine is never red.
+        const story = describeTrade({ ...trade, shares: 100, price_per_share: 10, total_value: 1000 });
+        if (story.routine) expect(tone).toBe("neutral");
+      }
+    }
   });
 });

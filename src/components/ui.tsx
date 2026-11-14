@@ -253,9 +253,13 @@ export function ChangeText({ change, digits = 2, style }: { change: number | nul
   );
 }
 
-/** A signed amount as coloured text ("+$3.0M" green, "−$450K" red), for trade lists. */
+/**
+ * A signed amount as coloured text ("+$3.0M" green, "−$450K" red), for trade
+ * lists. A neutral amount (a routine sale, an award, an exercise) is the
+ * secondary grey: quieter than a real trade, never red.
+ */
 export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone; size?: number }) {
-  const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
+  const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.textSecondary;
   return (
     <AppText variant="figure" tabular style={{ color, fontSize: size }} numberOfLines={1}>
       {text}

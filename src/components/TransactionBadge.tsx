@@ -10,10 +10,14 @@ const toneColors = () => ({
   neutral: { fg: colors.neutral, bg: colors.neutralMuted, icon: "swap-horizontal" as const },
 });
 
-/** Colour-coded transaction badge: green purchases, red sales, grey everything else. */
-export function TransactionBadge({ code }: { code: string }) {
+/**
+ * Colour-coded transaction badge: green purchases, red open-market sales,
+ * grey everything else. Pass `routine` for a planned, tax or option sale: it
+ * is grey, never red.
+ */
+export function TransactionBadge({ code, routine = false }: { code: string; routine?: boolean }) {
   const info = describeTransactionCode(code);
-  const tone = toneColors()[info.tone];
+  const tone = toneColors()[routine ? "neutral" : info.tone];
   return (
     <View
       style={[styles.badge, { backgroundColor: tone.bg }]}

@@ -13,7 +13,7 @@ colors:
     text-muted: "#8C877D"
     accent: "#D9B26A"
     buy: "#4FD08A"
-    sell: "#F0605A"
+    sell: "#F2785C"
     warning: "#E9B44C"
   light:
     background: "#F4EFE5"
@@ -28,7 +28,8 @@ colors:
     accent: "#8F6A16"
     buy: "#0E7A4E"
     buy-highlight: "#CDEBD8"
-    sell: "#C2402A"
+    sell: "#B5481C"
+    sell-highlight: "#FAE5DB"
     warning: "#9A6B00"
 typography:
   hero: "Instrument Serif 96/100, digits in cells 0.43em wide, -2 tracking on the rest (the price on a company page)"
@@ -118,6 +119,22 @@ The app follows the phone by default; Settings › Appearance pins Auto, Dark or
   tab's dot, the tab underline, the watchlist star.
 - Green = buying / up, red = selling / down. They colour amounts, price moves, chart lines and
   trade dots, and nothing else. Direction is always also carried by a sign or a verb.
+- **The red is a soft red-orange**, not an alarm red: `#F2785C` in dark (7.1:1 on the page,
+  6.6:1 on a card, 5.8:1 on a raised fill) and a burnt `#B5481C` on paper (4.7:1 on the page,
+  5.3:1 on a card, 4.6:1 on its own tint). Tests hold both to 4.5:1 for text.
+- **Red is for a sale someone chose to make, and for a price that fell.** A routine sale is
+  never red: its amount is the secondary grey, its headline is grey, it has no dot on a
+  chart, and in Buying vs. selling it is the neutral bar. A sale is routine when the filing
+  itself says so (`routineSale` and `tradeTone` in `src/lib/signal.ts`, with tests):
+  - sold under a 10b5-1 plan set up in advance (`is_10b5_1`);
+  - sold to pay the tax on vested shares (`is_sell_to_cover`);
+  - sold shares that had just come from exercising options (`is_option_sale`);
+  - shares the company withheld for tax (Form 4 code F);
+  - a row whose filed price is implausible (`price_suspect`), or one read by the first
+    parser, which did not record these flags (`parser_version` under 2): neither can be
+    shown to be a choice, so neither is red.
+  Everything else coded S is an open-market sale and stays red. It is the same rule as the
+  database's `signal_direction`, so lists, charts, leads and the Timeline agree.
 - The key number in a headline is green in dark mode. In light mode it stays ink with a pale
   green highlighter stroke under it (`buy-highlight`), because green text on paper reads weaker.
   A sale is marked the same way in red, and a count of new risks in amber.

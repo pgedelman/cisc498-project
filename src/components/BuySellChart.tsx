@@ -17,8 +17,8 @@ import { AppText } from "./AppText";
 
 export type ChartMetric = "value" | "count";
 
-/** colors.neutral at 45% — routine sales stay visible without competing with real trades. */
-const ROUTINE_COLOR = "rgba(142,142,147,0.5)";
+/** The palette's neutral at half strength: routine sales stay visible without competing with real trades, and are never red. */
+const routineColor = () => `${colors.neutral}80`;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const axisFont = require("../../assets/fonts/Geist-Regular.ttf");
@@ -78,7 +78,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             </AppText>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: ROUTINE_COLOR }]} />
+            <View style={[styles.swatch, { backgroundColor: routineColor() }]} />
             <AppText variant="caption" tabular>
               Planned & tax sales {format(focus ? focus.routine : totals.routine)}
             </AppText>
@@ -120,7 +120,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
               >
                 <BarGroup.Bar points={points.buys} color={colors.buy} animate={{ type: "timing", duration: 450 }} />
                 <BarGroup.Bar points={points.sells} color={colors.sell} animate={{ type: "timing", duration: 450 }} />
-                <BarGroup.Bar points={points.routine} color={ROUTINE_COLOR} animate={{ type: "timing", duration: 450 }} />
+                <BarGroup.Bar points={points.routine} color={routineColor()} animate={{ type: "timing", duration: 450 }} />
               </BarGroup>
             )}
           </CartesianChart>

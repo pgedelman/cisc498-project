@@ -72,6 +72,51 @@ export function stakeChangePct(code: string, shares: number, post: number | null
   return null;
 }
 
+/** Why a sale says little about what the insider thinks of the stock. */
+export type RoutineSale =
+  /** Sold under a 10b5-1 plan set up in advance (`is_10b5_1`). */
+  | "plan"
+  /** Sold to pay the tax on shares that vested (`is_sell_to_cover`). */
+  | "tax"
+  /** Sold shares that had just come from exercising options (`is_option_sale`). */
+  | "options"
+  /** Shares the company kept back to pay tax (Form 4 code F): a disposal, never a market sale. */
+  | "withholding"
+  /** The filed price is implausible, so the row is not trusted as a trade. */
+  | "suspect"
+  /** Read by the first parser, which did not record the flags above: it cannot be told apart from a routine sale. */
+  | "unverified";
+
+/**
+ * Whether a row that disposes of shares for money is routine, and why; null
+ * for an open-market sale the insider chose to make, and for anything that
+ * is not a sale. Deliberately conservative about calling a sale a choice:
+ * every one of the filing's own flags has to be clear and readable. It is
+ * the same rule as `signal_direction` in the database, row by row.
+ */
+export function routineSale(t: TradeFlags): RoutineSale | null {
+  const code = (t.transaction_code ?? "").toUpperCase();
+  if (code === "F") return "withholding";
+  if (code !== "S") return null;
+  if (t.price_suspect) return "suspect";
+  if (t.is_sell_to_cover) return "tax";
+  if (t.is_10b5_1) return "plan";
+  if (t.is_option_sale) return "options";
+  if ((t.parser_version ?? 1) < 2) return "unverified";
+  return null;
+}
+
+/**
+ * The colour a trade is drawn in. Green for an open-market buy and red for
+ * an open-market sale the insider chose to make; everything else (planned,
+ * tax and option sales, withholdings, awards, exercises, gifts, rows that
+ * cannot be verified) is neutral. Red is never used for a routine sale.
+ */
+export function tradeTone(t: TradeFlags): Tone {
+  const direction = signalDirection({ ...t, transaction_code: (t.transaction_code ?? "").toUpperCase() });
+  return direction > 0 ? "buy" : direction < 0 ? "sell" : "neutral";
+}
+
 const ROLE_PATTERNS: [RegExp, string][] = [
   [/\bceo\b|chief executive|principal executive/i, "CEO"],
   [/\bcfo\b|chief financial|principal financial/i, "CFO"],

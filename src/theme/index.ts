@@ -54,15 +54,19 @@ const dark = {
   /** The key number in a headline. */
   buyInk: "#4FD08A",
   onBuy: "#04170C",
-  sell: "#F0605A",
+  /**
+   * Loss, and an open-market sale: a soft red-orange, not an alarm red. Never
+   * used for a routine sale (see `tradeTone`). 7.1:1 on the canvas.
+   */
+  sell: "#F2785C",
   /** The key number of a sale in a headline, and the stroke behind it in light mode. */
-  sellInk: "#F0605A",
+  sellInk: "#F2785C",
   sellHighlight: "transparent",
   /** A count of new risks in a headline. */
   riskInk: "#E9B44C",
   riskHighlight: "transparent",
-  sellMuted: "rgba(240,96,90,0.15)",
-  onSell: "#1F0504",
+  sellMuted: "rgba(242,120,92,0.15)",
+  onSell: "#1F0904",
   neutral: "#8C877D",
   neutralMuted: "rgba(140,135,125,0.16)",
   /** The selected thumb of a compact segmented control. */
@@ -100,12 +104,13 @@ const light: typeof dark = {
   buyHighlight: "#CDEBD8",
   buyInk: "#1B1815",
   onBuy: "#FFFFFF",
-  sell: "#C2402A",
+  /** A burnt red-orange: 4.7:1 on the page, 5.3:1 on a card. */
+  sell: "#B5481C",
   sellInk: "#1B1815",
-  sellHighlight: "#F5D3C8",
+  sellHighlight: "#FAE5DB",
   riskInk: "#1B1815",
   riskHighlight: "#F3DFA6",
-  sellMuted: "rgba(194,64,42,0.12)",
+  sellMuted: "rgba(181,72,28,0.10)",
   onSell: "#FFFFFF",
   neutral: "#716A5E",
   neutralMuted: "rgba(122,114,102,0.14)",
