@@ -30,6 +30,7 @@ jobs:
           deno-version: v2.x
       - run: deno check --config supabase/functions/fetch-sec-filings/deno.json supabase/functions/fetch-sec-filings/index.ts
       - run: deno check --config supabase/functions/analyze-filings/deno.json supabase/functions/analyze-filings/index.ts
+      - run: deno check --config supabase/functions/sync-congress/deno.json supabase/functions/sync-congress/index.ts
       - run: deno test --config supabase/functions/analyze-filings/deno.json --allow-read supabase/functions/tests/
 
   database:

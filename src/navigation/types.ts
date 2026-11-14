@@ -9,7 +9,8 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  Insiders: undefined;
+  /** `view: "congress"` opens the tab on its Congress view (deep link insiderpulse://congress). */
+  Insiders: { view?: "feed" | "leaders" | "congress" } | undefined;
   Filings: undefined;
   Earnings: undefined;
   Watchlist: undefined;
@@ -28,6 +29,8 @@ export type AppStackParamList = {
   FilingReport: { reportId: string; ticker?: string };
   /** One insider: by SEC number (CIK), or by the exact filed name when a row has none. */
   InsiderProfile: { cik?: string; name?: string };
+  /** One member of Congress: their reported trades and the original filings. */
+  CongressMember: { memberId: string };
   Settings: undefined;
   Alerts: undefined;
 } & AuthStackParamList;

@@ -410,6 +410,110 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      congress_members: {
+        Row: {
+          id: string;
+          member_key: string;
+          chamber: string;
+          bioguide_id: string | null;
+          first_name: string;
+          last_name: string;
+          full_name: string;
+          party: string | null;
+          state: string;
+          district: string | null;
+          trade_count: number;
+          last_filed: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        // Written only by the backend's Congress sync.
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      congress_filings: {
+        Row: {
+          id: string;
+          chamber: string;
+          doc_id: string;
+          member_id: string;
+          filing_year: number;
+          filed_date: string;
+          source_url: string;
+          status: string;
+          unparsed_reason: string | null;
+          unparsed_detail: string | null;
+          transaction_count: number;
+          parser_version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "congress_filings_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "congress_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      congress_transactions: {
+        Row: {
+          id: string;
+          filing_id: string;
+          row_no: number;
+          member_id: string;
+          company_id: string | null;
+          ticker: string | null;
+          asset_name: string;
+          asset_type: string | null;
+          asset_class: string;
+          owner: string;
+          action: string;
+          partial: boolean;
+          transaction_date: string;
+          notification_date: string | null;
+          filed_date: string;
+          amount_min: number;
+          amount_max: number | null;
+          is_amendment: boolean;
+          superseded: boolean;
+          description: string | null;
+          subholding_of: string | null;
+          flags: string[];
+          trade_key: string;
+          created_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "congress_transactions_filing_id_fkey";
+            columns: ["filing_id"];
+            isOneToOne: false;
+            referencedRelation: "congress_filings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "congress_transactions_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "congress_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "congress_transactions_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

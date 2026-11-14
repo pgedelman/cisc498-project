@@ -422,3 +422,11 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/fetch-sec-filings/deno.json"
 entrypoint = "./functions/fetch-sec-filings/index.ts"
+
+# Stores Congress trades posted by scripts/congress-sync.mjs. The caller is
+# checked inside the function (ingest secret or service key only).
+[functions.sync-congress]
+enabled = true
+verify_jwt = false
+import_map = "./functions/sync-congress/deno.json"
+entrypoint = "./functions/sync-congress/index.ts"

@@ -101,6 +101,14 @@ export const queryKeys = {
   watchlistExtras: (companyIds: string) => ["watchlist", "extras", companyIds] as const,
   watchlistTrades: (companyIds: string) => ["watchlist", "trades", companyIds] as const,
   insider: (ref: InsiderRef) => ["insider", insiderKey(ref)] as const,
+  /** Prefix of every Congress query (for invalidation). */
+  congress: ["congress"] as const,
+  congressFeed: (filters: string) => ["congress", "feed", filters] as const,
+  congressMember: (memberId: string) => ["congress", "member", memberId] as const,
+  congressMemberTrades: (memberId: string) => ["congress", "member", memberId, "trades"] as const,
+  congressMemberFilings: (memberId: string) => ["congress", "member", memberId, "filings"] as const,
+  companyCongress: (companyId: string) => ["company", companyId, "congress"] as const,
+  congressSearch: (term: string) => ["congress", "search", term] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */

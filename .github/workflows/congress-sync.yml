@@ -1,0 +1,59 @@
+name: Congress trades sync
+
+# Reads new House Periodic Transaction Reports and sends them to the
+# sync-congress Edge Function. It runs here, not in Supabase, because reading
+# a PDF needs poppler and more CPU than an Edge Function is given.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL    https://<project-ref>.supabase.co
+#   INGEST_SECRET   the same value as the Edge Functions' INGEST_SECRET
+# Scheduled runs only happen on the default branch.
+
+on:
+  schedule:
+    # Every three hours at :23. Reports are filed during the US working day.
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: Index year (blank = the current year)
+        required: false
+      retry_unparsed:
+        description: Read again reports stored as unparsed
+        type: boolean
+        default: false
+
+concurrency:
+  group: congress-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Read new reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install poppler (pdftotext)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
+      - name: Sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          YEAR: ${{ inputs.year }}
+          RETRY: ${{ inputs.retry_unparsed }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$INGEST_SECRET" ]; then
+            echo "SUPABASE_URL / INGEST_SECRET are not set: nothing to do."
+            exit 0
+          fi
+          args=""
+          if [ -n "$YEAR" ]; then args="$args --year $YEAR"; fi
+          if [ "$RETRY" = "true" ]; then args="$args --retry-unparsed"; fi
+          node scripts/congress-sync.mjs $args
