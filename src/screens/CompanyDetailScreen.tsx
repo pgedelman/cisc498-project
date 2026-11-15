@@ -34,6 +34,7 @@ import { useCompanyReport } from "../hooks/useReports";
 import { useSetWatchlistMuted } from "../hooks/useAlerts";
 import { useAddToWatchlist, useRemoveFromWatchlist, useWatchlistEntry } from "../hooks/useWatchlist";
 import type { InsiderTransaction, TradeScope } from "../lib/api";
+import { buyAnchor, sinceBuy, spanReading } from "../lib/chartSpan";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { HOUR_LABEL, localDay, nextEarnings } from "../lib/earnings";
 import { formatCompactCurrency, formatDay, formatPrice, formatShortDay, prettifyName, secFilingUrl } from "../lib/format";
@@ -104,6 +105,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   const scrolled = useRef(false);
   const [range, setRange] = useState<ChartRange>("3M");
   const [scrub, setScrub] = useState<number | null>(null);
+  /** Two fingers on the chart: the earlier and later point between them. */
+  const [span, setSpan] = useState<{ from: number; to: number } | null>(null);
   const [metric, setMetric] = useState<ChartMetric>("value");
   const [scope, setScope] = useState<TradeScope>("key");
   const [compact, setCompact] = useState(false);
@@ -269,18 +272,30 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
   }
 
   const detail = company.data;
-  const scrubbed = scrub !== null && closes[scrub] !== undefined;
-  const shownPrice = scrubbed ? closes[scrub!] : price.price ?? closes[closes.length - 1] ?? null;
-  const change = scrubbed ? rangeChange(closes.slice(0, scrub! + 1)) : price.changePercent !== null ? price.changePercent / 100 : rangeChange(closes);
+  // Two fingers measure the stretch between them. When the earlier point is an insider's purchase,
+  // the reading is the gain since that purchase (from the price in the filing) to the later point.
+  const reading = span ? spanReading(closes, days, span.from, span.to) : null;
+  const anchor = reading ? buyAnchor(byIndex.get(reading.from) ?? [], reading.fromPrice) : null;
+  const since = anchor && reading ? sinceBuy(anchor, reading.toPrice) : null;
+  const scrubbed = !reading && scrub !== null && closes[scrub] !== undefined;
+  /** A finger (or two) is on the chart: the header reads the chart, not the market. */
+  const held = scrubbed || !!reading;
+  const shownPrice = reading ? reading.toPrice : scrubbed ? closes[scrub!] : price.price ?? closes[closes.length - 1] ?? null;
+  const change = reading
+    ? since?.percent ?? reading.percent
+    : scrubbed ? rangeChange(closes.slice(0, scrub! + 1)) : price.changePercent !== null ? price.changePercent / 100 : rangeChange(closes);
   // End-of-day prices that have stopped arriving say which day they end on.
   const pricesStale = price.changePercent === null ? staleness(days[days.length - 1], now, STALE_AFTER.prices) : null;
   const market = marketState(now);
-  const changeNote = scrubbed
+  const changeNote = reading
+    ? `${formatShortDay(reading.fromDay, now)} \u2013 ${formatShortDay(reading.toDay, now)}`
+    : scrubbed
     ? formatDay(days[scrub!])
     : price.changePercent !== null
       ? market.phase === "open" ? "Today" : "At close"
       : `Past ${shownRange.current}${pricesStale ? ` \u00b7 as of ${formatShortDay(days[days.length - 1], now)}` : ""}`;
-  const scrubTrades = scrub !== null ? byIndex.get(scrub) ?? [] : [];
+  const scrubTrades = !reading && scrub !== null ? byIndex.get(scrub) ?? [] : [];
+  const hasBuyDots = markers.some((m) => m.kind === "buy");
   const isLive = price.status === "live";
   const lastClose = closes[closes.length - 1];
   const sinceTrade = scrubbed && scrubTrades.length && closes[scrub!] > 0 && scrub! < closes.length - 1 ? lastClose / closes[scrub!] - 1 : null;
@@ -308,7 +323,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
-      scrollEnabled={scrub === null}
+      scrollEnabled={scrub === null && span === null}
       scrollEventThrottle={32}
       onScroll={(e) => {
         const past = e.nativeEvent.contentOffset.y > COMPACT_AFTER;
@@ -343,14 +358,14 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
       <Rise enter={enter} index={0} style={styles.hero}>
         {shownPrice !== null ? (
           <>
-            <HeroPrice value={shownPrice} ticker={detail.ticker} source={scrubbed ? "scrub" : price.price !== null ? "live" : "close"} />
+            <HeroPrice value={shownPrice} ticker={detail.ticker} source={held ? "scrub" : price.price !== null ? "live" : "close"} />
             <View style={styles.changeRow}>
               {change !== null ? (
                 <TickingNumber
                   value={change}
                   text={`${moved !== null ? `${moved >= 0 ? "+" : "\u2212"}${formatPrice(Math.abs(moved))}\u00a0\u00a0` : ""}${changeLabel(change)}`}
                   symbol={detail.ticker}
-                  armed={!scrubbed && price.changePercent !== null}
+                  armed={!held && price.changePercent !== null}
                   flash={false}
                   color={change >= 0 ? colors.buy : colors.sell}
                   style={styles.change}
@@ -358,11 +373,11 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
                 />
               ) : null}
               <AppText variant="eyebrow" numberOfLines={1} style={styles.changeNote}>{changeNote}</AppText>
-              {isLive && !scrubbed ? (
+              {isLive && !held ? (
                 <View style={styles.live}>
                   <StatusPill label="Live" tone="live" />
                 </View>
-              ) : market.phase !== "open" && !scrubbed && !pricesStale ? (
+              ) : market.phase !== "open" && !held && !pricesStale ? (
                 <View style={styles.live} accessible accessibilityLabel={market.spoken} testID="market-pill">
                   <StatusPill label={market.short} tone="neutral" hollow={market.phase === "closed"} />
                 </View>
@@ -375,7 +390,7 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             <Skeleton width={150} height={16} style={styles.changeSkeleton} />
           </>
         ) : null}
-        {!scrubbed && !activity.isPending && activity.data ? (
+        {!held && !activity.isPending && activity.data ? (
           <AppText variant="story" style={styles.story} testID="insider-sentence">
             {bought > 0 || sold > 0 ? (
               <>
@@ -394,6 +409,36 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
               `No insider has bought or sold ${shortCompany(detail.company_name, detail.ticker)} on the open market in the past year.`
             )}
           </AppText>
+        ) : null}
+        {reading ? (
+          <View style={styles.focus} accessibilityLiveRegion="polite" testID="span-reading">
+            {anchor ? (
+              <>
+                <View style={styles.focusRow}>
+                  <View style={[styles.dot, { backgroundColor: colors.buy }]} />
+                  <AppText variant="body" numberOfLines={1} style={styles.flex} testID="span-anchor">
+                    Since {prettifyName(anchor.owner)}{shortRole(anchor.title) ? `, ${shortRole(anchor.title)}` : ""}{anchor.buyers > 1 ? ` and ${anchor.buyers - 1} more` : ""}{" "}
+                    <AppText variant="body" color={colors.buy} style={styles.focusAmount}>bought</AppText>
+                  </AppText>
+                </View>
+                <AppText variant="caption">
+                  {anchor.basis === "paid" ? "Paid " : "From that day\u2019s close, "}
+                  <AppText variant="caption" tabular color={colors.textSecondary} style={styles.focusAmount}>{formatPrice(anchor.price)}</AppText>
+                  {anchor.basis === "paid" ? " a share" : ""}
+                  {` \u00b7 ${reading.sessions} trading day${reading.sessions === 1 ? "" : "s"} to ${formatShortDay(reading.toDay, now)}`}
+                </AppText>
+              </>
+            ) : (
+              <>
+                <AppText variant="body" numberOfLines={1}>
+                  {`${reading.sessions} trading day${reading.sessions === 1 ? "" : "s"} between`}
+                </AppText>
+                <AppText variant="caption">
+                  {hasBuyDots ? "Start on a green dot to measure from that buy." : `${formatPrice(reading.fromPrice)} to ${formatPrice(reading.toPrice)}`}
+                </AppText>
+              </>
+            )}
+          </View>
         ) : null}
         {scrubTrades.length ? (
           <View style={styles.focus} accessibilityLiveRegion="polite">
@@ -429,6 +474,9 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
             captions={captions}
             onScrub={setScrub}
             scrubLabel={(i) => formatShortDay(days[i])}
+            onSpan={setSpan}
+            spanLabel={(a, b) => `${formatShortDay(days[a])} \u2013 ${formatShortDay(days[b])}`}
+            valueLabel={(i) => `${formatShortDay(days[i])}, ${formatPrice(closes[i])}`}
             captionInset={gutter}
             // The end dot sends out a ring only while the market trades and the price is today's quote.
             live={market.phase === "open" && price.price !== null && !pricesStale}
@@ -443,7 +491,9 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
               <AppText variant="micro">Insider bought</AppText>
               <View style={[styles.dot, styles.dotGap, { backgroundColor: colors.sell }]} />
               <AppText variant="micro">Insider sold</AppText>
-              <AppText variant="micro" style={styles.legendHint}>Drag to read</AppText>
+              <AppText variant="micro" style={styles.legendHint}>
+                {Platform.OS === "web" ? "Drag to read, Shift-drag to measure" : "Drag to read, two fingers to measure"}
+              </AppText>
             </View>
           ) : null}
         </>
@@ -605,7 +655,7 @@ const styles = themed(() => StyleSheet.create({
   focusAmount: { ...fonts.medium },
   chartPlaceholder: { height: 236, justifyContent: "center" },
   ranges: { paddingHorizontal: gutter - 4, marginTop: spacing.xs },
-  legend: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: gutter, marginTop: spacing.xl },
+  legend: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 4, gap: 6, paddingHorizontal: gutter, marginTop: spacing.xl },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotGap: { marginLeft: 10 },
   legendHint: { marginLeft: "auto" },

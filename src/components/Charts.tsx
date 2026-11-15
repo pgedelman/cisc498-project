@@ -6,7 +6,7 @@
  * ("CEO bought $10.0M"): the app's signature.
  */
 
-import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
+import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Path, Rect, rect, Skia, vec } from "@shopify/react-native-skia";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -19,6 +19,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { snapIndex } from "../lib/chartSpan";
 import { alphaHex, blend, FADE_STOPS, type MorphPair, morphPair, polyline, rgb } from "../lib/chartMorph";
 import { tap, tick } from "../lib/haptics";
 import { colors, fonts, getScheme, motion, themed } from "../theme";
@@ -427,6 +428,8 @@ const SNAP = 14;
 /** Width of the date label that rides the crosshair while scrubbing. */
 const SCRUB_W = 108;
 const SCRUB_H = 24;
+/** Width of the label over a two-finger span ("Nov 3, 2025 – Nov 12, 2025"). */
+const SPAN_W = 212;
 /** The line stops this far short of the right edge, so the latest price's dot and its ring have room. */
 const END_ROOM = 16;
 
@@ -463,6 +466,16 @@ function morphAt(clock: number, k: number) {
  * date label and a tick under the finger, and `onScrub` reports the index (or
  * null when released). Captions hide while scrubbing. `interactive={false}`
  * makes it a still illustration, without the end dot.
+ *
+ * A second finger measures: the stretch between the two fingers is shaded in
+ * the colour of its direction, each end has its own crosshair and dot, one
+ * label carries both dates, and `onSpan` reports the two indexes (earlier
+ * first). Either finger is drawn to an insider trade like the first. Lifting
+ * one finger goes back to reading a single day with the other. On the web,
+ * holding Shift while dragging measures from where the drag began.
+ *
+ * Screen readers get an adjustable: swiping up or down steps through the
+ * days, and `valueLabel` says what is under the cursor.
  */
 export function PriceChart({
   values,
@@ -471,6 +484,9 @@ export function PriceChart({
   captions = [],
   onScrub,
   scrubLabel,
+  onSpan,
+  spanLabel,
+  valueLabel,
   captionInset = 24,
   live = false,
   interactive = true,
@@ -482,6 +498,12 @@ export function PriceChart({
   onScrub?: (index: number | null) => void;
   /** Text for the label above the crosshair (the day under the finger). */
   scrubLabel?: (index: number) => string;
+  /** Two fingers on the chart: the earlier and later index between them, or null when it ends. */
+  onSpan?: (span: { from: number; to: number } | null) => void;
+  /** Text for the label over a two-finger span (both days). */
+  spanLabel?: (from: number, to: number) => string;
+  /** What a screen reader says for the day under the cursor ("Nov 3, $41.20"). */
+  valueLabel?: (index: number) => string;
   /** How far captions stay from the left and right edges (the page gutter). */
   captionInset?: number;
   /** The market is trading and this is today's price: the end dot sends out a ring. */
@@ -491,6 +513,15 @@ export function PriceChart({
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
   const lastIndex = useRef<number | null>(null);
+  /** The two points under two fingers, in the order the fingers came down. */
+  const [span, setSpan] = useState<[number, number] | null>(null);
+  const lastSpan = useRef<string | null>(null);
+  /** The page x of the chart's left edge, so a second finger can be placed on it. */
+  const origin = useRef(0);
+  /** A second finger has been down during this touch: from then on fingers are read from the touch list. */
+  const multi = useRef(false);
+  /** Web: where a Shift-drag began. */
+  const shiftAnchor = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   /** The first drawing: the line's end runs from 0 to 1. */
   const progress = useSharedValue(reduceMotion ? 1 : 0);
@@ -618,21 +649,10 @@ export function PriceChart({
   const captionStyle = useAnimatedStyle(() => ({ opacity: settle.value }));
 
   /** The finger is magnetic to insider trades: within a thumb's width it lands on the trade, with a firmer tap. */
+  const markerIndexes = useMemo(() => markers.map((m) => m.index), [markers]);
   const pick = (x: number) => {
     if (values.length < 2 || plotW <= 0) return;
-    const n = values.length - 1;
-    let i = Math.max(0, Math.min(n, Math.round((x / plotW) * n)));
-    let onTrade = false;
-    let best = SNAP;
-    for (const m of markers) {
-      if (m.index < 0 || m.index > n) continue;
-      const d = Math.abs((m.index / n) * plotW - x);
-      if (d < best) {
-        best = d;
-        i = m.index;
-        onTrade = true;
-      }
-    }
+    const { index: i, snapped: onTrade } = snapIndex(x, plotW, values.length, markerIndexes, SNAP);
     if (i !== lastIndex.current) {
       lastIndex.current = i;
       setActive(i);
@@ -641,10 +661,73 @@ export function PriceChart({
       else tick();
     }
   };
+  /** Two fingers: each is read (and drawn to a trade) like the first, and the stretch between them is the reading. */
+  const pickSpan = (x1: number, x2: number) => {
+    if (values.length < 2 || plotW <= 0) return;
+    const a = snapIndex(x1, plotW, values.length, markerIndexes, SNAP);
+    const b = snapIndex(x2, plotW, values.length, markerIndexes, SNAP);
+    const key = `${a.index}:${b.index}`;
+    if (key === lastSpan.current) return;
+    const before = lastSpan.current?.split(":").map(Number);
+    lastSpan.current = key;
+    setSpan([a.index, b.index]);
+    onSpan?.({ from: Math.min(a.index, b.index), to: Math.max(a.index, b.index) });
+    // A firmer tap when a finger has just arrived on a trade.
+    const arrived = (a.snapped && before?.[0] !== a.index) || (b.snapped && before?.[1] !== b.index);
+    if (arrived) tap();
+    else tick();
+  };
+  const endSpan = () => {
+    if (lastSpan.current === null) return;
+    lastSpan.current = null;
+    setSpan(null);
+    onSpan?.(null);
+  };
   const release = () => {
+    multi.current = false;
+    shiftAnchor.current = null;
+    endSpan();
     lastIndex.current = null;
     setActive(null);
     onScrub?.(null);
+  };
+  type Touch = { nativeEvent: { locationX: number; pageX: number; shiftKey?: boolean; touches?: { pageX: number }[] } };
+  /** Reads whatever fingers are down: two measure a span, one reads a day. */
+  const read = (e: Touch) => {
+    const touches = e.nativeEvent.touches ?? [];
+    if (touches.length >= 2) {
+      multi.current = true;
+      pickSpan(touches[0].pageX - origin.current, touches[1].pageX - origin.current);
+      return;
+    }
+    if (shiftAnchor.current !== null) {
+      pickSpan(shiftAnchor.current, e.nativeEvent.locationX);
+      return;
+    }
+    // Back to one finger: forget the day read before the span, so the remaining finger is read afresh.
+    if (lastSpan.current !== null) {
+      endSpan();
+      lastIndex.current = null;
+    }
+    // Once a second finger has been down, the event's own position may be the finger that left.
+    pick(multi.current && touches.length === 1 ? touches[0].pageX - origin.current : e.nativeEvent.locationX);
+  };
+  const grant = (e: Touch) => {
+    origin.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+    multi.current = false;
+    shiftAnchor.current = Platform.OS === "web" && e.nativeEvent.shiftKey ? e.nativeEvent.locationX : null;
+    read(e);
+  };
+
+  /** Screen readers step through the days: swipe up for a later day, down for an earlier one. */
+  const stepBy = (direction: 1 | -1) => {
+    if (values.length < 2) return;
+    const last = values.length - 1;
+    const step = Math.max(1, Math.round(last / 24));
+    const next = Math.max(0, Math.min(last, (lastIndex.current ?? last) + direction * step));
+    lastIndex.current = next;
+    setActive(next);
+    onScrub?.(next);
   };
 
   const s = useMemo(() => (plotW > 0 && values.length >= 2 ? scale(values, plotW, height, pad) : null), [values, plotW, height]);
@@ -661,17 +744,25 @@ export function PriceChart({
   const activeKind = active !== null ? markers.find((m) => m.index === active)?.kind : undefined;
   // A scrubbed index can outlive its range for a frame when the range changes under the finger.
   const at = active !== null && active < values.length ? active : null;
+  // The span's two ends, earlier first; it takes over from the single crosshair while two fingers are down.
+  const sp = span && span[0] < values.length && span[1] < values.length ? ([Math.min(span[0], span[1]), Math.max(span[0], span[1])] as const) : null;
+  const spanColor = sp && values[sp[1]] < values[sp[0]] ? colors.sell : colors.buy;
+  const kindAt = (i: number) => markers.find((m) => m.index === i)?.kind;
   const responder = interactive
     ? {
         onStartShouldSetResponder: () => true,
         onMoveShouldSetResponder: () => true,
         onResponderTerminationRequest: () => false,
-        onResponderGrant: (e: { nativeEvent: { locationX: number } }) => pick(e.nativeEvent.locationX),
-        onResponderMove: (e: { nativeEvent: { locationX: number } }) => pick(e.nativeEvent.locationX),
+        onResponderGrant: grant,
+        // A second finger coming down, and one of two lifting, arrive as start and end.
+        onResponderStart: read,
+        onResponderMove: read,
+        onResponderEnd: read,
         onResponderRelease: release,
         onResponderTerminate: release,
       }
     : null;
+  const cursorText = at !== null ? (valueLabel ?? scrubLabel)?.(at) : undefined;
   return (
     <View
       style={[styles.chart, { height }]}
@@ -680,9 +771,24 @@ export function PriceChart({
       pointerEvents={interactive ? "auto" : "none"}
       accessibilityRole={interactive ? "adjustable" : "image"}
       accessibilityLabel={[
-        interactive ? "Price chart. Drag to read a day's close." : "Price chart.",
+        interactive ? "Price chart. Drag to read a day's close. Two fingers measure between two days." : "Price chart.",
         ...shownCaptions.map((c) => c.label),
       ].join(" ")}
+      accessibilityHint={interactive ? "Swipe up or down to move through the days" : undefined}
+      accessibilityValue={interactive && cursorText ? { text: cursorText } : undefined}
+      accessibilityActions={
+        interactive ? [{ name: "increment" }, { name: "decrement" }, { name: "activate", label: "Back to the latest price" }] : undefined
+      }
+      onAccessibilityAction={
+        interactive
+          ? (e) => {
+              const action = e.nativeEvent.actionName;
+              if (action === "increment") stepBy(1);
+              else if (action === "decrement") stepBy(-1);
+              else if (action === "activate") release();
+            }
+          : undefined
+      }
     >
       {target && s ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -718,7 +824,37 @@ export function PriceChart({
               return <TradeDot key={m.index} cx={d.x} cy={d.y} r={5} kind={m.kind} />;
             })}
           </Group>
-          {at !== null ? (
+          {sp ? (
+            <>
+              {/* Between the fingers: a faint band, and the fade under the line in the colour of the stretch's direction. */}
+              <Rect x={s.x(sp[0])} y={spanLabel ? SCRUB_H : 0} width={s.x(sp[1]) - s.x(sp[0])} height={height - (spanLabel ? SCRUB_H : 0)} color={colors.text} opacity={dark ? 0.05 : 0.04} />
+              <Group clip={rect(s.x(sp[0]), 0, s.x(sp[1]) - s.x(sp[0]), height)}>
+                <Path path={area} color={spanColor} opacity={dark ? 0.2 : 0.16} />
+              </Group>
+              {sp.map((i, n) => {
+                const kind = kindAt(i);
+                const cx = s.x(i);
+                const cy = s.y(values[i]);
+                return (
+                  <Group key={n}>
+                    <Line p1={vec(cx, spanLabel ? SCRUB_H : 0)} p2={vec(cx, height)} color={colors.textFaint} strokeWidth={1} />
+                    {kind ? (
+                      <>
+                        <Circle cx={cx} cy={cy} r={16} color={kind === "buy" ? colors.buy : colors.sell} opacity={0.22} />
+                        <Circle cx={cx} cy={cy} r={9.5} color={colors.background} />
+                        <Circle cx={cx} cy={cy} r={7} color={kind === "buy" ? colors.buy : colors.sell} />
+                      </>
+                    ) : (
+                      <>
+                        <Circle cx={cx} cy={cy} r={7.5} color={colors.background} />
+                        <Circle cx={cx} cy={cy} r={5} color={colors.text} />
+                      </>
+                    )}
+                  </Group>
+                );
+              })}
+            </>
+          ) : at !== null ? (
             <>
               <Line p1={vec(s.x(at), scrubLabel ? SCRUB_H : 0)} p2={vec(s.x(at), height)} color={colors.textFaint} strokeWidth={1} />
               {activeKind ? (
@@ -737,7 +873,15 @@ export function PriceChart({
           ) : null}
         </Canvas>
       ) : null}
-      {s && at !== null && scrubLabel ? (
+      {s && sp && spanLabel ? (
+        <View
+          style={[styles.scrub, styles.scrubSpan, { left: Math.max(4, Math.min(width - SPAN_W - 4, (s.x(sp[0]) + s.x(sp[1])) / 2 - SPAN_W / 2)) }]}
+          pointerEvents="none"
+          testID="chart-span-label"
+        >
+          <Text style={styles.scrubText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{spanLabel(sp[0], sp[1])}</Text>
+        </View>
+      ) : s && at !== null && scrubLabel ? (
         <View style={[styles.scrub, { left: Math.max(4, Math.min(width - SCRUB_W - 4, s.x(at) - SCRUB_W / 2)) }]} pointerEvents="none">
           <Text style={styles.scrubText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{scrubLabel(at)}</Text>
         </View>
@@ -749,7 +893,7 @@ export function PriceChart({
             point={point}
             width={width}
             height={height}
-            visible={at === null}
+            visible={at === null && !sp}
             edge={captionInset}
             dots={dotIndexes}
           />
@@ -782,5 +926,6 @@ const styles = themed(() => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  scrubSpan: { width: SPAN_W },
   scrubText: { ...fonts.mono, fontSize: 11, color: colors.text },
 }));
