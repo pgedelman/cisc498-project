@@ -1,14 +1,17 @@
+import { useNavigation } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { SettingsChoice, SettingsGroup, SettingsRow, SettingsSwitch } from "../components/SettingsRows";
+import { EmptyState } from "../components/StateViews";
+import { useBottomSpace } from "../components/ui";
 import { DEFAULT_ALERT_PREFERENCES, hourLabel, useAlertPreferences, useSendTestAlert, useUpdateAlertPreferences } from "../hooks/useAlerts";
 import type { AlertPreferences } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { getPushPermission, type PushPermission, syncPushToken } from "../lib/notifications";
 import { useAuthStore } from "../store/authStore";
-import { colors, gutter, spacing } from "../theme";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const permissionCopy: Record<PushPermission, string> = {
   granted: "Enabled on this device",
@@ -69,10 +72,30 @@ export function AlertsScreen() {
     }
   }
 
+  const bottomSpace = useBottomSpace();
+  const navigation = useNavigation();
+
+  // Alerts are sent to an account's devices, so there is nothing to set without one.
+  if (!userId) {
+    return (
+      <View style={[styles.screen, styles.guest]} testID="alerts-guest">
+        <EmptyState
+          label="Alerts"
+          title="Alerts need an account"
+          message="With one, the app tells you when an insider buys at a company you watch, when it reports and when a filing lands."
+          actionLabel="Create an account"
+          onAction={() => navigation.navigate("Register")}
+        />
+        <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} style={styles.guestSignIn} testID="alerts-sign-in" />
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
       <SettingsGroup title="Watched companies" footer="Mute one company from its page with the bell next to the star.">
         <SettingsSwitch
+          icon="trending-up"
           title="Insider buys"
           subtitle="An officer or director buys on the open market, any size."
           value={p.watched_buys}
@@ -81,6 +104,7 @@ export function AlertsScreen() {
           testID="alerts-watched-buys"
         />
         <SettingsSwitch
+          icon="calendar-outline"
           title="Earnings tomorrow"
           subtitle="The evening before a company reports, with any insider buying in the 30 days before."
           value={p.earnings_tomorrow}
@@ -88,6 +112,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="stats-chart-outline"
           title="Earnings results"
           subtitle="Beat or miss, as soon as the numbers land."
           value={p.earnings_results}
@@ -95,6 +120,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="document-text-outline"
           title="Filing reports"
           subtitle="A 10-K or 10-Q is in and its report is ready."
           value={p.filing_reports}
@@ -105,6 +131,7 @@ export function AlertsScreen() {
 
       <SettingsGroup title="Market-wide">
         <SettingsSwitch
+          icon="cash-outline"
           title="Whale buys"
           subtitle="A CEO or CFO buys $1M or more of their own stock, any company."
           value={p.whale_alerts}
@@ -112,6 +139,7 @@ export function AlertsScreen() {
           disabled={busy}
         />
         <SettingsSwitch
+          icon="people-outline"
           title="Cluster buys"
           subtitle="Three or more insiders buy the same stock within 10 days. Rare, and worth a look."
           value={p.cluster_buys}
@@ -123,6 +151,7 @@ export function AlertsScreen() {
 
       <SettingsGroup title="Limits" footer={`At most ${p.daily_cap} alerts a day. Times are ${p.timezone.replace(/_/g, " ")}.`}>
         <SettingsSwitch
+          icon="moon-outline"
           title="Quiet hours"
           subtitle={p.quiet_hours ? `Nothing between ${hourLabel(p.quiet_start)} and ${hourLabel(p.quiet_end)}.` : "Alerts can arrive at any hour."}
           value={p.quiet_hours}
@@ -135,7 +164,7 @@ export function AlertsScreen() {
       </SettingsGroup>
 
       <SettingsGroup title="This device">
-        <SettingsRow title="Push notifications" subtitle={permission ? permissionCopy[permission] : "Checking…"} />
+        <SettingsRow icon="phone-portrait-outline" title="Push notifications" subtitle={permission ? permissionCopy[permission] : "Checking…"} />
         {permission === "denied" ? (
           <SettingsRow title="Open system settings" tone="action" onPress={() => Linking.openSettings()} />
         ) : permission === "undetermined" ? (
@@ -167,9 +196,12 @@ export function AlertsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
+  // Set like every other empty state: straight on the page, flush with the gutter, from the top.
+  guest: { flex: 1, paddingBottom: spacing.xxl },
+  guestSignIn: { alignSelf: "flex-start" },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   test: { paddingHorizontal: gutter, gap: spacing.md },
-  note: { paddingHorizontal: 4 },
-});
+  note: {},
+}));

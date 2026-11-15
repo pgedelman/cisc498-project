@@ -19,7 +19,10 @@ mobile data. They know what a stock is and roughly what an insider is; they do n
 InsiderPulse turns three public SEC and market data streams into one glanceable app:
 
 1. **What insiders did** — Form 4 open-market buys and sells, live, with the noise (planned 10b5-1
-   sales, tax sales, option cash-outs, awards) separated out.
+   sales, tax sales, option cash-outs, awards) separated out. Each trade read in detail says in
+   one line why it matters, and each insider has a profile with a track record: what the stock
+   did one, three and six months after each of their open-market buys. These are counts and
+   price moves from the app's own records, worded as such; they are not a rating of the person.
 2. **What the company had to admit** — each 10-K / 10-Q compared with the previous one: new and
    dropped risk factors, revenue and profit, in plain English with quotes checked word for word
    against the filing.
@@ -59,14 +62,17 @@ Massive free tier (daily prices), Claude Haiku for filing summaries. Data arrive
 
 ## Brand Commitments
 
-- Graphite page (#0B0C0F), cards one quiet step lighter with no outline. White is the only
-  interactive colour. Green (#30D158) and red (#FF453A) mean money moving and nothing else.
-  Direction is always also carried by a sign, arrow or word, never colour alone.
-- The platform face: SF Pro on iOS, Inter elsewhere.
-- Company logos fill a rounded tile, like an app icon.
+- Simple first. The bar is Robinhood, Uber, Airbnb and Tesla: one focal thing per screen, lots of
+  space, almost no boxes. When in doubt, take something away.
+- Editorial, in two modes: a warm near-black page (#0C0B0A) or warm paper (#F4EFE5), content
+  straight on it. Ink is the interactive colour and brass the one accent. Green and red mean money
+  moving and nothing else. Direction is always also carried by a sign or word, never colour alone.
+- Lead with a sentence: Home's story of the day and list rows read as headlines.
+- Three typefaces, each with one job: Instrument Serif for headlines and the big number, Geist for
+  labels and controls, Geist Mono for every figure (all bundled).
+- Company logos are circles.
 - Plain English everywhere ("bought", "sold", "new risk"), no finance jargon in labels.
 - Tone: calm and factual. The product never hypes a trade.
-- Craft bar: Robinhood, Apple Stocks, Copilot Money.
 
 ## Evidence on Hand
 

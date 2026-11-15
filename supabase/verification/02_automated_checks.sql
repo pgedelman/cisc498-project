@@ -1135,3 +1135,134 @@ begin
   raise notice 'OK  alerts: preferences, recipients, claim gate, candidates';
 end;
 $$;
+
+-- Congress trades: ingest, company links, amendments, unparsed filings, RLS ------
+do $$
+declare
+  co      uuid;
+  brk     uuid;
+  result  jsonb;
+  payload jsonb;
+  n       integer;
+begin
+  insert into public.companies (ticker, cik, company_name) values ('CGTS', '0009990001', 'Congress Test Co') returning id into co;
+  insert into public.companies (ticker, cik, company_name) values ('CGT-B', '0009990002', 'Congress Class B Co') returning id into brk;
+
+  payload := jsonb_build_object(
+    'members', jsonb_build_array(
+      jsonb_build_object('member_key', 'house:pa:example:pat', 'chamber', 'house', 'bioguide_id', 'E000001',
+        'first_name', 'Pat', 'last_name', 'Example', 'full_name', 'Pat Example', 'party', 'R', 'state', 'pa', 'district', '11'),
+      jsonb_build_object('member_key', 'house:ca:former:sam', 'chamber', 'house', 'bioguide_id', null,
+        'first_name', 'Sam', 'last_name', 'Former', 'full_name', 'Sam Former', 'party', 'X', 'state', 'CA', 'district', '02')),
+    'filings', jsonb_build_array(
+      jsonb_build_object('chamber', 'house', 'doc_id', '20990001', 'member_key', 'house:pa:example:pat',
+        'filing_year', 2026, 'filed_date', '2026-05-01', 'source_url', 'https://example.gov/20990001.pdf',
+        'status', 'parsed', 'parser_version', 1,
+        'transactions', jsonb_build_array(
+          jsonb_build_object('row_no', 1, 'ticker', 'cgts', 'asset_name', 'Congress Test Co Common Stock', 'asset_type', 'ST',
+            'asset_class', 'stock', 'owner', 'spouse', 'action', 'purchase', 'partial', false,
+            'transaction_date', '2026-04-10', 'notification_date', '2026-04-12', 'amount_min', 15001, 'amount_max', 50000,
+            'is_amendment', false, 'flags', jsonb_build_array(), 'trade_key', 'spouse|CGTS|purchase|2026-04-10'),
+          jsonb_build_object('row_no', 2, 'ticker', 'CGT.B', 'asset_name', 'Congress Class B Co', 'asset_type', 'ST',
+            'asset_class', 'stock', 'owner', 'self', 'action', 'sale', 'partial', true,
+            'transaction_date', '2026-04-11', 'notification_date', '2026-04-11', 'amount_min', 50000001, 'amount_max', null,
+            'is_amendment', false, 'flags', jsonb_build_array('traded-after-notified'), 'trade_key', 'self|CGT.B|sale|2026-04-11'),
+          jsonb_build_object('row_no', 3, 'ticker', null, 'asset_name', 'US Treasury Note', 'asset_type', 'GS',
+            'asset_class', 'bond', 'owner', 'joint', 'action', 'purchase',
+            'transaction_date', '2026-04-11', 'notification_date', '2026-04-11', 'amount_min', 1001, 'amount_max', 15000,
+            'trade_key', 'joint|us treasury note|purchase|2026-04-11'))),
+      jsonb_build_object('chamber', 'house', 'doc_id', '8229901', 'member_key', 'house:ca:former:sam',
+        'filing_year', 2026, 'filed_date', '2026-05-02', 'source_url', 'https://example.gov/8229901.pdf',
+        'status', 'unparsed', 'unparsed_reason', 'scanned', 'unparsed_detail', 'No text layer.', 'parser_version', 1)));
+
+  result := public.ingest_congress_filings(payload);
+  assert (result ->> 'members')::int = 2, format('members %s', result);
+  assert (result ->> 'filings')::int = 2, format('filings %s', result);
+  assert (result ->> 'transactions')::int = 3, format('transactions %s', result);
+  assert (result ->> 'linked')::int = 2, format('linked %s', result);
+
+  -- The ticker is stored in capitals and linked to the company; a class share links across "." and "-".
+  assert (select company_id from public.congress_transactions where ticker = 'CGTS') = co, 'stock linked by ticker';
+  assert (select company_id from public.congress_transactions where ticker = 'CGT.B') = brk, 'class share linked across . and -';
+  assert (select company_id from public.congress_transactions where asset_class = 'bond') is null, 'a bond is never linked';
+  -- Amounts are ranges; an open-ended range has no maximum.
+  assert (select amount_max from public.congress_transactions where ticker = 'CGT.B') is null, 'open-ended range';
+  assert (select flags from public.congress_transactions where ticker = 'CGT.B') = array['traded-after-notified'], 'flags stored';
+  -- An unknown party is stored as unknown, not guessed; the state is upper-cased.
+  assert (select party from public.congress_members where member_key = 'house:ca:former:sam') is null, 'unknown party is null';
+  assert (select state from public.congress_members where member_key = 'house:pa:example:pat') = 'PA', 'state upper-cased';
+  -- A scanned filing is kept, unparsed, with its link and no rows.
+  assert (select status || '/' || unparsed_reason from public.congress_filings where doc_id = '8229901') = 'unparsed/scanned', 'unparsed filing kept';
+  assert (select count(*) from public.congress_transactions t join public.congress_filings f on f.id = t.filing_id where f.doc_id = '8229901') = 0, 'no rows for an unparsed filing';
+  assert (select trade_count from public.congress_members where member_key = 'house:pa:example:pat') = 3, 'trade count';
+  assert (select last_filed from public.congress_members where member_key = 'house:ca:former:sam') = date '2026-05-02', 'last filed';
+
+  -- Sending the same payload again changes nothing.
+  result := public.ingest_congress_filings(payload);
+  assert (select count(*) from public.congress_transactions) = 3, 'ingest is idempotent';
+  assert (select count(*) from public.congress_filings) = 2, 'filings are idempotent';
+  assert (select count(*) from public.congress_known_filings('house', 2026)) = 2, 'known filings';
+
+  -- A later report amends the first trade: the earlier row is superseded, the amended one is not.
+  result := public.ingest_congress_filings(jsonb_build_object(
+    'members', '[]'::jsonb,
+    'filings', jsonb_build_array(jsonb_build_object('chamber', 'house', 'doc_id', '20990002', 'member_key', 'house:pa:example:pat',
+      'filing_year', 2026, 'filed_date', '2026-05-20', 'source_url', 'https://example.gov/20990002.pdf',
+      'status', 'parsed', 'parser_version', 1,
+      'transactions', jsonb_build_array(jsonb_build_object('row_no', 1, 'ticker', 'CGTS', 'asset_name', 'Congress Test Co Common Stock',
+        'asset_type', 'ST', 'asset_class', 'stock', 'owner', 'spouse', 'action', 'purchase',
+        'transaction_date', '2026-04-10', 'notification_date', '2026-04-12', 'amount_min', 50001, 'amount_max', 100000,
+        'is_amendment', true, 'trade_key', 'spouse|CGTS|purchase|2026-04-10'))))));
+  assert (select count(*) from public.congress_transactions where ticker = 'CGTS' and superseded) = 1, 'earlier row superseded';
+  assert (select amount_min from public.congress_transactions where ticker = 'CGTS' and not superseded) = 50001, 'amended row stands';
+  assert (select trade_count from public.congress_members where member_key = 'house:pa:example:pat') = 3, 'superseded rows are not counted';
+
+  -- A filing for a member nobody sent is an error, not a silent drop.
+  begin
+    perform public.ingest_congress_filings(jsonb_build_object('filings', jsonb_build_array(jsonb_build_object(
+      'doc_id', '20990003', 'member_key', 'house:zz:nobody:x', 'filing_year', 2026, 'filed_date', '2026-05-20',
+      'source_url', 'https://example.gov/x.pdf', 'status', 'parsed'))));
+    raise exception 'a filing for an unknown member was accepted';
+  exception when raise_exception then
+    if sqlerrm not like '%unknown member%' then raise; end if;
+  end;
+
+  -- A range whose maximum is under its minimum is refused.
+  begin
+    update public.congress_transactions set amount_max = 1 where ticker = 'CGTS' and not superseded;
+    raise exception 'an upside-down range was accepted';
+  exception when check_violation then null;
+  end;
+
+  -- Anyone may read; nobody but the service role may write or call the ingest.
+  set local role anon;
+  select count(*) into n from public.congress_transactions;
+  assert n = 4, format('anon reads %s congress rows', n);
+  select count(*) into n from public.congress_members;
+  assert n = 2, 'anon reads members';
+  select count(*) into n from public.congress_filings;
+  assert n = 3, 'anon reads filings';
+  begin
+    insert into public.congress_members (member_key, first_name, last_name, full_name, state) values ('house:xx:a:b', 'A', 'B', 'A B', 'XX');
+    raise exception 'anon inserted a member';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.congress_transactions;
+    raise exception 'anon deleted congress rows';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ingest_congress_filings('{}'::jsonb);
+    raise exception 'anon called the ingest';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.congress_known_filings('house', 2026);
+    raise exception 'anon listed known filings';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  raise notice 'OK  congress: ingest, company links, amendments, unparsed filings, RLS';
+end;
+$$;

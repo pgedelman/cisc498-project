@@ -1,34 +1,31 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { colors } from "../theme";
+import { StyleSheet, View } from "react-native";
+import { useAuthStore } from "../store/authStore";
 import { TickerSearchModal } from "./TickerSearchModal";
+import { Touchable } from "./Touchable";
+import { IconButton, UserAvatar } from "./ui";
+import { themed } from "../theme";
 
-/** Search and account buttons shown at the top right of every tab. */
+/** Search and the account disc, at the top right of every tab. */
 export function HeaderActions() {
   const navigation = useNavigation();
+  const email = useAuthStore((s) => s.user?.email);
   const [searchOpen, setSearchOpen] = useState(false);
   return (
     <View style={styles.row}>
-      <Pressable
-        onPress={() => setSearchOpen(true)}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel="Search stocks"
-        testID="header-search"
-      >
-        <Ionicons name="search" size={22} color={colors.text} />
-      </Pressable>
-      <Pressable
+      <IconButton icon="search" label="Search stocks" onPress={() => setSearchOpen(true)} testID="header-search" />
+      <Touchable
         onPress={() => navigation.navigate("Settings")}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        scale={0.9}
+        haptic="tick"
+        style={styles.account}
         accessibilityRole="button"
         accessibilityLabel="Account and settings"
         testID="header-account"
       >
-        <Ionicons name="person-circle-outline" size={25} color={colors.text} />
-      </Pressable>
+        <UserAvatar email={email} />
+      </Touchable>
       <TickerSearchModal
         visible={searchOpen}
         onClose={() => setSearchOpen(false)}
@@ -36,14 +33,16 @@ export function HeaderActions() {
           setSearchOpen(false);
           navigation.navigate("CompanyDetail", { companyId: company.id, ticker: company.ticker });
         }}
+        onOpenMember={(member) => {
+          setSearchOpen(false);
+          navigation.navigate("CongressMember", { memberId: member.id });
+        }}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
-  // 44 pt touch targets.
-  button: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  pressed: { opacity: 0.6 },
-});
+  account: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+}));

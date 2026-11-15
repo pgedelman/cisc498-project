@@ -61,7 +61,7 @@ async function ensureAndroidChannel() {
     description: "Large CEO / CFO open-market purchases",
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 150, 250],
-    lightColor: "#30D158",
+    lightColor: "#00C873",
   });
   await Notifications.setNotificationChannelAsync(FILING_REPORT_CHANNEL_ID, {
     name: "Filing reports",
@@ -83,7 +83,7 @@ export async function registerForPushNotifications({ prompt }: { prompt: boolean
 
     const projectId = easProjectId();
     if (!projectId) {
-      return { status: "unsupported", reason: "Missing EAS project id — run `npx eas init` and set EAS_PROJECT_ID." };
+      return { status: "unsupported", reason: "Missing EAS project id. Run `npx eas init` and set EAS_PROJECT_ID." };
     }
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     return { status: "granted", token: data };

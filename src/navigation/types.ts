@@ -1,13 +1,16 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 
+/** Signing in is optional: these open on top of the app when someone asks for an account. */
 export type AuthStackParamList = {
+  Welcome: undefined;
   Login: undefined;
   Register: undefined;
 };
 
 export type MainTabParamList = {
   Home: undefined;
-  Insiders: undefined;
+  /** `view: "congress"` opens the tab on its Congress view (deep link insiderpulse://congress). */
+  Insiders: { view?: "feed" | "leaders" | "congress" } | undefined;
   Filings: undefined;
   Earnings: undefined;
   Watchlist: undefined;
@@ -24,16 +27,20 @@ export type AppStackParamList = {
     highlight?: "earnings";
   };
   FilingReport: { reportId: string; ticker?: string };
+  /** One insider: by SEC number (CIK), or by the exact filed name when a row has none. */
+  InsiderProfile: { cik?: string; name?: string };
+  /** One member of Congress: their reported trades and the original filings. */
+  CongressMember: { memberId: string };
   Settings: undefined;
   Alerts: undefined;
-};
+} & AuthStackParamList;
 
-export type RootParamList = AuthStackParamList & AppStackParamList;
+export type RootParamList = AppStackParamList;
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace ReactNavigation {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    interface RootParamList extends AuthStackParamList, AppStackParamList {}
+    interface RootParamList extends AppStackParamList {}
   }
 }

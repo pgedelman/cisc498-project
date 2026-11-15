@@ -7,13 +7,13 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { FormField } from "../../components/FormField";
 import { MIN_PASSWORD_LENGTH, type RegistrationErrors, validateRegistration } from "../../lib/validation";
-import type { AuthStackParamList } from "../../navigation/types";
+import type { AppStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
-import { colors, spacing } from "../../theme";
+import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
+type Props = NativeStackScreenProps<AppStackParamList, "Register">;
 
 export function RegisterScreen({ navigation }: Props) {
   const signUp = useAuthStore((s) => s.signUp);
@@ -125,7 +125,7 @@ export function RegisterScreen({ navigation }: Props) {
         <Button title="Create account" onPress={onSubmit} loading={submitting} testID="register-submit" />
       </View>
       <View style={styles.footer}>
-        <AppText variant="body" color={colors.textMuted}>
+        <AppText variant="body" color={colors.textSecondary}>
           Already have an account?
         </AppText>
         <Button title="Sign in" variant="ghost" onPress={() => navigation.navigate("Login")} />
@@ -134,8 +134,8 @@ export function RegisterScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   form: { gap: spacing.lg },
   footer: { alignItems: "center", gap: spacing.xs },
   confirm: { gap: spacing.md, alignItems: "flex-start" },
-});
+}));

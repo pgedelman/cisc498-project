@@ -82,6 +82,12 @@ export function formatPercent(value: number | null | undefined): string {
   return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
+/** A change given as a fraction, signed with a true minus: 0.115 → "+11.5%", -0.085 → "−8.5%". */
+export function formatChange(fraction: number | null | undefined, digits = 1): string {
+  if (!isNum(fraction)) return "—";
+  return `${fraction > 0 ? "+" : fraction < 0 ? "\u2212" : ""}${Math.abs(fraction * 100).toFixed(digits)}%`;
+}
+
 /** "just now", "5m ago", "3h ago", "2d ago", then "Sep 12" / "Sep 12, 2025". */
 export function timeAgo(iso: string | null | undefined, now: number = Date.now()): string {
   if (!iso) return "—";
@@ -176,4 +182,21 @@ export function describeTransactionCode(code: string | null | undefined) {
 export function secFilingUrl(cik: string, accessionNumber: string): string {
   const cikInt = String(Number(cik));
   return `https://www.sec.gov/Archives/edgar/data/${cikInt}/${accessionNumber.replace(/-/g, "")}/${accessionNumber}-index.htm`;
+}
+
+/**
+ * The sentence with its last two words joined by a no-break space, so the
+ * last word never sits alone on a line ("... into Coca-Cola." keeps "into"
+ * with it). Short texts, and endings too long to move together, are left as
+ * they are. Screen readers and copy treat the space as a space.
+ */
+export function bindLast(text: string): string {
+  const end = text.trimEnd();
+  const at = end.lastIndexOf(" ");
+  if (at <= 0 || end.length < 24) return text;
+  const last = end.slice(at + 1);
+  const before = end.slice(0, at);
+  const previous = before.slice(before.lastIndexOf(" ") + 1);
+  if (last.length > 10 || last.length + previous.length > 22) return text;
+  return `${before}\u00a0${last}${text.slice(end.length)}`;
 }

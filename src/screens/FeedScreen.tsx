@@ -1,19 +1,29 @@
 import { useNavigation } from "@react-navigation/native";
-import { type ReactNode, useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, StyleSheet, View, type ViewToken } from "react-native";
+import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
+import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
+import { ShareCardSheet } from "../components/ShareCardSheet";
+import { ClusterRow } from "../components/ClusterRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
+import { Rise, useEntrance } from "../components/Rise";
+import { TradeLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusPill } from "../components/StatusPill";
 import { TradeCard } from "../components/TradeCard";
-import { Divider, ScreenHeader, SkeletonRows } from "../components/ui";
+import { RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { useOpenInsider } from "../hooks/useInsider";
 import { type RealtimeStatus, useInsiderFeed, useRealtimeFeed } from "../hooks/useInsiderFeed";
 import { useNow } from "../hooks/useNow";
+import { useLazySparklines } from "../hooks/usePrices";
 import type { FeedFilter, FeedItem } from "../lib/api";
-import { errorMessage } from "../lib/errors";
-import { colors, gutter, spacing } from "../theme";
+import { clusterFeed, type FeedRow } from "../lib/clusters";
+import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
+import { tradeShareCard } from "../lib/shareCard";
+import { colors, gutter, spacing, themed } from "../theme";
 
 const FILTERS: { value: FeedFilter; label: string }[] = [
   { value: "key", label: "Key trades" },
@@ -31,13 +41,38 @@ const FILTER_NOTES: Record<FeedFilter, string> = {
   all: "Every Form 4 filing, including stock awards, option exercises, tax withholding and pre-planned sales.",
 };
 
-const EMPTY_COPY: Record<FeedFilter, string> = {
-  key: "No open-market insider trades yet. The SEC sync adds new filings every few minutes.",
-  buys: "No open-market insider purchases yet.",
-  sells: "No discretionary insider sales yet.",
-  whales: "No $1M+ insider trades yet.",
-  all: "New Form 4 filings appear here automatically as the SEC sync runs.",
+const EMPTY_TITLE: Record<FeedFilter, string> = {
+  key: "No insider trades yet",
+  buys: "No insider buys yet",
+  sells: "No insider sales yet",
+  whales: "No trades of $1M or more yet",
+  all: "No filings yet",
 };
+
+const EMPTY_COPY: Record<FeedFilter, string> = {
+  key: "Open-market buys and sales appear here within minutes of reaching the SEC.",
+  buys: "Open-market purchases appear here within minutes of reaching the SEC.",
+  sells: "Sales an insider chose to make appear here within minutes of reaching the SEC.",
+  whales: "Buys and sales worth $1 million or more appear here as they are filed.",
+  all: "Every Form 4 appears here as it is filed.",
+};
+
+/** "Today", "Yesterday", or "Mon, Nov 9" for the day a trade was filed. */
+function dayLabel(iso: string, now: number): string {
+  const date = new Date(iso);
+  const start = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+  const days = Math.round((start(now) - start(date.getTime())) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+type Item = FeedItem & { relatedFilers: number };
+type Row = FeedRow<Item>;
+
+/** Three months of closes behind each row's small chart. */
+const ROW_POINTS = 63;
+const VIEWABILITY = { itemVisiblePercentThreshold: 10, minimumViewTime: 120 };
 
 const liveCopy: Record<RealtimeStatus, { label: string; tone: "live" | "neutral" | "warning" }> = {
   live: { label: "Live", tone: "live" },
@@ -52,7 +87,9 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   const feed = useInsiderFeed(filter);
   const { status, freshIds } = useRealtimeFeed();
   const now = useNow();
+  const enter = useEntrance("insiders-feed", !feed.isPending);
 
+  const openInsider = useOpenInsider();
   const openCompany = useCallback(
     (item: FeedItem) => {
       if (item.company) navigation.navigate("CompanyDetail", { companyId: item.company.id, ticker: item.company.ticker });
@@ -60,18 +97,71 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
     [navigation],
   );
 
+  // Insiders of one company trading the same way within a few days are one row that opens in place.
+  const rows = useMemo(() => clusterFeed(feed.items), [feed.items]);
+  const [openClusters, setOpenClusters] = useState<ReadonlySet<string>>(new Set());
+  const toggleCluster = useCallback((id: string) => {
+    setOpenClusters((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  // Each row's small chart loads when the row comes into view, one request per screenful.
+  const { lines, want } = useLazySparklines(ROW_POINTS);
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    want(viewableItems.map((v) => {
+      const row = v.item as Row;
+      return row.type === "cluster" ? row.items[0].company_id : row.item.company_id;
+    }));
+  }).current;
+
+  // Touch and hold a row: its share card.
+  const [shared, setShared] = useState<FeedItem | null>(null);
+  const shareTrade = useCallback((item: FeedItem) => setShared(item), []);
+  const shareSpec = useMemo(
+    () => (shared?.company ? tradeShareCard(shared, shared.company, lines[shared.company_id], now) : null),
+    [shared, lines, now],
+  );
+
   const renderItem = useCallback(
-    ({ item }: { item: FeedItem & { relatedFilers: number } }) => (
-      <TradeCard
-        trade={item}
-        company={item.company}
-        now={now}
-        highlighted={freshIds.has(item.id)}
-        relatedFilers={item.relatedFilers}
-        onPress={() => openCompany(item)}
-      />
-    ),
-    [now, freshIds, openCompany],
+    ({ item: row, index }: { item: Row; index: number }) => {
+      // A small-caps day label opens each day's trades: TODAY, YESTERDAY, then the date.
+      const day = dayLabel(row.filing_date, now);
+      const previous = index > 0 ? dayLabel(rows[index - 1].filing_date, now) : null;
+      return (
+        <Rise enter={enter} index={index + 1}>
+          {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
+          {row.type === "cluster" ? (
+            <ClusterRow
+              cluster={row}
+              now={now}
+              open={openClusters.has(row.id)}
+              onToggle={toggleCluster}
+              onOpenTrade={openCompany}
+              chart={lines[row.items[0].company_id] ?? null}
+              freshIds={freshIds}
+              onShareTrade={shareTrade}
+              onOpenInsider={openInsider}
+            />
+          ) : (
+            <TradeCard
+              trade={row.item}
+              company={row.item.company}
+              now={now}
+              highlighted={freshIds.has(row.item.id)}
+              relatedFilers={row.item.relatedFilers}
+              chart={lines[row.item.company_id] ?? null}
+              onPress={() => openCompany(row.item)}
+              onShare={() => shareTrade(row.item)}
+              onOpenInsider={() => openInsider(row.item)}
+            />
+          )}
+        </Rise>
+      );
+    },
+    [now, freshIds, openCompany, openInsider, rows, enter, openClusters, toggleCluster, lines, shareTrade],
   );
 
   const loadMore = () => {
@@ -79,73 +169,77 @@ export function FeedScreen({ segment }: { segment?: ReactNode }) {
   };
 
   const live = liveCopy[status];
+  const pull = useBrandRefresh(feed.isRefetching && !feed.isFetchingNextPage, () => feed.refetch());
 
   return (
-    <FlatList
+    <BrandRefreshView refresh={pull}>
+    <Animated.FlatList
       style={styles.list}
-      data={feed.items}
-      keyExtractor={(item) => item.id}
+      data={rows}
+      keyExtractor={(row) => row.id}
+      onViewableItemsChanged={onViewable}
+      viewabilityConfig={VIEWABILITY}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <View>
-          <ScreenHeader title="Insiders" right={<HeaderActions />} />
-          <View style={styles.segmentRow}>
-            <View style={styles.flex}>{segment}</View>
-            <StatusPill label={live.label} tone={live.tone} />
-            <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
-          </View>
-          <View style={styles.filterRow}>
-            <SegmentedControl variant="tabs" scrollable inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
-          </View>
-          <Divider />
+          {/* The live status sits on the title's line: the tab row under it now holds three tabs. */}
+          <ScreenHeader
+            title="Insiders"
+            right={<HeaderActions />}
+            aside={
+              <>
+                <StatusPill label={live.label} tone={live.tone} />
+                <InfoButton title={FILTERS.find((f) => f.value === filter)?.label ?? "Filter"} lines={[FILTER_NOTES[filter]]} />
+              </>
+            }
+          />
+          {segment}
+          <SegmentedControl variant="chips" inset={gutter} options={FILTERS} value={filter} onChange={setFilter} />
+          <UpdatedLine latest={feed.items[0]?.filing_date} kind="insiders" now={now} style={styles.updated} />
+          <Rise enter={enter} index={0}>
+            <TradeLead items={feed.data?.pages[0] ?? []} loading={feed.isPending && !feed.isPaused} now={now} onOpen={openCompany} />
+          </Rise>
         </View>
       }
       onEndReached={loadMore}
       onEndReachedThreshold={0.6}
-      refreshControl={
-        <RefreshControl
-          refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-          onRefresh={() => feed.refetch()}
-          tintColor={colors.textMuted}
-        />
-      }
+      {...pull.scroll}
       ListFooterComponent={
         feed.isFetchingNextPage ? (
           <ActivityIndicator color={colors.textMuted} style={styles.footer} />
         ) : feed.items.length > 0 && !feed.hasNextPage ? (
-          <AppText variant="caption" style={styles.end}>
-            You're all caught up.
+          <AppText variant="eyebrow" style={styles.end}>
+            You're all caught up
           </AppText>
         ) : null
       }
       ListEmptyComponent={
-        feed.isPending ? (
+        waitingForConnection(feed) ? (
+          <ErrorState message={OFFLINE_MESSAGE} onRetry={() => feed.refetch()} />
+        ) : feed.isPending ? (
           <SkeletonRows />
         ) : feed.isError ? (
           <ErrorState message={errorMessage(feed.error)} onRetry={() => feed.refetch()} />
         ) : (
-          <EmptyState icon="document-text-outline" title="Nothing here yet" message={EMPTY_COPY[filter]} />
+          <EmptyState title={EMPTY_TITLE[filter]} message={EMPTY_COPY[filter]} />
         )
       }
       initialNumToRender={10}
       windowSize={9}
       removeClippedSubviews
     />
+    <ShareCardSheet spec={shareSpec} visible={!!shared} onClose={() => setShared(null)} />
+    </BrandRefreshView>
   );
 }
 
-function RowDivider() {
-  return <Divider inset={gutter + 44 + spacing.md} />;
-}
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: colors.background },
-  segmentRow: { flexDirection: "row", alignItems: "center", paddingRight: gutter, gap: spacing.md },
+  updated: { paddingTop: spacing.md, marginBottom: -spacing.xs },
+  day: { paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 2 },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
-  flex: { flex: 1 },
-  filterRow: { marginBottom: spacing.sm },
   footer: { marginVertical: spacing.lg },
-  end: { textAlign: "center", marginVertical: spacing.xl },
-});
+  end: { marginHorizontal: gutter, marginTop: spacing.xl, marginBottom: spacing.xxl, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+}));

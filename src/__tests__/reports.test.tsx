@@ -211,3 +211,71 @@ describe("report components", () => {
     expect(screen.getByText(/downgraded our corporate credit rating/)).toBeTruthy();
   });
 });
+
+describe("filing verdicts and the reading view", () => {
+  const { filingVerdict, splitStandfirst, pullText, pullQuotes } = require("../lib/reports") as typeof import("../lib/reports");
+
+  it("describes a filing in one factual word", () => {
+    expect(filingVerdict({ new_risks: 7, removed_risks: 2, revenue_yoy: 0.188 })).toMatchObject({ word: "More risk", tone: "risk", because: "7 new risks, 2 dropped" });
+    expect(filingVerdict({ new_risks: 2, removed_risks: 4, revenue_yoy: -0.005 })).toMatchObject({ word: "Shrinking", tone: "sell" });
+    expect(filingVerdict({ new_risks: 0, removed_risks: 0, revenue_yoy: 0.25 })).toMatchObject({ word: "Growing", tone: "buy", because: "revenue grew 25.0% from a year earlier" });
+    expect(filingVerdict({ new_risks: 0, removed_risks: 1, revenue_yoy: null })).toMatchObject({ word: "Fewer risks", tone: "neutral" });
+    expect(filingVerdict({ new_risks: 1, removed_risks: 1, revenue_yoy: null }).word).toBe("Steady");
+  });
+
+  it("never uses a rating word", () => {
+    const words = [
+      filingVerdict({ new_risks: 1, revenue_yoy: null }),
+      filingVerdict({ new_risks: 0, revenue_yoy: 0.1 }),
+      filingVerdict({ new_risks: 0, revenue_yoy: -0.1 }),
+      filingVerdict({ new_risks: 0, removed_risks: 2, revenue_yoy: null }),
+      filingVerdict({ new_risks: 0, revenue_yoy: null }),
+    ].map((v) => v.word);
+    expect(words.join(" ")).not.toMatch(/strong|weak|bullish|bearish|buy|sell|good|bad/i);
+  });
+
+  it("splits a summary into a standfirst and the rest without breaking figures", () => {
+    expect(splitStandfirst("Revenue grew 12% to $28.1B on record energy storage deployments. Two new risks appeared. Net income fell 37%.")).toEqual({
+      standfirst: "Revenue grew 12% to $28.1B on record energy storage deployments.",
+      rest: "Two new risks appeared. Net income fell 37%.",
+    });
+    expect(splitStandfirst("Short. Then more.")).toEqual({ standfirst: "Short. Then more.", rest: "" });
+    expect(splitStandfirst(null)).toEqual({ standfirst: "", rest: "" });
+  });
+
+  it("keeps a pull quote word for word, taking the opening sentence of a long one", () => {
+    expect(pullText("  We may lose customers.  ")).toBe("We may lose customers.");
+    const long = `${"These investments are being made at significant scale and on an accelerated timeline."} ${"x".repeat(200)}`;
+    expect(pullText(long)).toBe("These investments are being made at significant scale and on an accelerated timeline.");
+  });
+
+  it("pulls the most severe new risk, then a positive", () => {
+    const item = (id: string, over: object) => ({ id, kind: "risk", change: "changed", severity: "medium", category: "", title: id, why_it_matters: null, quote: "Quoted.", section: "risk_factors", page: 1, ...over });
+    const items = [
+      item("reworded", {}),
+      item("unquoted", { change: "new", severity: "high", quote: null }),
+      item("new-high", { change: "new", severity: "high" }),
+      item("good", { kind: "positive", change: "new", severity: null }),
+      item("gone", { change: "removed" }),
+    ] as never;
+    expect(pullQuotes({ items }).map((i) => i.id)).toEqual(["new-high", "good"]);
+    expect(pullQuotes({ items: [] })).toEqual([]);
+  });
+});
+
+describe("calendar tile sizes", () => {
+  const { featuredEarnings } = require("../lib/earnings") as typeof import("../lib/earnings");
+  const day = (...caps: (number | null)[]) => caps.map((market_cap, i) => ({ id: i, market_cap }));
+
+  it("draws the day's biggest company large, and the runner-up on a busy day", () => {
+    expect(featuredEarnings(day(5, 900, 20)).map((e) => e.id)).toEqual([1]);
+    expect(featuredEarnings(day(5, 900, 20, 1, 2, 3, 400, 6)).map((e) => e.id)).toEqual([1, 6]);
+    // A runner-up far smaller than the leader stays small.
+    expect(featuredEarnings(day(5, 900, 20, 1, 2, 3, 100, 6)).map((e) => e.id)).toEqual([1]);
+  });
+
+  it("has no large tile on a day of one or two, or when no size is known", () => {
+    expect(featuredEarnings(day(900, 20))).toEqual([]);
+    expect(featuredEarnings(day(null, null, null))).toEqual([]);
+  });
+});

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchWatchlistExtras, queryKeys } from "../lib/api";
-import { fetchCompanyEarnings, fetchEarningsCalendar, localDay } from "../lib/earnings";
+import { fetchCompanyEarnings, localDay } from "../lib/earnings";
+import { fetchLiveEarningsCalendar } from "../lib/earningsLive";
 
 /** Earnings between `fromOffset` and `toOffset` days from today. */
 export function useEarningsCalendar(fromOffset: number, toOffset: number) {
@@ -8,7 +9,7 @@ export function useEarningsCalendar(fromOffset: number, toOffset: number) {
   const to = localDay(toOffset);
   return useQuery({
     queryKey: queryKeys.earningsCalendar(from, to),
-    queryFn: () => fetchEarningsCalendar(from, to),
+    queryFn: () => fetchLiveEarningsCalendar(from, to),
     staleTime: 15 * 60_000,
   });
 }

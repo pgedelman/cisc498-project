@@ -8,11 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
-import { colors, fonts, radius } from "../theme";
+import { colors, radius, tabBarHeight, themed, lift } from "../theme";
 import { AppText } from "./AppText";
 
-/** Default bottom tab bar height (49) plus a little air. */
-const TAB_BAR_CLEARANCE = 49 + 12;
+/** The tab bar plus a little air. */
+const TAB_BAR_CLEARANCE = tabBarHeight + 12;
 
 export function OfflineBanner() {
   const { isOnline, isKnown } = useNetworkStatus();
@@ -53,23 +53,26 @@ export function OfflineBanner() {
         },
       ]}
     >
-      <Animated.View style={[styles.pill, { backgroundColor: offline ? colors.warning : colors.buy }]}>
-        <Ionicons name={offline ? "cloud-offline" : "cloud-done"} size={14} color={colors.onPrimary} />
-        <AppText style={styles.text}>{offline ? "Offline — showing saved data" : "Back online"}</AppText>
+      <Animated.View style={styles.pill}>
+        <Ionicons name={offline ? "cloud-offline-outline" : "checkmark"} size={14} color={offline ? colors.textSecondary : colors.accent} />
+        <AppText variant="eyebrow" color={colors.text} maxFontSizeMultiplier={1.2}>
+          {offline ? "Offline \u00b7 showing saved data" : "Back online"}
+        </AppText>
       </Animated.View>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100, elevation: 100 },
+  // A raised pill in the page's own colours with a small-caps mono line: a note, not an alarm.
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: 8,
+    height: 34,
+    paddingHorizontal: 14,
     borderRadius: radius.pill,
+    ...lift("float"),
   },
-  text: { ...fonts.semibold, fontSize: 12.5, color: colors.onPrimary },
-});
+}));

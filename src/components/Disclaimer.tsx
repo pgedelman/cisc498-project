@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors } from "../theme";
+import { colors, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export const LEGAL_DISCLAIMER =
@@ -7,12 +7,12 @@ export const LEGAL_DISCLAIMER =
 
 export function Disclaimer() {
   return (
-    <AppText variant="caption" color={colors.textFaint} style={styles.text} accessibilityRole="text">
+    <AppText variant="micro" color={colors.textMuted} style={styles.text} accessibilityRole="text">
       {LEGAL_DISCLAIMER}
     </AppText>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   text: { lineHeight: 18 },
-});
+}));

@@ -4,9 +4,11 @@
  * delegated to the fetch-sec-filings Edge Function with the user's token.
  */
 
+import { guestRowId, readGuestWatchlist } from "./guestWatchlist";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Database, Json, Tables } from "../types/database";
 import { ApiError, toApiError } from "./errors";
+import { type InsiderRef, insiderKey } from "./insider";
 import { collapseGroupFilings, MIN_SIGNAL_VALUE } from "./signal";
 import { supabase } from "./supabase";
 
@@ -88,6 +90,7 @@ export const queryKeys = {
   watchlist: (userId: string) => ["watchlist", userId] as const,
   search: (term: string) => ["search", term] as const,
   quote: (symbol: string) => ["quote", symbol] as const,
+  largestCompanies: (limit: number) => ["companies", "largest", limit] as const,
   profile: (userId: string) => ["profile", userId] as const,
   alertPreferences: (userId: string) => ["alert-preferences", userId] as const,
   reportFeed: ["reports", "feed"] as const,
@@ -96,6 +99,16 @@ export const queryKeys = {
   earningsCalendar: (from: string, to: string) => ["earnings", from, to] as const,
   companyEarnings: (companyId: string) => ["company", companyId, "earnings"] as const,
   watchlistExtras: (companyIds: string) => ["watchlist", "extras", companyIds] as const,
+  watchlistTrades: (companyIds: string) => ["watchlist", "trades", companyIds] as const,
+  insider: (ref: InsiderRef) => ["insider", insiderKey(ref)] as const,
+  /** Prefix of every Congress query (for invalidation). */
+  congress: ["congress"] as const,
+  congressFeed: (filters: string) => ["congress", "feed", filters] as const,
+  congressMember: (memberId: string) => ["congress", "member", memberId] as const,
+  congressMemberTrades: (memberId: string) => ["congress", "member", memberId, "trades"] as const,
+  congressMemberFilings: (memberId: string) => ["congress", "member", memberId, "filings"] as const,
+  companyCongress: (companyId: string) => ["company", companyId, "congress"] as const,
+  congressSearch: (term: string) => ["congress", "search", term] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */
@@ -173,6 +186,19 @@ export async function fetchCompanySummary(id: string): Promise<CompanySummary | 
   if (error) throw toApiError(error, status);
   if (data) companySummaryCache.set(id, data);
   return data;
+}
+
+/** The largest companies in the universe by market value (for the tape on Today). */
+export async function fetchLargestCompanies(limit = 20): Promise<CompanySummary[]> {
+  const { data, error, status } = await supabase
+    .from("companies")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
+    .eq("in_universe", true)
+    .not("market_cap", "is", null)
+    .order("market_cap", { ascending: false })
+    .limit(limit);
+  if (error) throw toApiError(error, status);
+  return data ?? [];
 }
 
 export async function fetchCompany(id: string): Promise<CompanyDetail> {
@@ -265,6 +291,22 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
       muted: row.muted,
       company,
     };
+  });
+}
+
+/** The watchlist kept on this phone for someone without an account, with each company read from the backend. */
+export async function fetchGuestWatchlist(): Promise<WatchlistItem[]> {
+  const entries = await readGuestWatchlist();
+  if (entries.length === 0) return [];
+  const { data, error, status } = await supabase
+    .from("companies")
+    .select("id, ticker, company_name, cik, logo_url, in_universe")
+    .in("id", entries.map((e) => e.company_id));
+  if (error) throw toApiError(error, status);
+  const byId = new Map((data ?? []).map((c) => [c.id, c]));
+  return entries.flatMap((e) => {
+    const company = byId.get(e.company_id);
+    return company ? [{ id: guestRowId(e.company_id), created_at: e.created_at, muted: false, company }] : [];
   });
 }
 
@@ -397,7 +439,7 @@ export async function sendTestAlert(): Promise<{ sent: number; devices: number }
 
 export interface WatchlistExtras {
   /** Latest published filing report per company. */
-  reports: Record<string, { reportId: string; createdAt: string }>;
+  reports: Record<string, { reportId: string; createdAt: string; newRisks?: number }>;
   /** Next earnings date per company (YYYY-MM-DD) and its session. */
   earnings: Record<string, { date: string; hour: string | null }>;
 }
@@ -409,7 +451,7 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   const [reports, earnings] = await Promise.all([
     supabase
       .from("filing_reports")
-      .select("id, company_id, report_score, score_label, created_at")
+      .select("id, company_id, report_score, score_label, new_risks, created_at")
       .in("company_id", companyIds)
       .order("created_at", { ascending: false })
       .limit(companyIds.length * 6),
@@ -425,7 +467,7 @@ export async function fetchWatchlistExtras(companyIds: string[], today: string):
   if (earnings.error) throw toApiError(earnings.error, earnings.status);
   for (const r of reports.data ?? []) {
     if (!extras.reports[r.company_id]) {
-      extras.reports[r.company_id] = { reportId: r.id, createdAt: r.created_at };
+      extras.reports[r.company_id] = { reportId: r.id, createdAt: r.created_at, newRisks: r.new_risks };
     }
   }
   for (const e of earnings.data ?? []) {
@@ -448,4 +490,42 @@ export function earningsSoon(extras: WatchlistExtras | undefined, companyId: str
 export function newFiling(extras: WatchlistExtras | undefined, companyId: string, now = Date.now(), days = 7): boolean {
   const r = extras?.reports[companyId];
   return !!r && now - Date.parse(r.createdAt) <= days * 86_400_000;
+}
+
+/** Open-market insider buys and sales at the watched companies, filed in the last `days` days, newest first. */
+export async function fetchWatchlistTrades(companyIds: string[], days = 60): Promise<InsiderTransaction[]> {
+  if (companyIds.length === 0) return [];
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error, status } = await supabase
+    .from("insider_transactions")
+    .select(TRANSACTION_COLUMNS)
+    .in("company_id", companyIds)
+    .neq("signal_direction", 0)
+    .gte("total_value", MIN_SIGNAL_VALUE)
+    .gte("filing_date", since)
+    .order("filing_date", { ascending: false })
+    .limit(200);
+  if (error) throw toApiError(error, status);
+  return data ?? [];
+}
+
+/** The most filings one profile loads; the screen says so when someone has more. */
+export const INSIDER_TRADES_LIMIT = 300;
+
+/**
+ * Every filing by one person at the companies the app covers, newest first:
+ * by their SEC number, or by exact name for rows that carry none.
+ */
+export async function fetchInsiderTrades(ref: InsiderRef, limit = INSIDER_TRADES_LIMIT): Promise<FeedItem[]> {
+  let query = supabase
+    .from("insider_transactions")
+    .select(`${TRANSACTION_COLUMNS}, company:companies!inner(id, ticker, company_name, cik, logo_url, in_universe)`)
+    .eq("company.in_universe", true);
+  query = ref.cik ? query.eq("insider_cik", ref.cik) : query.is("insider_cik", null).eq("reporting_owner_name", ref.name);
+  const { data, error, status } = await query
+    .order("filing_date", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw toApiError(error, status);
+  return (data ?? []).map((row) => ({ ...row, company: one(row.company) }));
 }

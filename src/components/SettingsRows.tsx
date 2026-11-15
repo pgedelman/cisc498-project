@@ -1,33 +1,47 @@
-/** Grouped settings rows, iOS style: a label, a raised card, hairlines between rows. */
+/** Settings rows: a quiet label, then plain rows on the page with hairlines between them. */
 
-import { Children, type ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
-import { colors, gutter, radius, spacing } from "../theme";
+import { sectionGap, colors, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Divider } from "./ui";
+import { RowPressable } from "./Touchable";
 
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+const ICON = 22;
+
+/**
+ * Switches follow the app's rule that white means selected and green means
+ * money. On iOS the thumb sits inside the track, so "on" is a black thumb on
+ * a white track. On Android and the web the thumb is drawn larger than the
+ * track, so it stays white and the track lightens instead.
+ */
+const INSET_THUMB = Platform.OS === "ios";
+const THUMB_OFF = "#D1D1D6";
+const thumbOn = () => (INSET_THUMB ? colors.onPrimary : "#FFFFFF");
+const trackOn = () => (INSET_THUMB ? colors.primary : colors.textMuted);
 /** react-native-web paints the "on" thumb teal unless told otherwise. */
-const WEB_SWITCH = Platform.OS === "web" ? ({ activeThumbColor: "#FFFFFF" } as object) : {};
+const webSwitch = () => (Platform.OS === "web" ? ({ activeThumbColor: thumbOn() } as object) : {});
 
 export function SettingsGroup({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.group}>
       {title ? (
-        <AppText variant="label" style={styles.groupTitle}>
+        <AppText variant="eyebrow" accessibilityRole="header" style={styles.groupTitle}>
           {title}
         </AppText>
       ) : null}
-      <View style={styles.groupBody}>
-        {items.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <Divider inset={spacing.lg} /> : null}
-            {child}
-          </View>
-        ))}
-      </View>
+      {items.map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <Divider style={styles.rule} /> : null}
+          {child}
+        </View>
+      ))}
       {footer ? (
-        <AppText variant="caption" style={styles.footer}>
+        <AppText variant="micro" style={styles.footer}>
           {footer}
         </AppText>
       ) : null}
@@ -43,6 +57,7 @@ export function SettingsRow({
   tone,
   loading,
   testID,
+  icon,
 }: {
   title: string;
   subtitle?: string;
@@ -51,29 +66,33 @@ export function SettingsRow({
   tone?: "danger" | "action";
   loading?: boolean;
   testID?: string;
+  /** A line icon before the title. */
+  icon?: IconName;
 }) {
   const color = tone === "danger" ? colors.sell : colors.text;
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
       disabled={!onPress || loading}
-      style={({ pressed }) => [styles.row, pressed && onPress ? styles.rowPressed : null]}
+      bleed={gutter}
+      style={styles.row}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={onPress ? title : undefined}
       testID={testID}
     >
+      {icon ? <Ionicons name={icon} size={ICON} color={color} style={styles.icon} /> : null}
       <View style={styles.rowText}>
-        <AppText variant="bodyStrong" color={color}>
+        <AppText variant="body" color={color} style={styles.title}>
           {title}
         </AppText>
-        {subtitle ? <AppText variant="caption">{subtitle}</AppText> : null}
+        {subtitle ? <AppText variant="caption" style={styles.subtitle}>{subtitle}</AppText> : null}
       </View>
       {loading ? <ActivityIndicator color={colors.textMuted} /> : right}
-    </Pressable>
+    </RowPressable>
   );
 }
 
-/** A row whose right side is an iOS switch. */
+/** A row whose right side is a switch. */
 export function SettingsSwitch({
   title,
   subtitle,
@@ -81,6 +100,7 @@ export function SettingsSwitch({
   onChange,
   disabled,
   testID,
+  icon,
 }: {
   title: string;
   subtitle?: string;
@@ -88,20 +108,22 @@ export function SettingsSwitch({
   onChange: (value: boolean) => void;
   disabled?: boolean;
   testID?: string;
+  icon?: IconName;
 }) {
   return (
     <SettingsRow
       title={title}
       subtitle={subtitle}
+      icon={icon}
       right={
         <Switch
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          trackColor={{ true: colors.buy, false: colors.surfaceRaised }}
-          thumbColor="#FFFFFF"
-          ios_backgroundColor={colors.surfaceRaised}
-          {...WEB_SWITCH}
+          trackColor={{ true: trackOn(), false: colors.neutralFill }}
+          thumbColor={value ? thumbOn() : THUMB_OFF}
+          ios_backgroundColor={colors.neutralFill}
+          {...webSwitch()}
           accessibilityLabel={title}
           testID={testID}
         />
@@ -133,6 +155,7 @@ export function SettingsChoice<T extends string | number>({
               <Pressable
                 key={String(o.value)}
                 onPress={() => onChange(o.value)}
+                hitSlop={{ top: 8, bottom: 8 }}
                 style={[styles.choice, selected && styles.choiceOn]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -150,20 +173,17 @@ export function SettingsChoice<T extends string | number>({
   );
 }
 
-const styles = StyleSheet.create({
-  group: { marginBottom: spacing.xl },
-  groupTitle: { paddingHorizontal: gutter + 4, marginBottom: spacing.sm },
-  groupBody: {
-    marginHorizontal: gutter,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-  },
-  footer: { paddingHorizontal: gutter + 4, marginTop: spacing.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, minHeight: 52 },
-  rowPressed: { backgroundColor: colors.surfaceRaised },
-  rowText: { flex: 1, gap: 2 },
+const styles = themed(() => StyleSheet.create({
+  group: { marginBottom: sectionGap, paddingHorizontal: gutter },
+  groupTitle: { marginBottom: spacing.sm },
+  rule: { marginLeft: 0 },
+  footer: { marginTop: spacing.sm, lineHeight: 18 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingVertical: 16, minHeight: 56 },
+  icon: { alignSelf: "flex-start", marginTop: 1 },
+  rowText: { flex: 1, gap: 3 },
+  title: { fontSize: 17 },
+  subtitle: { lineHeight: 20 },
   choices: { flexDirection: "row", gap: 4 },
   choice: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   choiceOn: { backgroundColor: colors.primary },
-});
+}));

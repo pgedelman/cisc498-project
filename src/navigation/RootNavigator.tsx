@@ -1,12 +1,13 @@
-import { NavigationContainer } from "@react-navigation/native";
+import { type InitialState, NavigationContainer } from "@react-navigation/native";
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
+import { launchFlight } from "../components/HeroFlight";
 import { LoadingView } from "../components/StateViews";
+import { pushedCompany } from "../lib/heroFlight";
 import { useAuthStore } from "../store/authStore";
 import { navigationTheme } from "../theme";
 import { AppStack } from "./AppStack";
-import { AuthStack } from "./AuthStack";
 import { navigationRef } from "./navigationRef";
 
 const linking = {
@@ -15,15 +16,20 @@ const linking = {
     screens: {
       CompanyDetail: "company/:companyId",
       FilingReport: "filing/:reportId",
+      InsiderProfile: "insider/:cik?",
+      CongressMember: "congress/member/:memberId",
       Settings: "settings",
       MainTabs: {
-        screens: { Home: "home", Insiders: "insiders", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
+        screens: { Home: "home", Insiders: "insiders/:view?", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
       },
+      Welcome: "welcome",
       Login: "login",
       Register: "register",
     },
   },
 };
+
+let lastState: InitialState | undefined;
 
 type AlertData = { type?: string; companyId?: string; ticker?: string; reportId?: string; accessionNumber?: string };
 
@@ -60,6 +66,11 @@ function useNotificationNavigation(enabled: boolean, navigationReady: boolean) {
   }, [enabled, navigationReady]);
 }
 
+/** Forget which screen was open, so the next mount starts on Today (used after a screen fails to draw). */
+export function forgetNavigationState() {
+  lastState = undefined;
+}
+
 export function RootNavigator() {
   const initialized = useAuthStore((s) => s.initialized);
   const session = useAuthStore((s) => s.session);
@@ -69,8 +80,24 @@ export function RootNavigator() {
   if (!initialized) return <LoadingView label="Restoring your session…" />;
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navigationTheme} linking={linking} onReady={() => setReady(true)}>
-      {session ? <AppStack /> : <AuthStack />}
+    <NavigationContainer ref={navigationRef} 
+      theme={navigationTheme()}
+      linking={linking}
+      // The tree remounts when the palette changes; this puts the person back where they were.
+      initialState={lastState}
+      onStateChange={(state) => {
+        // A company page was just pushed: its logo travels there from the row that was tapped.
+        const ticker = pushedCompany(lastState as never, state as never);
+        if (ticker) launchFlight(ticker);
+        lastState = state as InitialState | undefined;
+      }}
+      onReady={() => {
+        // The state the app opened with is not announced as a change; it is what the first push is compared with.
+        lastState ??= navigationRef.getRootState() as InitialState | undefined;
+        setReady(true);
+      }}
+    >
+      <AppStack />
     </NavigationContainer>
   );
 }

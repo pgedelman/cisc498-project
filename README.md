@@ -14,6 +14,12 @@ against the filing, and a **Report Score** computed only from the reported numbe
 counted risk changes. An **earnings calendar** shows who reports next and whether insiders
 bought in the 30 days before.
 
+Every trade read in detail carries one plain line on **why it matters** (routine, one of
+several insiders buying within days, a first buy in months, their largest), and every insider
+has a **profile**: where they file, each open-market buy with the stock's move one, three and
+six months later, and all their filings. Both are worked out on the phone from the public
+tables; a window that has not passed, or has no prices, reads "not yet", never zero.
+
 The app has five tabs: **Home · Insiders · Filings · Earnings · Watchlist**.
 
 > Information provided is strictly for educational and analytical purposes and does not
@@ -82,6 +88,15 @@ A part without data scores half and is marked "no data". Labels: Strong ≥ 70, 
 Weak ≥ 40, Concerning below. Scores compare reports of the same form (10-K with 10-K,
 10-Q with 10-Q); the weights are a starting point to be fitted against later returns.
 Quality check of the first ten live reports: `docs/eval/2026-10-29-filing-reports.md`.
+
+### No account needed
+
+The app opens straight to Today. Trades, prices, earnings and filings are readable with the
+publishable key alone, and a watchlist built without an account is kept on the phone
+(`src/lib/guestWatchlist.ts`). An account is asked for only where one is needed: Alerts, and
+keeping the watchlist on every device. Signing in moves the phone's list into the account
+(`moveGuestWatchlist` in `src/store/authStore.ts`). The welcome, sign-in and register screens
+are pushed on top of the app from Settings, Alerts and the Watchlist.
 
 ### What counts as a signal
 
@@ -162,9 +177,9 @@ src/
   config/env.ts                       EXPO_PUBLIC_* config; refuses secret/service_role keys
   lib/                                supabase client, secure storage adapter, API, Finnhub, push, cache
   store/authStore.ts                  Zustand auth state (session restore on boot)
-  navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Report, Settings)
-  screens/                            Home, Insiders (Feed + Signals), Filings, Earnings, Watchlist,
-                                      CompanyDetail, FilingReport, Settings, auth screens
+  navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Insider, Report, Settings)
+  screens/                            Home, Insiders (Feed + Signals + Congress), Filings, Earnings, Watchlist,
+                                      CompanyDetail, InsiderProfile, CongressMember, FilingReport, Settings, auth screens
   components/                         TradeCard, SentimentGauge, BuySellChart, TickerSearchModal, …
   __tests__/                          Jest unit + component tests
 supabase/
@@ -172,11 +187,13 @@ supabase/
                                       Phase 6 profiles · seed · cron · v2 market-wide + Insider Signal · v2.1 option sales
   functions/fetch-sec-filings/        Form 4 Edge Function entry point + request validation
   functions/analyze-filings/          10-K / 10-Q reports and the earnings job
+  functions/sync-congress/            stores Congress trades read by scripts/congress-sync.mjs (not deployed yet)
   functions/_shared/                  EDGAR client, Form 4 parser, pipelines, push, Finnhub; sectioner,
                                       change detector, XBRL reader, model step, quote checker, earnings
   functions/tests/                    Deno tests with real Form 4, 10-K / 10-Q, XBRL fixtures and recorded model replies
   verification/                       Trigger audit (SQL Editor) + automated SQL checks
-scripts/                              verify-db.sh, check-client-secrets.mjs
+scripts/                              verify-db.sh, check-client-secrets.mjs, congress-sync.mjs (House trade reports)
+.github/workflows/                    ci.yml, congress-sync.yml (the scheduled Congress sync)
 docs/                                 screenshots, evaluations of the filing reports
 ```
 
@@ -243,7 +260,7 @@ every 5 minutes, `insiderpulse-fetch-earnings` hourly) are created paused; turn 
 | `{"mode":"auto"}` | check 10 companies in scope for new filings, analyse the newest queued one (scheduler) |
 | `{"tickers":["INTC"],"lookbackDays":400}` | queue and analyse one company's filings (max 3 filings per call, `"maxFilings"`) |
 | `{"tickers":["INTC"],"reanalyze":true}` | analyse again (e.g. after a prompt change) |
-| `{"mode":"earnings"}` | earnings calendar (7 days back, 21 ahead), 20 past-results and 20 logo look-ups; then "earnings result" alerts to watchers |
+| `{"mode":"earnings"}` | earnings calendar (10 days back, 21 ahead), 20 past-results (companies that reported without a stored result first) and 20 logo look-ups; then "earnings result" alerts to watchers |
 | `{"mode":"earnings-tomorrow"}` | "reports tomorrow" alerts to watchers (job `insiderpulse-earnings-tomorrow`, Sun–Thu 21:45 UTC, created paused) |
 | `{"mode":"prices","days":740}` | end-of-day closes for missing session days (Massive; job `insiderpulse-fetch-prices`, created paused) |
 | `{"mode":"test-alert"}` | as a signed-in user: one test push to the caller's own devices |
@@ -263,6 +280,112 @@ with `watchlists.muted` (the bell next to the star on its page).
 Model calls are capped at 300 calls or $3 a day (UTC; `ANALYSIS_DAILY_MAX_CALLS` /
 `ANALYSIS_DAILY_MAX_USD`) and every call's cost is logged in `analysis_calls`. A filing costs
 about $0.003.
+
+### When data looks stale
+
+The app says so itself: a small line such as "Updated Oct 28, 16 days ago" appears on Today,
+Insiders, Filings and Watchlist when the newest row is old, and Earnings › Just reported lists
+companies whose date has passed as "Results pending" until their numbers arrive. Nothing in the
+app can restart a sync; that is done in the Supabase dashboard:
+
+1. **Find out what stopped.** Dashboard › SQL Editor: paste and run
+   `supabase/verification/03_sync_health.sql`. It reads the age of each stream, whether each
+   job is active, when each last succeeded, whether the two Vault secrets exist, and what the
+   Edge Functions answered.
+2. **Switch on the jobs that are created paused** (earnings, prices, filing reports, the
+   "reports tomorrow" alert). Until this is done, results, prices and reports only move when
+   someone calls the function by hand:
+   ```sql
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-earnings'),    active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-prices'),      active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-analyze-filings'),   active := true);
+   select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-earnings-tomorrow'), active := true);
+   ```
+3. **If insider trades stopped** (`insiderpulse-fetch-sec-filings` runs every 2 minutes and is
+   not created paused), query 5 of the health script shows why:
+   - no rows at all, or query 4 lists fewer than two secrets: store the Vault secrets again
+     (the two `vault.create_secret` lines above);
+   - `401`: the Vault value differs from the function's `INGEST_SECRET`. Set both to the same
+     value (`npx supabase secrets set INGEST_SECRET=...`, then
+     `select vault.update_secret((select id from vault.secrets where name = 'insiderpulse_ingest_secret'), '<same value>');`);
+   - `404`, or `500` naming a missing variable: redeploy and set the function secrets
+     (`npx supabase functions deploy fetch-sec-filings`, `npx supabase secrets set --env-file supabase/functions/.env`);
+   - `502` mentioning HTTP 403 or 429: the SEC is refusing or throttling the requests. Check
+     that `SEC_USER_AGENT` names the project and a real contact email, and wait ten minutes;
+   - the job is not active: `select cron.alter_job((select jobid from cron.job where jobname = 'insiderpulse-fetch-sec-filings'), active := true);`
+   Dashboard › Edge Functions › fetch-sec-filings › Logs shows each run's own summary line.
+4. **Apply new migrations and redeploy after pulling**: `npx supabase db push`, then deploy both
+   functions. The gap fills itself: the next runs read the latest-filings feed, then the daily
+   indexes of the days that were missed (about 350 filings a run), and the earnings job fetches
+   results for the companies that reported meanwhile before anything else.
+
+### Congress trades (House) — written, not deployed yet
+
+The Insiders tab has a third view, **Congress**: the stock trades members of the House report
+in their Periodic Transaction Reports (PTRs), with a page per member and a section at the end of
+each company page. Until the steps below are done the app says "Congress trades aren't switched
+on yet" and shows nothing else: no sample data ships in the app.
+
+**What it is made of**
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Parser | `src/lib/congressParse.ts` | Reads the Clerk's yearly index and the text of a PTR into rows. Pure TypeScript, shared by the sync script and the Jest tests (real 2026 filings as fixtures in `src/__tests__/fixtures/congress/`). |
+| Migration | `supabase/migrations/20261114000100_congress_trades.sql` | `congress_members`, `congress_filings`, `congress_transactions`; public read through RLS like the other public tables; `ingest_congress_filings()` (service role only) links tickers to `companies` and applies amendments. |
+| Edge Function | `supabase/functions/sync-congress/` | Checks the caller (`x-ingest-secret`) and the shape of the rows, then calls `ingest_congress_filings()`. No parsing. |
+| Sync script | `scripts/congress-sync.mjs` | Downloads the index and each new PDF from the Clerk (one at a time, 1.5 s apart), runs `pdftotext -layout`, parses, and posts batches to `sync-congress`. `--dry-run --out file.json` reads without sending anything. |
+| Schedule | `.github/workflows/congress-sync.yml` | Runs the script every three hours. |
+| Checks | `supabase/verification/02_automated_checks.sql` (last block), `04_congress_health.sql` | Automated checks (`npm run test:db`); a read-only health script for the SQL Editor. |
+
+**Why the PDFs are read in GitHub Actions and not in an Edge Function.** A PTR is a PDF. Reading
+it needs poppler (`pdftotext`), which an Edge Function does not have, and a pure-JavaScript PDF
+reader costs more CPU per file than the free tier's two seconds allow (a member can report 200
+trades in one 40-page file, and the first run reads about 470 files). The parser is also proven
+on poppler's layout output, so the job uses the same tool. The Edge Function's only job is to
+write, so the service role key never leaves Supabase: GitHub holds the same `INGEST_SECRET` the
+cron jobs already use.
+
+**Numbers (every 2026 PTR in the Clerk's index on Nov 14, 2026):** 468 reports by 111 members.
+410 were filed electronically and all 410 were read (3,765 transactions; 3,165 of them stocks,
+of which 3,160 carry a ticker). 58 were filed on paper: they are scanned images, stored as
+`unparsed` with the link to the PDF, and their trades are **not** in the app. Party and the
+official spelling of each name come from the Clerk's member list (`MemberData.xml`); all 111
+matched.
+
+**Deploy checklist** (needs: the Supabase CLI logged in as the project owner, and admin rights
+on the GitHub repository to add two secrets)
+
+```bash
+# 1. Database: creates the three tables (nothing else changes)
+npx supabase db push
+
+# 2. Edge Function (it reuses the INGEST_SECRET that is already set)
+npx supabase functions deploy sync-congress
+
+# 3. First load, from your own computer (about 15 minutes; needs Node 22.18+ and poppler:
+#    macOS `brew install poppler`, Ubuntu `sudo apt-get install poppler-utils`)
+export SUPABASE_URL=https://pnxzcywtjucanmwmmvsr.supabase.co
+export INGEST_SECRET=<the same value as the functions' INGEST_SECRET>
+node scripts/congress-sync.mjs --year 2026
+#    Optional, earlier years: node scripts/congress-sync.mjs --year 2025
+```
+
+4. Check it: SQL Editor › paste `supabase/verification/04_congress_health.sql`. Query 1 should
+   show about 470 filings and 3,700 transactions; then open the app › Insiders › Congress.
+5. Keep it current: merge this branch into the default branch (GitHub only runs schedules
+   there), then GitHub › Settings › Secrets and variables › Actions › add `SUPABASE_URL` and
+   `INGEST_SECRET` (same values as in step 3). The job then runs every three hours; without the
+   two secrets it exits quietly. To run it by hand: Actions › "Congress trades sync" › Run workflow.
+
+Nothing in these steps touches existing tables or jobs. To undo: stop the workflow and
+`drop table public.congress_transactions, public.congress_filings, public.congress_members cascade;`.
+
+**Senate: not built.** The Senate's site (efdsearch.senate.gov) only shows reports after a
+visitor accepts an agreement that the reports will not be used "for any commercial purpose,
+other than by news and communications media for dissemination to the general public". A script
+can tick that box (it was checked once, politely, and the search page then opened), but
+accepting those terms for this app is the owner's decision, so nothing was downloaded and no
+Senate code was written. The tables already carry a `chamber` column for it.
 
 > **Auth tip:** hosted projects require email confirmation by default. For quick testing, turn it off
 > under *Authentication → Sign In / Providers → Email*, or confirm via the emailed link.
@@ -327,8 +450,8 @@ Notes:
 ## Testing
 
 ```bash
-npm run verify           # TypeScript + Jest (115 tests) + client secret scan
-npm run test:functions   # Deno tests for both Edge Functions (128 tests, real SEC fixtures, recorded model replies)
+npm run verify           # TypeScript + Jest (527 tests) + client secret scan
+npm run test:functions   # Deno tests for the Edge Functions (real SEC fixtures, recorded model replies)
 npm run test:db          # migrations + WISI / Insider Signal / reports / earnings / RLS checks on a local PostgreSQL
 ```
 
@@ -391,10 +514,11 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * **Navigation.** The spec's "App Stack (Bottom Tab Navigator)" is a native stack wrapping the
   tabs so Company Detail (which needs a ticker) can be pushed from any tab. React Navigation 7 is
   used (the current release; same API as v6).
-* **Visual design.** True black with one accent, in the style of Robinhood: mint `#21CE99` for
-  buying and actions, orange-red `#F45531` for selling (Robinhood's original pair, which stays
-  distinguishable for red–green colour-blind readers). Direction is never shown by colour alone —
-  values carry a sign and rows say "Bought" / "Sold". Inter throughout, with tabular figures for numbers.
+* **Visual design.** Described in `DESIGN.md`. An editorial look in two modes (warm near-black
+  and warm paper; Settings › Appearance, or follow the phone). Serif headlines say what happened,
+  Geist carries labels and controls, Geist Mono carries every figure. Brass is the one accent;
+  green and red mean buying / up and selling / down only, and direction is never shown by colour
+  alone: values carry a sign and rows say "buys" / "sells". All three typefaces are bundled (OFL).
 * **Offline & resilience.** Queries run `offlineFirst`, retry network/408/429/5xx errors with
   exponential backoff, pause while offline and refetch on reconnect. Finnhub rate limits or missing
   quotes show a status instead of failing; the price socket reconnects with backoff. Realtime rows
@@ -421,3 +545,10 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * The section finder handles the common 10-K / 10-Q layouts (tested on Apple, Intel, Microsoft,
   NVIDIA, J&J, JPMorgan); an unusual layout ends as "no sections" and is skipped.
 * Earnings data comes from Finnhub's free tier; dates can move and some small companies are missing.
+* Congress trades: House only. Amounts are the legal ranges, never a figure. Reports filed on
+  paper (58 of 468 in 2026) are scanned and cannot be read; they are linked, not transcribed.
+  An amended row replaces the earlier one only when the account, asset, direction and day are
+  the same, so an amendment that corrects the *date* leaves both rows. A trade whose filed date
+  is impossible (dated after its own report) is shown as filed, without a delay. Party is known
+  only for sitting members. The parser depends on the layout `pdftotext -layout` produces
+  (proven with poppler 24.02): a report it cannot read whole is stored as unparsed.

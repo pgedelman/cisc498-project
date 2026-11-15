@@ -115,3 +115,20 @@ it("formats plain counts compactly", () => {
   expect(formatCompactNumber(999_600)).toBe("1.0M");
   expect(formatCompactNumber(999_960_000)).toBe("1.0B");
 });
+
+describe("bindLast", () => {
+  const { bindLast } = require("../lib/format");
+  it("joins the last two words so the last one is never alone on a line", () => {
+    expect(bindLast("A 10% owner just put $48.2 million into Coca-Cola.")).toBe("A 10% owner just put $48.2 million into\u00a0Coca-Cola.");
+    expect(bindLast("Follow three companies to start.")).toBe("Follow three companies to\u00a0start.");
+  });
+  it("keeps the spacing of a piece that follows a marked number", () => {
+    expect(bindLast(" of Intel in the past year and sold nothing.")).toBe(" of Intel in the past year and sold\u00a0nothing.");
+    expect(bindLast("Harbor Point · bought Nov 11 at $70.02 · stake up 8% ")).toBe("Harbor Point · bought Nov 11 at $70.02 · stake up\u00a08% ");
+  });
+  it("leaves short texts, single words and long endings alone", () => {
+    expect(bindLast("Welcome back")).toBe("Welcome back");
+    expect(bindLast("Watchlist")).toBe("Watchlist");
+    expect(bindLast("The quarter was reported by Palantir Technologies internationally")).toBe("The quarter was reported by Palantir Technologies internationally");
+  });
+});

@@ -41,7 +41,7 @@ function findProblems(): string[] {
   } else if (isPrivilegedSupabaseKey(supabaseAnonKey)) {
     problems.push(
       "EXPO_PUBLIC_SUPABASE_ANON_KEY contains a secret / service_role key. It would be shipped inside the app " +
-        "and bypass Row Level Security — use the publishable (anon) key instead and rotate the exposed key.",
+        "and bypass Row Level Security. Use the publishable (anon) key instead and rotate the exposed key.",
     );
   }
   return problems;

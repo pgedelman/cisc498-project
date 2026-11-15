@@ -4,7 +4,7 @@ import { AppText } from "../components/AppText";
 import { BrandMark } from "../components/BrandMark";
 import { Card } from "../components/Card";
 import { configProblems } from "../config/env";
-import { colors, spacing } from "../theme";
+import { colors, spacing, themed } from "../theme";
 
 /** Shown instead of the app when required EXPO_PUBLIC_* configuration is missing or unsafe. */
 export function ConfigErrorScreen() {
@@ -33,10 +33,10 @@ export function ConfigErrorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.lg },
   card: { gap: spacing.sm },
   problem: { flexDirection: "row", gap: spacing.sm },
   flex: { flex: 1 },
-});
+}));

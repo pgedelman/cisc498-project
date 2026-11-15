@@ -218,3 +218,77 @@ export async function fetchCompanyFinancials(companyId: string): Promise<Financi
   return (data ?? []).map((r) => ({ ...r, revenue: num(r.revenue), net_income: num(r.net_income) }));
 }
 
+
+// ---------------------------------------------------------------------------
+// The one-word description of a filing, and the parts of its reading view.
+
+export type VerdictTone = "risk" | "buy" | "sell" | "neutral";
+
+export interface FilingVerdict {
+  /** "More risk", "Growing", "Shrinking", "Fewer risks", "Steady". */
+  word: string;
+  tone: VerdictTone;
+  /** The fact behind the word, for screen readers: "7 new risks, 2 dropped". */
+  because: string;
+}
+
+/**
+ * One plain word for what a filing reported, from its own counts. Not a
+ * rating: each word restates a fact. More risks were added than dropped:
+ * "More risk". Otherwise revenue against a year earlier: "Shrinking" or
+ * "Growing". Otherwise more risks dropped than added: "Fewer risks". When
+ * none of that is known or anything moved: "Steady".
+ */
+export function filingVerdict(row: { new_risks: number; removed_risks?: number | null; revenue_yoy: number | null }): FilingVerdict {
+  const added = row.new_risks ?? 0;
+  const dropped = row.removed_risks ?? 0;
+  const risks = [added > 0 ? `${added} new risk${added === 1 ? "" : "s"}` : null, dropped > 0 ? `${dropped} dropped` : null].filter(Boolean).join(", ");
+  const pct = row.revenue_yoy === null ? null : `${Math.abs(row.revenue_yoy * 100).toFixed(1)}%`;
+  if (added > dropped) return { word: "More risk", tone: "risk", because: risks };
+  if (row.revenue_yoy !== null && row.revenue_yoy < 0) return { word: "Shrinking", tone: "sell", because: `revenue fell ${pct} from a year earlier` };
+  if (row.revenue_yoy !== null && row.revenue_yoy > 0) return { word: "Growing", tone: "buy", because: `revenue grew ${pct} from a year earlier` };
+  if (dropped > added) return { word: "Fewer risks", tone: "neutral", because: risks };
+  return { word: "Steady", tone: "neutral", because: "no change in the number of risks, and revenue was flat or not reported" };
+}
+
+/**
+ * A summary as a standfirst (its first sentence, set large) and the rest.
+ * A full stop only ends the standfirst when a new sentence follows it, so
+ * "$28.1B" and "U.S. sales" stay whole.
+ */
+export function splitStandfirst(summary: string | null | undefined): { standfirst: string; rest: string } {
+  const text = (summary ?? "").trim();
+  const cut = /^(.{40,}?[.!?])\s+(?=[A-Z][a-z])/s.exec(text);
+  if (!cut || /\b(U\.S|Inc|Corp|Co|Mr|Ms|Dr|vs|No)\.$/.test(cut[1])) return { standfirst: text, rest: "" };
+  return { standfirst: cut[1], rest: text.slice(cut[0].length).trim() };
+}
+
+/** Long enough to say something, short enough to set large. */
+export const PULL_MAX = 190;
+
+/**
+ * The words of a pull quote: the quote itself when it is short, otherwise
+ * its opening sentence (still word for word from the filing).
+ */
+export function pullText(quote: string): string {
+  const text = quote.trim().replace(/\s+/g, " ");
+  if (text.length <= PULL_MAX) return text;
+  const cut = /^(.{50,}?[.;])\s/.exec(text);
+  return cut && cut[1].length <= PULL_MAX ? cut[1].replace(/;$/, ".") : text;
+}
+
+/**
+ * The passages set large in the reading view: the most severe new (then
+ * reworded) risk, and the first positive, each only if the filing was quoted.
+ */
+export function pullQuotes(report: Pick<FilingReport, "items">, max = 2): ReportItem[] {
+  const quoted = report.items.filter((i) => i.quote && i.quote.trim() && i.change !== "removed");
+  const severity = { high: 0, medium: 1, low: 2 } as const;
+  const rank = (i: ReportItem) => (i.change === "new" ? 0 : i.change === "changed" ? 10 : 20) + (i.severity ? severity[i.severity] : 3);
+  // Among equals, a passage short enough to set large goes first.
+  const fits = (i: ReportItem) => (pullText(i.quote ?? "").length <= PULL_MAX ? 0 : 1);
+  const risks = quoted.filter((i) => i.kind === "risk").sort((a, b) => rank(a) - rank(b) || fits(a) - fits(b));
+  const positives = quoted.filter((i) => i.kind === "positive").sort((a, b) => fits(a) - fits(b));
+  const picks = [risks[0], positives[0] ?? risks[1], risks[1]].filter((i): i is ReportItem => !!i);
+  return [...new Set(picks)].slice(0, max);
+}

@@ -31,13 +31,21 @@ const acme = { id: "c1", ticker: "ACME", company_name: "Acme Corp", cik: "000000
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 
 describe("TradeCard", () => {
-  it("reads as one clean row: ticker, what happened, who, when, and the amount as a pill", async () => {
+  it("carries a why-this-matters line when given one, and reads it out", async () => {
+    await render(<TradeCard trade={trade} now={NOW} note="Their largest buy in the app's records, of three." />);
+    expect(screen.getByTestId("row-note").props.children).toBe("Their largest buy in the app's records, of three.");
+    expect(screen.getByLabelText(/Their largest buy in the app's records, of three$/)).toBeTruthy();
+    // A feed row with a chart stays as it was.
+    await render(<TradeCard trade={trade} company={acme} now={NOW} chart={null} note="Never shown here." />);
+    expect(screen.queryByText("Never shown here.")).toBeNull();
+  });
+
+  it("reads as a headline: who did what, the insider and their stake, the amount, and when", async () => {
     await render(<TradeCard trade={trade} company={acme} now={NOW} relatedFilers={1} />);
-    expect(screen.getByText(/^ACME/)).toBeTruthy();
-    expect(screen.getByText("Bought · Doe Jane · CEO")).toBeTruthy();
-    expect(screen.getByText("+25% stake · +1 related filer")).toBeTruthy();
+    expect(screen.getByText("Acme's CEO buys")).toBeTruthy();
+    expect(screen.getByText("Doe Jane · stake up 25% · +1 related filer")).toBeTruthy();
     expect(screen.getByText("+$1.3M")).toBeTruthy();
-    expect(screen.getByText("3h ago")).toBeTruthy();
+    expect(screen.getByText("ACME · 3h")).toBeTruthy();
     expect(screen.getByLabelText(/Open-market buy/)).toBeTruthy();
   });
 
@@ -49,7 +57,7 @@ describe("TradeCard", () => {
         now={NOW}
       />,
     );
-    expect(screen.getByText("Sold under a 10b5-1 plan · Doe Jane · CEO")).toBeTruthy();
+    expect(screen.getByText("Acme's CEO: sold under a 10b5-1 plan")).toBeTruthy();
     expect(screen.getByText("$1.3M")).toBeTruthy();
     expect(screen.getByLabelText(/10b5-1 plan, routine/)).toBeTruthy();
   });
@@ -62,7 +70,7 @@ describe("TradeCard", () => {
         now={NOW}
       />,
     );
-    expect(screen.getByText("Price looks wrong in filing · Doe Jane · CEO")).toBeTruthy();
+    expect(screen.getByText("Acme's CEO: price looks wrong in filing")).toBeTruthy();
     expect(screen.getByText("40.0M sh")).toBeTruthy();
     expect(screen.queryByText(/\$1\.6/)).toBeNull();
   });
@@ -70,9 +78,8 @@ describe("TradeCard", () => {
   it("on a company page, leads with the insider and the trade details", async () => {
     await render(<TradeCard trade={trade} now={NOW} />);
     expect(screen.getByText(/^Doe Jane/)).toBeTruthy();
-    expect(screen.getByText("Bought · Sep 26, 2026")).toBeTruthy();
-    expect(screen.getByText("10,000 sh @ $125.00 · +25% stake")).toBeTruthy();
-    expect(screen.getByText("filed 3h ago")).toBeTruthy();
+    expect(screen.getByText("Bought Sep 26 · 10,000 sh @ $125.00 · stake up 25%")).toBeTruthy();
+    expect(screen.getByText("filed 3h")).toBeTruthy();
   });
 });
 

@@ -5,13 +5,13 @@ import { AppText } from "../../components/AppText";
 import { Button } from "../../components/Button";
 import { FormField } from "../../components/FormField";
 import { validateEmail, validatePassword } from "../../lib/validation";
-import type { AuthStackParamList } from "../../navigation/types";
+import type { AppStackParamList } from "../../navigation/types";
 import { useAuthStore } from "../../store/authStore";
-import { colors, spacing } from "../../theme";
+import { colors, spacing, themed } from "../../theme";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordToggle } from "./PasswordToggle";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
+type Props = NativeStackScreenProps<AppStackParamList, "Login">;
 
 export function LoginScreen({ navigation }: Props) {
   const signIn = useAuthStore((s) => s.signIn);
@@ -39,7 +39,7 @@ export function LoginScreen({ navigation }: Props) {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Follow the money insiders move — straight from SEC Form 4 filings.">
+    <AuthLayout illustrated title="Welcome back" subtitle="Follow the money insiders move, straight from SEC Form 4 filings.">
       <View style={styles.form}>
         <FormField
           label="Email"
@@ -86,7 +86,7 @@ export function LoginScreen({ navigation }: Props) {
         <Button title="Sign in" onPress={onSubmit} loading={submitting} testID="login-submit" />
       </View>
       <View style={styles.footer}>
-        <AppText variant="body" color={colors.textMuted}>
+        <AppText variant="body" color={colors.textSecondary}>
           New to InsiderPulse?
         </AppText>
         <Button title="Create an account" variant="ghost" onPress={() => navigation.navigate("Register")} />
@@ -95,7 +95,7 @@ export function LoginScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   form: { gap: spacing.lg },
   footer: { alignItems: "center", gap: spacing.xs },
-});
+}));

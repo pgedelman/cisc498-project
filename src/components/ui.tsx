@@ -1,84 +1,135 @@
 /**
- * Small layout primitives shared by every screen: large screen titles,
- * section headers, hairline dividers, monogram avatars and value pills.
+ * Small layout primitives shared by every screen: screen titles, section
+ * headings, hairlines, company logos, icon buttons, coloured figures and
+ * loading skeletons.
  */
 
-import { type ReactNode, useState } from "react";
-import { Image, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Tone } from "../lib/signal";
-import { colors, fonts, gutter, radius, spacing, tileRadius } from "../theme";
 import { Ionicons } from "@expo/vector-icons";
+import { type ComponentProps, type ReactNode, useContext, useEffect, useState } from "react";
+import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewProps, type ViewStyle } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { STALE_AFTER, staleness } from "../lib/freshness";
+import type { Tone } from "../lib/signal";
+import { avatarGap, avatarSize, card, colors, fonts, gutter, radius, spacing, themed, lift } from "../theme";
+import { HERO_LOGO, HeroSourceContext, rememberedLogo, useHeroSource, useHeroTarget } from "./HeroFlight";
 import { AppText } from "./AppText";
+import { KeyholeMark } from "./KeyholeMark";
+import { Touchable } from "./Touchable";
 
-/** Large left-aligned title at the top of a tab (scrolls with the content). */
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+/**
+ * The top bar of every tab: the Keyhole P and the name on the left, the
+ * screen's actions on the right. Scrolls with the content.
+ */
+export function BrandBar({ right, inset = true }: { right?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.md }]}>
-      <View style={styles.screenHeaderRow}>
-        <AppText variant="title" accessibilityRole="header" style={styles.flex}>
-          {title}
-        </AppText>
-        {right}
+    <View style={[styles.brandBar, { paddingTop: (inset ? insets.top : 0) + spacing.sm }]}>
+      <View style={styles.brand} accessible accessibilityLabel="InsiderPulse">
+        <KeyholeMark height={24} />
+        <AppText style={styles.wordmark} numberOfLines={1}>InsiderPulse</AppText>
       </View>
-      {subtitle ? <AppText variant="body" color={colors.textSecondary}>{subtitle}</AppText> : null}
+      {right}
     </View>
   );
+}
+
+/** The top of a tab: the brand bar, then the large title (both scroll with the content). */
+export function ScreenHeader({ title, right, aside, inset = true }: { title: string; right?: ReactNode; /** Something small at the right end of the title's line: a status pill, an info button. */ aside?: ReactNode; /** False when the screen already keeps clear of the status bar itself. */ inset?: boolean }) {
+  return (
+    <View>
+      <BrandBar right={right} inset={inset} />
+      <View style={styles.screenHeader}>
+        <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
+          {title}
+        </AppText>
+        {aside ? <View style={styles.screenAside}>{aside}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Bottom padding for a pushed screen's scroll content: the usual space plus
+ * the home indicator, so the last line never sits under it. (Tab screens end
+ * at the tab bar, which keeps clear of the indicator itself.)
+ */
+export function useBottomSpace(extra: number = spacing.xxl): number {
+  // Read from the context directly: a screen rendered without the provider gets the plain space.
+  return (useContext(SafeAreaInsetsContext)?.bottom ?? 0) + extra;
 }
 
 export function SectionHeader({
   title,
   actionLabel,
   onAction,
+  right,
   style,
 }: {
   title: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Anything else on the heading's right: a compact control, a caption. */
+  right?: ReactNode;
   style?: ViewStyle;
 }) {
   return (
     <View style={[styles.sectionHeader, style]}>
-      <AppText variant="heading" accessibilityRole="header">
+      <AppText variant="heading" accessibilityRole="header" style={styles.flexShrink} numberOfLines={1}>
         {title}
       </AppText>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" style={styles.actionRow}>
+        <Touchable onPress={onAction} hitSlop={14} accessibilityRole="button" haptic="tick">
           <AppText style={styles.action}>{actionLabel}</AppText>
-          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
-        </Pressable>
-      ) : null}
+        </Touchable>
+      ) : (
+        right
+      )}
     </View>
   );
 }
 
-/** A raised panel: one step lighter than the page, 20pt corners, no outline. For featured things, not list rows. */
-export function Card({ children, style, padded = true }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; padded?: boolean }) {
-  return <View style={[styles.card, padded && styles.cardPadded, style]}>{children}</View>;
+/**
+ * The app's filled box, in its two sizes (see `card` in the theme): a card
+ * that stands by itself, or an `inset` inside a page or another card. Rare:
+ * content normally sits on the page with hairlines between rows.
+ */
+export function Card({ children, style, padded = true, inset = false, ...rest }: ViewProps & { padded?: boolean; inset?: boolean }) {
+  return <View {...rest} style={[cardStyle(inset ? "inset" : "card", padded), style]}>{children}</View>;
+}
+
+/** The card's look as a style, for a card that is pressable (a `Touchable`) or animated. */
+export function cardStyle(kind: "card" | "inset" = "card", padded = true): StyleProp<ViewStyle> {
+  return kind === "inset" ? [styles.inset, padded && styles.insetPadded] : [styles.card, padded && styles.cardPadded];
 }
 
 export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyle }) {
   return <View style={[styles.divider, { marginLeft: inset }, style]} />;
 }
 
-/** Muted brand-like colours for companies without a logo, picked by ticker so they stay stable. */
-const MONOGRAM_COLORS = ["#2E3A5C", "#43305C", "#5C3044", "#5C4530", "#2F4F45", "#2A4858", "#4D4D2A", "#5C3333"];
-
-export function monogramColor(ticker: string | null | undefined): string {
-  let h = 0;
-  for (const ch of ticker ?? "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return MONOGRAM_COLORS[h % MONOGRAM_COLORS.length];
+/** The hairline between two list rows, gutter to gutter. */
+export function RowDivider() {
+  return <View style={[styles.divider, { marginHorizontal: gutter }]} />;
 }
 
 /**
- * A company's logo (when the backend has one) filling a rounded tile, like an app icon; otherwise a quiet
- * monogram with the ticker's first letters. A logo that fails to load falls
- * back to the monogram.
+ * A company's logo (when the backend has one) on a white disc; otherwise the
+ * ticker's first letters on a quiet dark disc. A logo that fails to load falls
+ * back to the letters.
  */
 export function TickerAvatar({
   ticker,
-  size = 40,
+  size = avatarSize,
   logoUrl,
 }: {
   ticker: string | null | undefined;
@@ -86,126 +137,181 @@ export function TickerAvatar({
   logoUrl?: string | null;
 }) {
   const [failed, setFailed] = useState(false);
-  const letters = (ticker ?? "?").replace(/[^A-Za-z0-9]/g, "").slice(0, (ticker ?? "").length <= 2 ? 2 : 1).toUpperCase();
+  // A logo can lift off and travel to the company page when its company is opened (see HeroFlight).
+  const hero = useHeroSource(ticker, logoUrl);
+  const clean = (ticker ?? "?").replace(/[^A-Za-z0-9]/g, "");
+  const letters = clean.slice(0, clean.length <= 2 ? 2 : 1).toUpperCase();
+  const shape = { width: size, height: size, borderRadius: size / 2, opacity: hero.hidden ? 0 : 1 };
   if (logoUrl && !failed) {
     return (
-      <View
-        style={[styles.avatar, styles.logoBox, { width: size, height: size, borderRadius: tileRadius(size) }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
+      <View ref={hero.ref} collapsable={false} style={[styles.avatar, styles.logoBox, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image
           source={{ uri: logoUrl }}
           style={{ width: size, height: size }}
           resizeMode="cover"
           onError={() => setFailed(true)}
         />
-        <View pointerEvents="none" style={[styles.logoEdge, { borderRadius: tileRadius(size) }]} />
       </View>
     );
   }
-  const tint = monogramColor(ticker);
   return (
-    <View
-      style={[styles.avatar, { width: size, height: size, borderRadius: tileRadius(size), backgroundColor: tint }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <AppText style={[styles.avatarText, { fontSize: size * 0.4 }]}>{letters || "?"}</AppText>
+    <View ref={hero.ref} collapsable={false} style={[styles.avatar, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <AppText allowFontScaling={false} style={[styles.avatarText, { fontSize: size * (letters.length > 1 ? 0.33 : 0.38), lineHeight: size * 0.5 }]}>
+        {letters || "?"}
+      </AppText>
     </View>
   );
 }
 
-const pillFill: Record<Tone, { bg: string; fg: string }> = {
-  buy: { bg: colors.buy, fg: colors.onPrimary },
-  sell: { bg: colors.sell, fg: colors.onPrimary },
-  neutral: { bg: colors.neutralFill, fg: colors.text },
-};
-
-/** Solid value pill: green for buying, red for selling. Used sparingly (Watchlist, market tiles). */
-export function ValuePill({ text, tone, minWidth = 72 }: { text: string; tone: Tone; minWidth?: number }) {
-  const fill = pillFill[tone];
+/**
+ * The logo at the top of a company page: where a logo that lifted off a row
+ * lands. It stays unseen while its copy is in the air, so there are never
+ * two. Before the page's own data has loaded it shows the logo the row had.
+ */
+export function HeroLogo({ ticker, logoUrl, size = HERO_LOGO }: { ticker: string | null | undefined; logoUrl?: string | null; size?: number }) {
+  const target = useHeroTarget(ticker);
   return (
-    <View style={[styles.pill, { backgroundColor: fill.bg, minWidth }]}>
-      <AppText style={[styles.pillText, { color: fill.fg }]} tabular numberOfLines={1}>
+    <View ref={target.ref} collapsable={false} style={{ width: size, height: size, opacity: target.hidden ? 0 : 1 }} testID="hero-logo">
+      <HeroSourceContext.Provider value={false}>
+        <TickerAvatar ticker={ticker} logoUrl={logoUrl ?? rememberedLogo(ticker)} size={size} />
+      </HeroSourceContext.Provider>
+    </View>
+  );
+}
+
+/** The signed-in person as a disc with their initial; opens the account screen. */
+export function UserAvatar({ email, size = 34 }: { email?: string | null; size?: number }) {
+  const initial = (email ?? "").trim().charAt(0).toUpperCase();
+  return (
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+      {initial ? (
+        <AppText allowFontScaling={false} style={[styles.avatarText, { fontSize: size * 0.4, lineHeight: size * 0.54 }]}>{initial}</AppText>
+      ) : (
+        <Ionicons name="person" size={size * 0.45} color={colors.text} />
+      )}
+    </View>
+  );
+}
+
+/**
+ * One icon in a 44pt touch target. Plain by default; `filled` puts a dark
+ * icon on a white disc for the screen's one primary action.
+ */
+export function IconButton({
+  icon,
+  onPress,
+  label,
+  filled = false,
+  size = 24,
+  color,
+  testID,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  label: string;
+  filled?: boolean;
+  /** The icon's size (the touch target is always 44). */
+  size?: number;
+  color?: string;
+  testID?: string;
+}) {
+  return (
+    <Touchable
+      onPress={onPress}
+      scale={0.9}
+      haptic="tick"
+      style={styles.iconButton}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+    >
+      {filled ? (
+        <View style={styles.iconDisc}>
+          <Ionicons name={icon} size={size - 2} color={color ?? colors.onPrimary} />
+        </View>
+      ) : (
+        <Ionicons name={icon} size={size} color={color ?? colors.text} />
+      )}
+    </Touchable>
+  );
+}
+
+/**
+ * How every price move is written: signed, with a true minus ("+1.24%",
+ * "−0.76%"), in the monospaced face.
+ */
+export function changeLabel(change: number, digits = 2): string {
+  return `${change >= 0 ? "+" : "\u2212"}${Math.abs(change * 100).toFixed(digits)}%`;
+}
+
+/** A price move in green or red text; nothing when the move is unknown. */
+export function ChangeText({ change, digits = 2, style }: { change: number | null | undefined; digits?: number; style?: StyleProp<TextStyle> }) {
+  if (change === null || change === undefined || !Number.isFinite(change)) return null;
+  return (
+    <AppText variant="mono" color={change >= 0 ? colors.buy : colors.sell} style={style} tabular numberOfLines={1}>
+      {changeLabel(change, digits)}
+    </AppText>
+  );
+}
+
+/**
+ * A signed amount as coloured text ("+$3.0M" green, "−$450K" red), for trade
+ * lists. A neutral amount (a routine sale, an award, an exercise) is the
+ * secondary grey: quieter than a real trade, never red.
+ */
+export function AmountText({ text, tone, size = 15 }: { text: string; tone: Tone; size?: number }) {
+  const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.textSecondary;
+  return (
+    <AppText variant="figure" tabular style={{ color, fontSize: size }} numberOfLines={1}>
+      {text}
+    </AppText>
+  );
+}
+
+/**
+ * A quiet line that appears only when what is on screen is old: "INSIDER
+ * TRADES UPDATED OCT 28, 16 DAYS AGO". Nothing is drawn while the data is
+ * fresh. It states a fact in the small-caps mono face; it is not a warning.
+ */
+export function UpdatedLine({
+  latest,
+  kind,
+  what,
+  now = Date.now(),
+  style,
+}: {
+  /** Timestamp or day of the newest row on screen. */
+  latest: string | null | undefined;
+  /** Which stream this is: sets how long it may go quiet before it counts as old. */
+  kind: keyof typeof STALE_AFTER;
+  /** What was updated, when the screen shows more than one thing: "Insider trades", "Prices". */
+  what?: string;
+  now?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const stale = staleness(latest, now, STALE_AFTER[kind]);
+  if (!stale) return null;
+  const text = what ? `${what} ${stale.label.charAt(0).toLowerCase()}${stale.label.slice(1)}` : stale.label;
+  return (
+    <View style={[styles.updated, style]} testID="updated-line">
+      <AppText variant="eyebrow" numberOfLines={1} accessibilityLabel={`${text}. Newer data has not arrived yet.`}>
         {text}
       </AppText>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  screenHeader: { paddingHorizontal: gutter, paddingBottom: spacing.md, gap: 2 },
-  screenHeaderRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    paddingHorizontal: gutter,
-    marginBottom: spacing.md,
-  },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  action: { ...fonts.medium, fontSize: 15, color: colors.textSecondary, letterSpacing: -0.1 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg },
-  cardPadded: { padding: spacing.lg },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  avatar: { backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
-  logoBox: { backgroundColor: "#FFFFFF", overflow: "hidden" },
-  /** A hairline inside the tile so white logos don't bleed into nothing and dark ones keep an edge. */
-  logoEdge: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.16)" },
-  chip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", height: 26, paddingHorizontal: 8, borderRadius: 8 },
-  chipText: { ...fonts.semibold, fontSize: 14, letterSpacing: -0.1 },
-  avatarText: { ...fonts.semibold, color: colors.text, letterSpacing: -0.2 },
-  pill: {
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pillText: { ...fonts.semibold, fontSize: 13.5, letterSpacing: -0.1 },
-  changeText: { ...fonts.semibold },
-  amount: { ...fonts.semibold, letterSpacing: -0.4, lineHeight: 22 },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: gutter, height: 68 },
-  skeletonText: { flex: 1, gap: 8 },
-});
-
-/** "+1.24%" on a green or red fill; a dash when unknown. */
-export function ChangePill({ change, minWidth = 72 }: { change: number | null | undefined; minWidth?: number }) {
-  const known = change !== null && change !== undefined && Number.isFinite(change);
-  const tone: Tone = !known || change === 0 ? "neutral" : change! > 0 ? "buy" : "sell";
-  const text = known ? `${change! > 0 ? "+" : change! < 0 ? "\u2212" : ""}${Math.abs(change! * 100).toFixed(2)}%` : "\u2014";
-  return <ValuePill text={text} tone={tone} minWidth={minWidth} />;
-}
-
-/** "▲ 1.24%" on a soft green or red tint: the change beside a big price. */
-export function ChangeChip({ change, digits = 2, suffix }: { change: number | null | undefined; digits?: number; suffix?: string }) {
-  if (change === null || change === undefined || !Number.isFinite(change)) return null;
-  const up = change >= 0;
-  return (
-    <View style={[styles.chip, { backgroundColor: up ? colors.buyMuted : colors.sellMuted }]}>
-      <AppText style={[styles.chipText, { color: up ? colors.buy : colors.sell }]} tabular numberOfLines={1}>
-        {up ? "\u25b2" : "\u25bc"} {Math.abs(change * 100).toFixed(digits)}%{suffix ? ` ${suffix}` : ""}
-      </AppText>
-    </View>
-  );
-}
-
-/** "+12.4%" in green / red text. */
-export function ChangeText({ change, style }: { change: number | null | undefined; style?: object }) {
-  if (change === null || change === undefined || !Number.isFinite(change)) return null;
-  const up = change >= 0;
-  return (
-    <AppText variant="caption" color={up ? colors.buy : colors.sell} style={[styles.changeText, style]} tabular>
-      {up ? "\u25b2" : "\u25bc"} {Math.abs(change * 100).toFixed(1)}%
-    </AppText>
-  );
-}
-
-/** Grey placeholder block shown while data loads. */
+/** Placeholder block shown while data loads; it breathes slowly so the screen reads as working, not broken. */
 export function Skeleton({ width, height, radius: r = 8, style }: { width: number | `${number}%`; height: number; radius?: number; style?: ViewStyle }) {
-  return <View style={[{ width, height, borderRadius: r, backgroundColor: colors.surfaceRaised }, style]} />;
+  const reduceMotion = useReducedMotion();
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion) return;
+    pulse.value = withRepeat(withTiming(0.45, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true);
+    return () => cancelAnimation(pulse);
+  }, [reduceMotion, pulse]);
+  const animated = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  return <Animated.View style={[{ width, height, borderRadius: r, backgroundColor: colors.surfaceRaised }, style, animated]} />;
 }
 
 /** Placeholder rows for a list that is loading. */
@@ -214,24 +320,61 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
     <View accessibilityLabel="Loading" accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.skeletonRow}>
-          <Skeleton width={40} height={40} radius={tileRadius(40)} />
+          <Skeleton width={avatarSize} height={avatarSize} radius={avatarSize / 2} />
           <View style={styles.skeletonText}>
-            <Skeleton width="45%" height={12} />
-            <Skeleton width="70%" height={10} />
+            <Skeleton width="34%" height={14} />
+            <Skeleton width="58%" height={12} />
           </View>
-          <Skeleton width={64} height={28} />
+          <Skeleton width={64} height={16} />
         </View>
       ))}
     </View>
   );
 }
 
-/** A signed amount as coloured text ("+$3.0M" green, "\u2212$450K" red), for trade lists. */
-export function AmountText({ text, tone, size = 17 }: { text: string; tone: Tone; size?: number }) {
-  const color = tone === "buy" ? colors.buy : tone === "sell" ? colors.sell : colors.text;
-  return (
-    <AppText tabular style={[styles.amount, { color, fontSize: size }]} numberOfLines={1}>
-      {text}
-    </AppText>
-  );
-}
+const styles = themed(() => StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  flexShrink: { flexShrink: 1 },
+  brandBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingLeft: gutter,
+    paddingRight: gutter - 10,
+    minHeight: 44,
+  },
+  brand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  wordmark: { ...fonts.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: colors.text },
+  screenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: gutter,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  // Sits on the title's line, level with the lower half of the letters; its right edge lines up with the info button's glyph.
+  screenAside: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-end", height: 34, marginRight: -6, marginBottom: 2 },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    paddingHorizontal: gutter,
+    marginBottom: spacing.sm,
+    minHeight: 36,
+  },
+  action: { ...fonts.regular, fontSize: 14, color: colors.textMuted },
+  updated: { paddingHorizontal: gutter },
+  card: { ...lift("card"), borderRadius: card.radius },
+  cardPadded: { padding: card.padding },
+  inset: { backgroundColor: colors.surface, borderRadius: card.inset.radius },
+  insetPadded: { padding: card.inset.padding },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: colors.surfaceRaised },
+  logoBox: { backgroundColor: "#FFFFFF" },
+  avatarText: { ...fonts.semibold, color: colors.text, textAlign: "center" },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconDisc: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: avatarGap, paddingHorizontal: gutter, height: 72 },
+  skeletonText: { flex: 1, gap: 8 },
+}));

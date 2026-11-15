@@ -1,53 +1,33 @@
-import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import type { ComponentProps } from "react";
-import * as Haptics from "expo-haptics";
-import { Platform, StyleSheet } from "react-native";
 import { EarningsScreen } from "../screens/EarningsScreen";
 import { FilingsScreen } from "../screens/FilingsScreen";
 import { HomeScreen } from "../screens/HomeScreen";
 import { InsidersScreen } from "../screens/InsidersScreen";
 import { WatchlistScreen } from "../screens/WatchlistScreen";
-import { colors, fonts } from "../theme";
+import { Easing } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
+import { colors, motion } from "../theme";
+import { TabBar } from "./TabBar";
 import type { MainTabParamList } from "./types";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
-const icons: Record<keyof MainTabParamList, [IconName, IconName]> = {
-  Home: ["home", "home-outline"],
-  Insiders: ["pulse", "pulse-outline"],
-  Filings: ["document-text", "document-text-outline"],
-  Earnings: ["calendar", "calendar-outline"],
-  Watchlist: ["star", "star-outline"],
-};
-
-/** Five tabs on true black: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
+/** Five tabs on the ink page: the three pillars (insiders, filings, earnings), plus Home and Watchlist. */
 export function MainTabs() {
+  const reduceMotion = useReducedMotion();
   return (
     <Tab.Navigator
-      screenListeners={{
-        tabPress: () => {
-          if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
-        },
-      }}
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{
         headerShown: false,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-        },
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarIcon: ({ focused, color }) => (
-          <Ionicons name={icons[route.name][focused ? 0 : 1]} size={24} color={color} />
-        ),
         sceneStyle: { backgroundColor: colors.background },
-      })}
+        // No cut between tabs: one page dissolves into the next while the dot travels. A plain cross-fade,
+        // because a tab's first showing already rises into place and two movements would fight. Nothing with Reduce Motion.
+        animation: reduceMotion ? "none" : "fade",
+        transitionSpec: { animation: "timing", config: { duration: motion.tab, easing: Easing.out(Easing.cubic) } },
+      }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Home" }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Today" }} />
       <Tab.Screen name="Insiders" component={InsidersScreen} options={{ title: "Insiders" }} />
       <Tab.Screen name="Filings" component={FilingsScreen} options={{ title: "Filings" }} />
       <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: "Earnings" }} />
@@ -55,7 +35,3 @@ export function MainTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  label: { ...fonts.medium, fontSize: 11, lineHeight: 14, height: 15, overflow: "visible" },
-});

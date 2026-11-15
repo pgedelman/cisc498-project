@@ -12,16 +12,16 @@ import { BarGroup, CartesianChart, useChartPressState } from "victory-native";
 import { scheduleOnRN } from "react-native-worklets";
 import type { ActivityPoint } from "../lib/api";
 import { formatCompactCurrency } from "../lib/format";
-import { colors, spacing } from "../theme";
+import { radius, colors, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 
 export type ChartMetric = "value" | "count";
 
-/** colors.neutral at 45% — routine sales stay visible without competing with real trades. */
-const ROUTINE_COLOR = "rgba(142,142,147,0.45)";
+/** The palette's neutral at half strength: routine sales stay visible without competing with real trades, and are never red. */
+const routineColor = () => `${colors.neutral}80`;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const interFont = require("@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf");
+const axisFont = require("../../assets/fonts/Geist-Regular.ttf");
 
 interface Props {
   data: ActivityPoint[];
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export function BuySellChart({ data, metric, height = 220 }: Props) {
-  const font = useFont(interFont, 11);
+  const font = useFont(axisFont, 11);
   const [selected, setSelected] = useState<number | null>(null);
 
   const chartData = useMemo(
@@ -78,7 +78,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             </AppText>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: ROUTINE_COLOR }]} />
+            <View style={[styles.swatch, { backgroundColor: routineColor() }]} />
             <AppText variant="caption" tabular>
               Planned & tax sales {format(focus ? focus.routine : totals.routine)}
             </AppText>
@@ -99,7 +99,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             yKeys={["buys", "sells", "routine"]}
             chartPressState={state}
             domain={{ y: [0] }}
-            domainPadding={{ left: 14, right: 14, top: 20 }}
+            domainPadding={{ left: 16, right: 16, top: 20 }}
             xAxis={{ font, labelColor: colors.textMuted, lineColor: "transparent", tickCount: chartData.length }}
             yAxis={[
               {
@@ -114,13 +114,13 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
             {({ points, chartBounds }) => (
               <BarGroup
                 chartBounds={chartBounds}
-                betweenGroupPadding={0.35}
-                withinGroupPadding={0.12}
+                betweenGroupPadding={0.22}
+                withinGroupPadding={0.06}
                 roundedCorners={{ topLeft: 3, topRight: 3 }}
               >
                 <BarGroup.Bar points={points.buys} color={colors.buy} animate={{ type: "timing", duration: 450 }} />
                 <BarGroup.Bar points={points.sells} color={colors.sell} animate={{ type: "timing", duration: 450 }} />
-                <BarGroup.Bar points={points.routine} color={ROUTINE_COLOR} animate={{ type: "timing", duration: 450 }} />
+                <BarGroup.Bar points={points.routine} color={routineColor()} animate={{ type: "timing", duration: 450 }} />
               </BarGroup>
             )}
           </CartesianChart>
@@ -134,7 +134,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   summary: { gap: 6, marginBottom: spacing.md },
   legendRow: { flexDirection: "row", gap: spacing.lg, flexWrap: "wrap" },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -143,9 +143,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderStyle: "dashed",
+    borderRadius: radius.md,
+    // A well: one step below the page, where a dashed outline used to be.
+    backgroundColor: colors.surfaceRecessed,
   },
-});
+}));

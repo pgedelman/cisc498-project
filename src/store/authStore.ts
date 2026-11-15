@@ -9,7 +9,9 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { clearPushToken } from "../lib/notifications";
-import { clearQueryCache } from "../lib/queryClient";
+import { addToWatchlist, queryKeys } from "../lib/api";
+import { GUEST_ID, readGuestWatchlist, removeGuestWatch } from "../lib/guestWatchlist";
+import { clearQueryCache, queryClient } from "../lib/queryClient";
 import { supabase } from "../lib/supabase";
 import { friendlyAuthError } from "../lib/validation";
 
@@ -25,6 +27,33 @@ export interface AuthState {
 }
 
 let authSubscription: { unsubscribe: () => void } | null = null;
+
+/**
+ * Adds every company watched as a guest to the signed-in account, then
+ * forgets the guest list. Returns how many were moved. A company that fails
+ * (offline) stays in the guest list for the next sign-in.
+ */
+export async function moveGuestWatchlist(): Promise<number> {
+  const entries = await readGuestWatchlist();
+  if (entries.length === 0) return 0;
+  let moved = 0;
+  // Oldest first, so the account's list keeps the order they were added in.
+  for (const entry of [...entries].reverse()) {
+    try {
+      await addToWatchlist(entry.company_id);
+      await removeGuestWatch(entry.company_id);
+      moved += 1;
+    } catch {
+      // Left for next time.
+    }
+  }
+  return moved;
+}
+
+/** The signed-in user's id, or the guest id: for what is stored per person on this phone. */
+export function useOwnerId(): string {
+  return useAuthStore((s) => s.user?.id) ?? GUEST_ID;
+}
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
   session: null,
@@ -43,6 +72,14 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         clearQueryCache().catch((error) => console.warn("[auth] clearing the cache failed:", error));
       }
       set({ session, user: session?.user ?? null });
+      // Someone who built a watchlist as a guest keeps it when they sign in.
+      if (userId && userId !== previousUserId) {
+        moveGuestWatchlist()
+          .then((moved) => {
+            if (moved) void queryClient.invalidateQueries({ queryKey: queryKeys.watchlists });
+          })
+          .catch((error) => console.warn("[auth] moving the guest watchlist failed:", error));
+      }
     });
     authSubscription = data.subscription;
 

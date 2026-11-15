@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 import type { LivePrice, PriceStatus } from "../hooks/useLivePrice";
 import { formatPercent, formatPrice, timeAgo } from "../lib/format";
-import { colors, radius, spacing } from "../theme";
+import { colors, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { type PillTone, StatusPill } from "./StatusPill";
 
@@ -12,7 +12,7 @@ const statusCopy: Record<PriceStatus, { label: string; tone: PillTone; note?: st
   offline: { label: "Offline", tone: "warning", note: "Showing the last saved price." },
   loading: { label: "Loading", tone: "neutral" },
   unavailable: { label: "Unavailable", tone: "neutral", note: "Live prices are not available right now." },
-  "rate-limited": { label: "Paused", tone: "warning", note: "Price feed rate limit reached — retrying shortly." },
+  "rate-limited": { label: "Paused", tone: "warning", note: "Price feed rate limit reached. Retrying shortly." },
   "no-quote": { label: "No quote", tone: "neutral", note: "Finnhub has no quote for this symbol." },
 };
 
@@ -61,10 +61,10 @@ export function LivePriceCard({ ticker, price }: { ticker: string; price: LivePr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   block: { gap: 4 },
   skeleton: { width: 148, height: 34, marginVertical: 4, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised },
   skeletonLine: { width: 120, height: 14, borderRadius: 4, backgroundColor: colors.surfaceRaised },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   change: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
-});
+}));
