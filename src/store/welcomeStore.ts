@@ -22,11 +22,16 @@ interface WelcomeState {
 
 const remember = () => AsyncStorage.setItem(WELCOME_SEEN_KEY, "1").catch(() => {});
 
-/** `?welcome=show|skip` in the address (web only; a phone has no address). */
+/** `?welcome=show|skip` in the address, or `globalThis.__INSIDERPULSE_WELCOME` for a host page that cannot set one (web only). */
 function addressOverride() {
   if (Platform.OS !== "web") return null;
+  const hosted = (globalThis as { __INSIDERPULSE_WELCOME?: unknown }).__INSIDERPULSE_WELCOME;
+  if (hosted === "show" || hosted === "skip") return hosted;
   return welcomeOverride((globalThis as { location?: { search?: string } }).location?.search);
 }
+
+/** The welcome was asked for outright (a demo): it stays until answered, also when a session is already there. */
+let forced = false;
 
 export const useWelcomeStore = create<WelcomeState>((set, get) => ({
   initialized: false,
@@ -40,18 +45,21 @@ export const useWelcomeStore = create<WelcomeState>((set, get) => ({
     } catch {
       seen = null;
     }
-    const visible = shouldShowWelcome({ seen, signedIn, override: addressOverride() });
+    const override = addressOverride();
+    const visible = shouldShowWelcome({ seen, signedIn, override });
+    forced = override === "show";
     // Someone already signed in is past the welcome for good, also after they sign out.
     if (signedIn && seen === false) void remember();
     set({ initialized: true, visible, reopened: false });
   },
   answer: () => {
+    forced = false;
     void remember();
     set({ visible: false, reopened: false });
   },
   open: () => set({ visible: true, reopened: true }),
   signedIn: () => {
     void remember();
-    if (get().visible) set({ visible: false, reopened: false });
+    if (get().visible && !forced) set({ visible: false, reopened: false });
   },
 }));
