@@ -416,7 +416,7 @@ export function WatchlistScreen() {
                       Drag a handle to reorder. A star keeps a company at the top. Saved on this phone.
                     </AppText>
                   </View>
-                  <Touchable onPress={() => setArranging(false)} haptic="tap" style={styles.done} accessibilityRole="button" accessibilityLabel="Done arranging" testID="watchlist-arrange-done">
+                  <Touchable onPress={() => setArranging(false)} haptic="tap" hitSlop={{ top: 4, bottom: 4 }} style={styles.done} accessibilityRole="button" accessibilityLabel="Done arranging" testID="watchlist-arrange-done">
                     <AppText style={styles.doneText}>Done</AppText>
                   </Touchable>
                 </View>

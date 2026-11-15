@@ -14,7 +14,7 @@ export function BrandMark({ size = "large" }: { size?: "large" | "small" }) {
   const large = size === "large";
   const dim = large ? 56 : 36;
   return (
-    <View style={styles.row} accessibilityRole="header" accessibilityLabel="InsiderPulse">
+    <View accessible style={styles.row} accessibilityRole="header" accessibilityLabel="InsiderPulse">
       <Image source={brandMark()} style={{ width: dim, height: dim }} accessibilityElementsHidden importantForAccessibility="no" />
       <AppText variant={large ? "title" : "subheading"}>InsiderPulse</AppText>
     </View>

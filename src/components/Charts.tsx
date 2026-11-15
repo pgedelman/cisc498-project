@@ -764,7 +764,7 @@ export function PriceChart({
     : null;
   const cursorText = at !== null ? (valueLabel ?? scrubLabel)?.(at) : undefined;
   return (
-    <View
+    <View accessible
       style={[styles.chart, { height }]}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       {...responder}

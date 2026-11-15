@@ -89,7 +89,7 @@ export function SectionHeader({
         {title}
       </AppText>
       {actionLabel && onAction ? (
-        <Touchable onPress={onAction} hitSlop={14} accessibilityRole="button" haptic="tick">
+        <Touchable onPress={onAction} hitSlop={14} accessibilityRole="button" accessibilityLabel={`${actionLabel}: ${title}`} haptic="tick">
           <AppText style={styles.action}>{actionLabel}</AppText>
         </Touchable>
       ) : (
@@ -327,7 +327,7 @@ export function Skeleton({ width, height, radius: r = 8, style }: { width: numbe
 /** Placeholder rows for a list that is loading. */
 export function SkeletonRows({ rows = 6 }: { rows?: number }) {
   return (
-    <View accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.skeletonRow}>
           <Skeleton width={avatarSize} height={avatarSize} radius={avatarSize / 2} />

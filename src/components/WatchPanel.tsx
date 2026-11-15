@@ -143,7 +143,7 @@ function Key({ color, text }: { color: string; text: string }) {
 /** Watched companies that are loading: the row, the chart and one note, like the real thing. */
 export function WatchPanelSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <View accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={[styles.panel, i > 0 && styles.skeletonGap]}>
           <View style={styles.top}>

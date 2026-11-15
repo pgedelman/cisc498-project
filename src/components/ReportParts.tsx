@@ -196,7 +196,7 @@ export function FinancialBars({ bars, height = 104 }: { bars: FinancialBar[]; he
         {bars.map((b) => {
           const profit = (b.netIncome ?? 0) >= 0;
           return (
-            <View
+            <View accessible
               key={b.label}
               style={styles.barCol}
               accessibilityLabel={`${b.label}: revenue ${formatCompactCurrency(b.revenue)}, net income ${formatCompactCurrency(b.netIncome)}`}

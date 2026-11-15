@@ -188,7 +188,7 @@ export function TickerTape({
 
   if (loading) {
     return (
-      <View style={[styles.tape, styles.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading prices">
+      <View accessible style={[styles.tape, styles.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading prices">
         {[58, 92, 104, 96].map((w, i) => <Skeleton key={i} width={w} height={10} radius={5} />)}
       </View>
     );

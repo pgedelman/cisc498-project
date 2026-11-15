@@ -116,7 +116,7 @@ export function CompanyEarningsSection({ rows }: { rows: CompanyEarnings[] }) {
           {past.map((r) => {
             const outcome = earningsOutcome(r);
             return (
-              <View
+              <View accessible
                 key={`${r.fiscal_year}-${r.fiscal_quarter}`}
                 style={styles.quarter}
                 accessibilityLabel={`Q${r.fiscal_quarter} ${r.fiscal_year}: EPS ${formatEps(r.eps_actual)} versus ${formatEps(r.eps_estimate)} expected, ${OUTCOME_TEXT[outcome]}`}

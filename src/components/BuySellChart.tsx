@@ -86,7 +86,7 @@ export function BuySellChart({ data, metric, height = 220 }: Props) {
         </View>
       </View>
 
-      <View
+      <View accessible
         style={{ height }}
         accessibilityLabel={`Insider buys ${format(totals.buys)}, sells ${format(totals.sells)} and planned or tax sales ${
           format(totals.routine)

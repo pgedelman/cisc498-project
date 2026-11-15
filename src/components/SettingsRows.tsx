@@ -124,7 +124,11 @@ export function SettingsSwitch({
           thumbColor={value ? thumbOn() : THUMB_OFF}
           ios_backgroundColor={colors.neutralFill}
           {...webSwitch()}
+          // The system switch is 31pt tall: the slop takes its target past 44pt.
+          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
           accessibilityLabel={title}
+          accessibilityHint={subtitle}
+          accessibilityState={{ checked: value, disabled: !!disabled }}
           testID={testID}
         />
       }

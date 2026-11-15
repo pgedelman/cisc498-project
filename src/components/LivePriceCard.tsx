@@ -23,13 +23,13 @@ export function LivePriceCard({ ticker, price }: { ticker: string; price: LivePr
   const changeColor = price.change === null ? colors.textMuted : up ? colors.buy : colors.sell;
 
   return (
-    <View style={styles.block} accessibilityLabel={`${ticker} price ${formatPrice(price.price)}`}>
+    <View accessible style={styles.block} accessibilityLabel={`${ticker} price ${formatPrice(price.price)}`}>
       {price.price !== null ? (
         <AppText variant="display" tabular>
           {formatPrice(price.price)}
         </AppText>
       ) : price.status === "loading" ? (
-        <View style={styles.skeleton} accessibilityLabel="Loading price" />
+        <View accessible style={styles.skeleton} accessibilityLabel="Loading price" />
       ) : (
         <AppText variant="display" color={colors.textFaint}>
           —

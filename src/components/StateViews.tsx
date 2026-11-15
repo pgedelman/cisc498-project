@@ -158,7 +158,7 @@ export function LoadingView({ label }: { label?: string }) {
   }, [reduceMotion, pulse]);
   const rule = useAnimatedStyle(() => ({ opacity: pulse.value }));
   return (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label ?? "Loading"}>
+    <View accessible style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label ?? "Loading"}>
       <AppText variant="eyebrow">{label ?? "Loading"}</AppText>
       <Animated.View style={[styles.rule, rule]} />
     </View>

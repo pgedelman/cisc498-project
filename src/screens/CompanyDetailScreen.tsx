@@ -58,7 +58,7 @@ const COMPACT_AFTER = 178;
 /** One figure in the key-value grid under the chart: a quiet label, the number, an optional note. */
 function Stat({ label, value, note, color, loading }: { label: string; value: string; note?: string; color?: string; loading?: boolean }) {
   return (
-    <View style={styles.stat} accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ""}`}>
+    <View accessible style={styles.stat} accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ""}`}>
       <AppText variant="micro" numberOfLines={1}>{label}</AppText>
       {loading ? (
         <Skeleton width={72} height={20} style={styles.statSkeleton} />

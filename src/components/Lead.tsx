@@ -116,7 +116,7 @@ export function LeadChart({
 /** A lead that is loading: the label, two lines of sentence, the byline and (optionally) the chart. */
 export function LeadSkeleton({ chart = true, lines = 2 }: { chart?: boolean; lines?: number }) {
   return (
-    <View style={styles.skeleton} accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View accessible style={styles.skeleton} accessibilityLabel="Loading" accessibilityRole="progressbar">
       <Skeleton width={190} height={12} />
       {Array.from({ length: lines }, (_, i) => (
         <Skeleton key={i} width={i === lines - 1 ? "64%" : "94%"} height={30} radius={9} style={i === 0 ? styles.skeletonFirst : undefined} />

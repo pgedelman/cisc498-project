@@ -70,7 +70,8 @@ function MemberLink({ name, strong, onPress }: { name: string; strong?: boolean;
       }}
       haptic="tick"
       scale={0.98}
-      hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+      // 19pt of text and 13pt above and below it: a 45pt target that does not change the row.
+      hitSlop={{ top: 13, bottom: 13, left: 6, right: 10 }}
       style={styles.nameLink}
       accessibilityRole="link"
       accessibilityLabel={`${name}, member of Congress`}

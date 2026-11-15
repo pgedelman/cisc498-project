@@ -24,7 +24,7 @@ export function StatusPill({ label, tone, hollow = false }: { label: string; ton
   }, [live, reduceMotion, ring]);
   const ringStyle = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.value), transform: [{ scale: 1 + ring.value * 1.6 }] }));
   return (
-    <View style={styles.wrap} accessibilityLabel={label}>
+    <View accessible style={styles.wrap} accessibilityLabel={label}>
       <View style={styles.dotBox}>
         {live ? <Animated.View style={[styles.dot, { backgroundColor: color }, ringStyle]} /> : null}
         <View style={[styles.dot, hollow ? [styles.ring, { borderColor: color }] : { backgroundColor: color }]} />

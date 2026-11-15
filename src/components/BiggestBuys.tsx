@@ -60,7 +60,7 @@ export function BiggestBuys({
 
   if (buys.isPending) {
     return (
-      <View key="loading" style={styles.loading} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      <View accessible key="loading" style={styles.loading} accessibilityLabel="Loading" accessibilityRole="progressbar">
         <Skeleton width={210} height={12} />
         <Skeleton width="92%" height={36} radius={10} style={styles.loadingAmount} />
         <Skeleton width="70%" height={36} radius={10} />

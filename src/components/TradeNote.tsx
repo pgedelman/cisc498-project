@@ -32,7 +32,7 @@ export function CompanyTradeNote({ trade, style }: { trade: ContextTrade & { com
   const history = useCompanyTransactions(trade.company_id, "key", NOTE_HISTORY);
   if (history.isPending) {
     return (
-      <View style={[styles.note, style]} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      <View accessible style={[styles.note, style]} accessibilityLabel="Loading" accessibilityRole="progressbar">
         <Skeleton width={132} height={12} />
         <Skeleton width="86%" height={15} style={styles.skeleton} />
       </View>

@@ -38,7 +38,7 @@ export function AuthLayout({
           <View style={styles.inner}>
             <BrandMark size="small" />
             {illustrated ? (
-              <View style={styles.art} accessibilityLabel="Illustration: insider trades captioned on a stock's price line">
+              <View accessible style={styles.art} accessibilityLabel="Illustration: insider trades captioned on a stock's price line">
                 <PriceChart values={DEMO} markers={DEMO_MARKS} captions={DEMO_MARKS} captionInset={0} height={168} interactive={false} />
               </View>
             ) : null}

@@ -61,7 +61,7 @@ export function WelcomeScreen({ navigation }: Props) {
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32} style={styles.flex}>
         {PAGES.map((p, i) => (
           <View key={p.title} style={[styles.page, { width }]}>
-            <View style={styles.art} accessibilityLabel="Illustration: insider trades captioned on a stock's price line">
+            <View accessible style={styles.art} accessibilityLabel="Illustration: insider trades captioned on a stock's price line">
               {Math.abs(i - page) <= 1 ? (
                 <PriceChart key={`${i}-${page === i}`} values={p.values} markers={p.marks} captions={p.marks} captionInset={gutter} height={230} interactive={false} />
               ) : null}

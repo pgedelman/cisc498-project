@@ -284,7 +284,7 @@ function Figures({ figures, beside }: { figures: ReturnType<typeof leadFigures>;
   return (
     <View style={beside ? styles.rail : styles.strip}>
       {figures.map((f) => (
-        <View key={f.label} style={beside ? styles.railFigure : styles.flex} accessibilityLabel={`${f.label} ${f.value}${f.change !== null ? `, ${formatChange(f.change)} from a year earlier` : ""}`}>
+        <View accessible key={f.label} style={beside ? styles.railFigure : styles.flex} accessibilityLabel={`${f.label} ${f.value}${f.change !== null ? `, ${formatChange(f.change)} from a year earlier` : ""}`}>
           <AppText variant="eyebrow" numberOfLines={1}>{f.label}</AppText>
           <AppText variant="heading" tabular numberOfLines={1} adjustsFontSizeToFit style={styles.figureValue}>{f.value}</AppText>
           {f.change !== null ? (
@@ -309,7 +309,7 @@ function Numbers({ metrics }: { metrics: ReportMetric[] }) {
       {metrics.map((m) => {
         const change = metricChange(m);
         return (
-          <View key={m.metric} style={styles.metricRow} accessibilityLabel={`${METRIC_LABEL[m.metric] ?? m.metric}: ${formatMetric(m, m.value)}`}>
+          <View accessible key={m.metric} style={styles.metricRow} accessibilityLabel={`${METRIC_LABEL[m.metric] ?? m.metric}: ${formatMetric(m, m.value)}`}>
             <View style={styles.flex}>
               <AppText variant="body">{METRIC_LABEL[m.metric] ?? m.metric}</AppText>
               {m.yoy_value !== null ? <AppText variant="micro">Year earlier {formatMetric(m, m.yoy_value)}</AppText> : null}

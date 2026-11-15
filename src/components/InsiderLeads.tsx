@@ -156,7 +156,7 @@ function LeaderInsider({ companyId, direction, onOpen }: { companyId: string; di
   const trades = useCompanyTransactions(companyId, "key", 200);
   if (trades.isPending) {
     return (
-      <View style={styles.insider} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      <View accessible style={styles.insider} accessibilityLabel="Loading" accessibilityRole="progressbar">
         <Skeleton width={210} height={13} />
       </View>
     );

@@ -19,7 +19,7 @@ export function TransactionBadge({ code, routine = false }: { code: string; rout
   const info = describeTransactionCode(code);
   const tone = toneColors()[routine ? "neutral" : info.tone];
   return (
-    <View
+    <View accessible
       style={[styles.badge, { backgroundColor: tone.bg }]}
       accessibilityLabel={`${info.label}: ${info.description}`}
     >
