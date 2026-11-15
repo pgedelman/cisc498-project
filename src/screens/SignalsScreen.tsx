@@ -1,18 +1,19 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { memo, type ReactNode, useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
 import { BrandRefreshView, useBrandRefresh } from "../components/BrandRefresh";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
-import { Rise, useEntrance } from "../components/Rise";
+import { type Entrance, Rise, useEntrance } from "../components/Rise";
 import { LeaderLead } from "../components/InsiderLeads";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { AmountText, RowDivider, ScreenHeader, SkeletonRows, UpdatedLine } from "../components/ui";
+import { useBound } from "../hooks/useBound";
 import { useOpenInsider } from "../hooks/useInsider";
 import { useInsiderFeed } from "../hooks/useInsiderFeed";
 import { useSparklines } from "../hooks/usePrices";
@@ -20,6 +21,45 @@ import { fetchLeaderboard, type LeaderboardEntry, queryKeys, type SignalDirectio
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { formatCompactCurrency, formatShortDay } from "../lib/format";
 import { colors, gutter, spacing, themed } from "../theme";
+
+/** One company on the leaderboard, memoised with its tap bound here. */
+const LeaderRow = memo(function LeaderRow({
+  item,
+  index,
+  buying,
+  enter,
+  spark,
+  onOpen,
+}: {
+  item: LeaderboardEntry;
+  index: number;
+  buying: boolean;
+  enter: Entrance;
+  spark: number[] | undefined;
+  onOpen: (item: LeaderboardEntry) => void;
+}) {
+  const press = useBound(item, onOpen);
+  const value = buying ? item.buy_value : item.sell_value;
+  const people = buying ? item.buyers : item.sellers;
+  return (
+    <Rise enter={enter} index={index + 1}>
+      <StockRow
+        ticker={item.ticker}
+        name={item.company_name}
+        logoUrl={item.logo_url}
+        rank={index + 1}
+        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 ${formatShortDay(item.last_trade_date)}`}
+        spark={spark}
+        sparkWidth={46}
+        right={<AmountText text={`${buying ? "+" : "\u2212"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />}
+        onPress={press}
+        testID={`leader-row-${item.ticker}`}
+      />
+    </Rise>
+  );
+});
+
+const keyOf = (item: LeaderboardEntry) => item.company_id;
 
 /** Index companies ranked by how many dollars insiders put in (or took out) in 90 days. */
 export function SignalsScreen({ segment }: { segment?: ReactNode }) {
@@ -34,26 +74,16 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
   const newestFiling = useInsiderFeed("key").items[0]?.filing_date;
   const enter = useEntrance("insiders-leaders", !board.isPending);
 
-  const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => {
-    const value = buying ? item.buy_value : item.sell_value;
-    const people = buying ? item.buyers : item.sellers;
-    return (
-      <Rise enter={enter} index={index + 1}>
-      <StockRow
-        ticker={item.ticker}
-        name={item.company_name}
-        logoUrl={item.logo_url}
-        rank={index + 1}
-        meta={`${people} insider${people === 1 ? "" : "s"} \u00b7 ${formatShortDay(item.last_trade_date)}`}
-        spark={sparks.data?.[item.company_id]?.closes}
-        sparkWidth={46}
-        right={<AmountText text={`${buying ? "+" : "\u2212"}${formatCompactCurrency(value)}`} tone={buying ? "buy" : "sell"} />}
-        onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
-        testID={`leader-row-${item.ticker}`}
-      />
-      </Rise>
-    );
-  };
+  const openEntry = useCallback(
+    (item: LeaderboardEntry) => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker }),
+    [navigation],
+  );
+  const renderItem = useCallback(
+    ({ item, index }: { item: LeaderboardEntry; index: number }) => (
+      <LeaderRow item={item} index={index} buying={buying} enter={enter} spark={sparks.data?.[item.company_id]?.closes} onOpen={openEntry} />
+    ),
+    [buying, enter, sparks.data, openEntry],
+  );
 
   const pull = useBrandRefresh(board.isRefetching, () => board.refetch());
 
@@ -62,7 +92,10 @@ export function SignalsScreen({ segment }: { segment?: ReactNode }) {
     <Animated.FlatList
       style={styles.list}
       data={rows}
-      keyExtractor={(item) => item.company_id}
+      keyExtractor={keyOf}
+      initialNumToRender={10}
+      maxToRenderPerBatch={8}
+      windowSize={9}
       renderItem={renderItem}
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}

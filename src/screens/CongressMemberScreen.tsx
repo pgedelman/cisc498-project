@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { FlatList, Linking, RefreshControl, StyleSheet, View } from "react-native";
 import { MemberPhoto } from "../components/MemberPhoto";
 import { AppText } from "../components/AppText";
@@ -14,6 +14,7 @@ import { StockRow } from "../components/StockRow";
 import { RowPressable, Touchable } from "../components/Touchable";
 import { RowDivider, SectionHeader, useBottomSpace } from "../components/ui";
 import { useCongressMember } from "../hooks/useCongress";
+import { useBound } from "../hooks/useBound";
 import { useNow } from "../hooks/useNow";
 import {
   buySellCount,
@@ -75,6 +76,12 @@ function FilingRow({ filing }: { filing: CongressFiling }) {
  * original reports (each opens the PDF, including the ones that could not be
  * read), and every trade the app holds, newest first.
  */
+/** One trade in the member's list, memoised with its tap bound here. */
+const MemberTradeRow = memo(function MemberTradeRow({ trade, now, onOpen }: { trade: CongressTrade; now: number; onOpen: ((trade: CongressTrade) => void) | null }) {
+  const press = useBound(trade, onOpen);
+  return <CongressRow trade={trade} now={now} variant="member" onPress={press} />;
+});
+
 export function CongressMemberScreen({ route, navigation }: Props) {
   const { memberId } = route.params;
   const now = useNow();
@@ -85,6 +92,12 @@ export function CongressMemberScreen({ route, navigation }: Props) {
   const enter = useEntrance(`congress-member-${memberId}`, !member.isPending && !trades.isPending);
   const [allCompanies, setAllCompanies] = useState(false);
   const [allFilings, setAllFilings] = useState(false);
+  const openCompany = useCallback(
+    (t: Pick<CongressTrade, "company">) => {
+      if (t.company) navigation.navigate("CompanyDetail", { companyId: t.company.id, ticker: t.company.ticker });
+    },
+    [navigation],
+  );
 
   const retry = () => {
     member.refetch();
@@ -130,9 +143,6 @@ export function CongressMemberScreen({ route, navigation }: Props) {
   const unread = reports.filter((f) => f.status !== "parsed").length;
   const companies = allCompanies ? summary.companies : summary.companies.slice(0, COMPANIES_SHOWN);
   const shownFilings = allFilings ? reports : reports.slice(0, FILINGS_SHOWN);
-  const openCompany = (t: Pick<CongressTrade, "company">) => {
-    if (t.company) navigation.navigate("CompanyDetail", { companyId: t.company.id, ticker: t.company.ticker });
-  };
 
   const header = (
     <View>
@@ -227,7 +237,10 @@ export function CongressMemberScreen({ route, navigation }: Props) {
       keyExtractor={(t) => t.id}
       ListHeaderComponent={header}
       ItemSeparatorComponent={RowDivider}
-      renderItem={({ item }) => <CongressRow trade={item} now={now} variant="member" onPress={item.company ? () => openCompany(item) : undefined} />}
+      renderItem={({ item }) => <MemberTradeRow trade={item} now={now} onOpen={item.company ? openCompany : null} />}
+      maxToRenderPerBatch={8}
+      windowSize={9}
+      removeClippedSubviews
       ListFooterComponent={
         <View style={styles.foot}>
           <AppText variant="micro">

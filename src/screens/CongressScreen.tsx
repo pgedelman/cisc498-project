@@ -1,5 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View, type ViewToken } from "react-native";
 import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
@@ -8,13 +8,15 @@ import { CongressLead } from "../components/CongressLead";
 import { CongressRow } from "../components/CongressRow";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
-import { Rise, useEntrance } from "../components/Rise";
+import { type Entrance, Rise, useEntrance } from "../components/Rise";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { type ChipGroup, ToggleChips } from "../components/ToggleChips";
 import { RowDivider, ScreenHeader, SkeletonRows } from "../components/ui";
 import { useCongressCoverage, useCongressFeed, useOpenMember } from "../hooks/useCongress";
+import { useBound } from "../hooks/useBound";
 import { useNow } from "../hooks/useNow";
 import { useLazySparklines } from "../hooks/usePrices";
+import type { Sparkline } from "../lib/prices";
 import { type CongressFilters, type CongressParty, type CongressSide, type CongressSize, type CongressTrade, NO_CONGRESS_FILTERS } from "../lib/congress";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { colors, gutter, spacing, themed } from "../theme";
@@ -55,6 +57,50 @@ function filedLabel(day: string, now: number): string {
 const ROW_POINTS = 63;
 const VIEWABILITY = { itemVisiblePercentThreshold: 10, minimumViewTime: 120 };
 
+/** The "FILED THU, NOV 12" label that opens each day's reports, by row id: only the first row of a day has one. */
+export function filedHeaders(rows: { id: string; filed_date: string }[], now: number): Map<string, string> {
+  const out = new Map<string, string>();
+  let previous: string | null = null;
+  for (const row of rows) {
+    const day = filedLabel(row.filed_date, now);
+    if (day !== previous) out.set(row.id, day);
+    previous = day;
+  }
+  return out;
+}
+
+/** One row of the Congress view, memoised with its taps bound here: it redraws only when its own trade or chart changes. */
+const CongressFeedRow = memo(function CongressFeedRow({
+  trade,
+  index,
+  header,
+  enter,
+  now,
+  chart,
+  onOpen,
+  onOpenMember,
+}: {
+  trade: CongressTrade;
+  index: number;
+  header: string | undefined;
+  enter: Entrance;
+  now: number;
+  chart: Sparkline | null | undefined;
+  onOpen: (trade: CongressTrade) => void;
+  onOpenMember: (memberId: string) => void;
+}) {
+  const press = useBound(trade, onOpen);
+  const member = useBound(trade.member_id, onOpenMember);
+  return (
+    <Rise enter={enter} index={index + 1}>
+      {header ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{header}</AppText> : null}
+      <CongressRow trade={trade} now={now} variant="feed" chart={chart} onPress={press} onOpenMember={member} />
+    </Rise>
+  );
+});
+
+const keyOf = (row: CongressTrade) => row.id;
+
 /**
  * Congress: stock trades reported by members of the House, newest report
  * first. `segment` is the Insiders tab's view switcher, shown under the title.
@@ -84,25 +130,25 @@ export function CongressScreen({ segment }: { segment?: ReactNode }) {
     want(viewableItems.map((v) => (v.item as CongressTrade).company?.id ?? "").filter(Boolean));
   }).current;
 
+  // Day labels follow the calendar day, not the minute.
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const headers = useMemo(() => filedHeaders(rows, now), [rows, today]);
+
   const renderItem = useCallback(
-    ({ item, index }: { item: CongressTrade; index: number }) => {
-      const day = filedLabel(item.filed_date, now);
-      const previous = index > 0 ? filedLabel(rows[index - 1].filed_date, now) : null;
-      return (
-        <Rise enter={enter} index={index + 1}>
-          {day !== previous ? <AppText variant="eyebrow" style={styles.day} accessibilityRole="header">{day}</AppText> : null}
-          <CongressRow
-            trade={item}
-            now={now}
-            variant="feed"
-            chart={item.company ? lines[item.company.id] ?? null : undefined}
-            onPress={() => open(item)}
-            onOpenMember={() => openMember(item.member_id)}
-          />
-        </Rise>
-      );
-    },
-    [now, rows, enter, lines, open, openMember],
+    ({ item, index }: { item: CongressTrade; index: number }) => (
+      <CongressFeedRow
+        trade={item}
+        index={index}
+        header={headers.get(item.id)}
+        enter={enter}
+        now={now}
+        chart={item.company ? lines[item.company.id] ?? null : undefined}
+        onOpen={open}
+        onOpenMember={openMember}
+      />
+    ),
+    [now, headers, enter, lines, open, openMember],
   );
 
   const loadMore = () => {
@@ -121,7 +167,7 @@ export function CongressScreen({ segment }: { segment?: ReactNode }) {
       <Animated.FlatList
         style={styles.list}
         data={rows}
-        keyExtractor={(row) => row.id}
+        keyExtractor={keyOf}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={VIEWABILITY}
         renderItem={renderItem}
@@ -189,7 +235,9 @@ export function CongressScreen({ segment }: { segment?: ReactNode }) {
             <EmptyState title="No trades reported yet" message="Stock trades appear here as members of the House report them." />
           )
         }
-        initialNumToRender={10}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        updateCellsBatchingPeriod={40}
         windowSize={9}
         removeClippedSubviews
       />

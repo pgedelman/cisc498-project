@@ -1,5 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AppText } from "../components/AppText";
@@ -8,16 +8,17 @@ import { FilingLead } from "../components/FilingLead";
 import { HeaderActions } from "../components/HeaderActions";
 import { InfoButton } from "../components/InfoButton";
 import { ReportFeedCard } from "../components/ReportParts";
-import { Rise, useEntrance } from "../components/Rise";
+import { type Entrance, Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { ReportRowsSkeleton } from "../components/Skeletons";
 import { RowDivider, ScreenHeader, UpdatedLine } from "../components/ui";
+import { useBound } from "../hooks/useBound";
 import { useReportFeed } from "../hooks/useReports";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
 import { newest } from "../lib/freshness";
 import { pickLeadReport } from "../lib/headline";
-import { type FilingsSort, sortReports } from "../lib/reports";
+import { type FilingsSort, type ReportFeedRow, sortReports } from "../lib/reports";
 import { colors, gutter, spacing, themed } from "../theme";
 
 const SORTS: { value: FilingsSort; label: string }[] = [
@@ -26,6 +27,18 @@ const SORTS: { value: FilingsSort; label: string }[] = [
   { value: "growth", label: "Growing" },
   { value: "decline", label: "Shrinking" },
 ];
+
+/** One report in the list, memoised with its tap bound here. */
+const FilingRow = memo(function FilingRow({ row, index, enter, onOpen }: { row: ReportFeedRow; index: number; enter: Entrance; onOpen: (row: ReportFeedRow) => void }) {
+  const press = useBound(row, onOpen)!;
+  return (
+    <Rise enter={enter} index={index + 1}>
+      <ReportFeedCard row={row} onPress={press} />
+    </Rise>
+  );
+});
+
+const keyOf = (row: ReportFeedRow) => row.report_id;
 
 /** 10-K / 10-Q reports: what changed, and the numbers. */
 export function FilingsScreen() {
@@ -37,21 +50,27 @@ export function FilingsScreen() {
   const lead = useMemo(() => pickLeadReport(rows, sort !== "newest"), [rows, sort]);
 
   const pull = useBrandRefresh(feed.isRefetching, () => feed.refetch());
+  const openReport = useCallback(
+    (row: ReportFeedRow) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker }),
+    [navigation],
+  );
+  const renderItem = useCallback(
+    ({ item, index }: { item: ReportFeedRow; index: number }) => <FilingRow row={item} index={index} enter={enter} onOpen={openReport} />,
+    [enter, openReport],
+  );
 
   return (
     <BrandRefreshView refresh={pull}>
     <Animated.FlatList
       style={styles.list}
       data={rows}
-      keyExtractor={(r) => r.report_id}
-      renderItem={({ item, index }) => (
-        <Rise enter={enter} index={index + 1}>
-          <ReportFeedCard
-            row={item}
-            onPress={() => navigation.navigate("FilingReport", { reportId: item.report_id, ticker: item.ticker })}
-          />
-        </Rise>
-      )}
+      keyExtractor={keyOf}
+      renderItem={renderItem}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      updateCellsBatchingPeriod={40}
+      windowSize={9}
+      removeClippedSubviews
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
       {...pull.scroll}
@@ -64,7 +83,7 @@ export function FilingsScreen() {
             <FilingLead
               row={lead}
               loading={feed.isPending && !feed.isPaused}
-              onOpen={(row) => navigation.navigate("FilingReport", { reportId: row.report_id, ticker: row.ticker })}
+              onOpen={openReport}
             />
           </Rise>
           <View style={styles.statusRow}>

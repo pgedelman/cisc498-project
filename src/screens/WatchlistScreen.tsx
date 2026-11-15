@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -12,7 +12,7 @@ import { Button } from "../components/Button";
 import { HeaderActions } from "../components/HeaderActions";
 import { LeadSkeleton, LeadText } from "../components/Lead";
 import { ReorderList } from "../components/ReorderList";
-import { Rise, useEntrance } from "../components/Rise";
+import { type Entrance, Rise, useEntrance } from "../components/Rise";
 import { ErrorState } from "../components/StateViews";
 import { StockRow } from "../components/StockRow";
 import { Touchable } from "../components/Touchable";
@@ -20,6 +20,7 @@ import { TickerSearchModal } from "../components/TickerSearchModal";
 import { useTapeActive } from "../components/TickerTape";
 import { AmountText, changeLabel, IconButton, RowDivider, ScreenHeader, SectionHeader, SkeletonRows, UpdatedLine } from "../components/ui";
 import { WatchPanel, WatchPanelSkeleton } from "../components/WatchPanel";
+import { useBound } from "../hooks/useBound";
 import { useWatchlistExtras } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { LivePricesProvider } from "../hooks/useLivePrices";
@@ -242,6 +243,42 @@ function EmptyWatchlist({ onAdd, onFollow, onOpen }: { onAdd: () => void; onFoll
   );
 }
 
+/** One watched company's panel, memoised with its taps bound here: a tick, a refetch or an undo toast elsewhere does not redraw it. */
+const WatchItemRow = memo(function WatchItemRow({
+  item,
+  index,
+  enter,
+  extras,
+  spark,
+  trades,
+  pinned,
+  onOpen,
+  onRemove,
+  onTogglePin,
+}: {
+  item: WatchlistItem;
+  index: number;
+  enter: Entrance;
+  extras?: WatchlistExtras;
+  spark?: Sparkline;
+  trades: InsiderTransaction[];
+  pinned: boolean;
+  onOpen: (item: WatchlistItem) => void;
+  onRemove: (item: WatchlistItem) => void;
+  onTogglePin: (item: WatchlistItem) => void;
+}) {
+  const open = useBound(item, onOpen)!;
+  const remove = useBound(item, onRemove)!;
+  const pin = useBound(item, onTogglePin)!;
+  return (
+    <Rise enter={enter} index={index + 1}>
+      <WatchlistRow item={item} extras={extras} spark={spark} trades={trades} onOpen={open} onRemove={remove} pinned={pinned} onTogglePin={pin} />
+    </Rise>
+  );
+});
+
+const keyOf = (item: WatchlistItem) => item.id;
+
 export function WatchlistScreen() {
   const navigation = useNavigation();
   const watchlist = useWatchlist();
@@ -328,6 +365,16 @@ export function WatchlistScreen() {
     insiders: watched.filter((w) => (tradesByCompany.get(w.company!.id) ?? []).some((t) => Date.parse(t.filing_date) >= cutoff)).length,
   });
   const openCompany = (companyId: string, ticker: string) => navigation.navigate("CompanyDetail", { companyId, ticker });
+  // The rows are handed the same three functions for the life of the screen; each reads the latest state when it is called.
+  const latest = useRef({ openCompany, removeItem, togglePin, shownIds });
+  latest.current = { openCompany, removeItem, togglePin, shownIds };
+  const openItem = useCallback((item: WatchlistItem) => {
+    if (item.company) latest.current.openCompany(item.company.id, item.company.ticker);
+  }, []);
+  const removeRow = useCallback((item: WatchlistItem) => latest.current.removeItem(item), []);
+  const pinRow = useCallback((item: WatchlistItem) => {
+    if (item.company) latest.current.togglePin(item.company.id, latest.current.shownIds);
+  }, []);
   const pull = useBrandRefresh(watchlist.isRefetching, () => {
     watchlist.refetch();
     extras.refetch();
@@ -343,7 +390,7 @@ export function WatchlistScreen() {
         style={styles.list}
         data={editing ? [] : data}
         scrollEnabled={!dragging}
-        keyExtractor={(item) => item.id}
+        keyExtractor={keyOf}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={RowDivider}
         {...pull.scroll}
@@ -442,19 +489,22 @@ export function WatchlistScreen() {
           </View>
         }
         renderItem={({ item, index }) => (
-          <Rise enter={enter} index={index + 1}>
-          <WatchlistRow
+          <WatchItemRow
             item={item}
+            index={index}
+            enter={enter}
             extras={extras.data}
             spark={item.company ? sparks.data?.[item.company.id] : undefined}
             trades={(item.company && tradesByCompany.get(item.company.id)) || none}
-            onOpen={() => item.company && openCompany(item.company.id, item.company.ticker)}
-            onRemove={() => removeItem(item)}
             pinned={!!item.company && pinnedIds.has(item.company.id)}
-            onTogglePin={() => item.company && togglePin(item.company.id, shownIds)}
+            onOpen={openItem}
+            onRemove={removeRow}
+            onTogglePin={pinRow}
           />
-          </Rise>
         )}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
         ListEmptyComponent={
           editing ? null : waitingForConnection(watchlist) ? (
             <ErrorState message={OFFLINE_MESSAGE} onRetry={() => watchlist.refetch()} />

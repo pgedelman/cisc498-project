@@ -5,7 +5,7 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MemberPhoto } from "./MemberPhoto";
@@ -95,6 +95,11 @@ export function TickerSearchModal({
   const canImport = TICKER_PATTERN.test(candidate) && !results.isFetching && !exactMatch && term.length > 0;
 
   /** A result, a recent search or a suggestion was chosen: open it or add it, and remember it. */
+  // Result rows are handed one function for the life of the sheet; it reads the latest state when called.
+  const chooseLatest = useRef<(company: CompanySummary) => void>(() => {});
+  const chooseRow = useCallback((company: CompanySummary) => chooseLatest.current(company), []);
+  chooseLatest.current = choose;
+
   function choose(company: CompanySummary) {
     remember(company);
     if (onOpen) onOpen(company);
@@ -181,34 +186,12 @@ export function TickerSearchModal({
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={Separator}
-          renderItem={({ item }) => {
-            const watched = watchedIds.has(item.id);
-            return (
-              <RowPressable
-                bleed={gutter}
-                style={styles.row}
-                disabled={onOpen ? false : watched || add.isPending}
-                onPress={() => choose(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`${onOpen ? "Open" : watched ? "Already watching" : "Add"} ${item.ticker}, ${item.company_name}`}
-              >
-                <TickerAvatar ticker={item.ticker} logoUrl={item.logo_url} />
-                <View style={styles.rowText}>
-                  <AppText variant="bodyStrong">{item.ticker}</AppText>
-                  <AppText variant="caption" numberOfLines={1}>
-                    {item.company_name}
-                  </AppText>
-                </View>
-                {onOpen ? null : (
-                  <Ionicons
-                    name={watched ? "checkmark-circle" : "add-circle"}
-                    size={28}
-                    color={watched ? colors.textMuted : colors.primary}
-                  />
-                )}
-              </RowPressable>
-            );
-          }}
+          renderItem={({ item }) => (
+            <ResultRow item={item} opens={!!onOpen} watched={watchedIds.has(item.id)} busy={add.isPending} onChoose={chooseRow} />
+          )}
+          initialNumToRender={12}
+          maxToRenderPerBatch={10}
+          windowSize={7}
           ListEmptyComponent={
             term.length === 0 ? (
               recents.length || suggestions.length || leaders.isPending ? (
@@ -359,6 +342,49 @@ export function TickerSearchModal({
 function Separator() {
   return <Divider inset={avatarSize + avatarGap} />;
 }
+
+/** One search result, memoised: typing another letter redraws only the rows that changed. */
+const ResultRow = memo(function ResultRow({
+  item,
+  opens,
+  watched,
+  busy,
+  onChoose,
+}: {
+  item: CompanySummary;
+  /** The sheet opens companies (the header's search) instead of adding them to the watchlist. */
+  opens: boolean;
+  watched: boolean;
+  busy: boolean;
+  onChoose: (company: CompanySummary) => void;
+}) {
+  return (
+    <RowPressable
+      bleed={gutter}
+      style={styles.row}
+      disabled={opens ? false : watched || busy}
+      onPress={() => onChoose(item)}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: opens ? false : watched || busy }}
+      accessibilityLabel={`${opens ? "Open" : watched ? "Already watching" : "Add"} ${item.ticker}, ${item.company_name}`}
+    >
+      <TickerAvatar ticker={item.ticker} logoUrl={item.logo_url} />
+      <View style={styles.rowText}>
+        <AppText variant="bodyStrong">{item.ticker}</AppText>
+        <AppText variant="caption" numberOfLines={1}>
+          {item.company_name}
+        </AppText>
+      </View>
+      {opens ? null : (
+        <Ionicons
+          name={watched ? "checkmark-circle" : "add-circle"}
+          size={28}
+          color={watched ? colors.textMuted : colors.primary}
+        />
+      )}
+    </RowPressable>
+  );
+});
 
 const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: gutter, gap: spacing.md },

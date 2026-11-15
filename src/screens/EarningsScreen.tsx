@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Platform, ScrollView, SectionList, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,13 +10,14 @@ import { calendarSentence, EarningsCalendar } from "../components/EarningsCalend
 import { DayLogos, EarningsLead } from "../components/EarningsLead";
 import { EarningsRow } from "../components/EarningsRow";
 import { HeaderActions } from "../components/HeaderActions";
-import { Rise, useEntrance } from "../components/Rise";
+import { type Entrance, Rise, useEntrance } from "../components/Rise";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Sheet } from "../components/Sheet";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { Touchable } from "../components/Touchable";
 import { CalendarSkeleton, DayStripSkeleton, EarningsListSkeleton } from "../components/Skeletons";
 import { IconButton, RowDivider, ScreenHeader } from "../components/ui";
+import { useBound } from "../hooks/useBound";
 import { useEarningsCalendar } from "../hooks/useEarnings";
 import { useSparklines } from "../hooks/usePrices";
 import { awaitingResults, type CalendarView, dayHeading, type EarningsEvent, localDay, prepareCalendar } from "../lib/earnings";
@@ -34,6 +35,32 @@ const weekday = (day: string) => {
  * latest results landed: a strip of days, then every company as a row. The
  * Calendar button opens the same week as a full-screen wall of logos.
  */
+/** One company in the list, memoised with its tap bound here. */
+const EarningsListRow = memo(function EarningsListRow({
+  event,
+  index,
+  enter,
+  today,
+  move,
+  onOpen,
+}: {
+  event: EarningsEvent;
+  index: number;
+  enter: Entrance;
+  today: string;
+  move: number | null | undefined;
+  onOpen: (event: EarningsEvent) => void;
+}) {
+  const press = useBound(event, onOpen)!;
+  return (
+    <Rise enter={enter} index={index}>
+      <EarningsRow event={event} today={today} move={move} onPress={press} />
+    </Rise>
+  );
+});
+
+const keyOf = (e: EarningsEvent) => `${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`;
+
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<EarningsEvent, { day: string; data: EarningsEvent[] }>);
 
 export function EarningsScreen() {
@@ -76,6 +103,10 @@ export function EarningsScreen() {
   };
 
   const pull = useBrandRefresh(calendar.isRefetching, () => calendar.refetch());
+  const openEvent = useCallback(
+    (e: EarningsEvent) => navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker }),
+    [navigation],
+  );
 
   return (
     // The list starts below the status bar, so a day heading that sticks never sits under the notch.
@@ -84,16 +115,16 @@ export function EarningsScreen() {
     <AnimatedSectionList
       style={styles.list}
       sections={sections}
-      keyExtractor={(e) => `${e.company_id}-${e.fiscal_year}-${e.fiscal_quarter}`}
+      keyExtractor={keyOf}
       renderItem={({ item, index, section }) => (
-        <Rise enter={enter} index={(offsets.get(section.day) ?? 0) + index}>
-        <EarningsRow
+        <EarningsListRow
           event={item}
+          index={(offsets.get(section.day) ?? 0) + index}
+          enter={enter}
           today={today}
           move={view === "reported" ? earningsMove(sparks.data?.[item.company_id], item.report_date, item.hour) : undefined}
-          onPress={() => navigation.navigate("CompanyDetail", { companyId: item.company_id, ticker: item.ticker })}
+          onOpen={openEvent}
         />
-        </Rise>
       )}
       renderSectionHeader={({ section }) => (
         <View style={styles.dayHeader}>
@@ -104,7 +135,9 @@ export function EarningsScreen() {
       stickySectionHeadersEnabled
       ItemSeparatorComponent={RowDivider}
       contentContainerStyle={styles.content}
-      initialNumToRender={15}
+      initialNumToRender={12}
+      maxToRenderPerBatch={10}
+      updateCellsBatchingPeriod={40}
       windowSize={9}
       {...pull.scroll}
       ListHeaderComponent={
@@ -138,7 +171,7 @@ export function EarningsScreen() {
             days={all}
             view={view}
             today={today}
-            onOpen={(e) => navigation.navigate("CompanyDetail", { companyId: e.company_id, ticker: e.ticker })}
+            onOpen={openEvent}
           />
           {calendar.isPending && !calendar.isPaused ? <DayStripSkeleton /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>

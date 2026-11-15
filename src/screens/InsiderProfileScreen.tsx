@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Disclaimer } from "../components/Disclaimer";
@@ -13,6 +13,7 @@ import { RecordRows, RecordSummary } from "../components/TrackRecord";
 import { TradeCard } from "../components/TradeCard";
 import { RowDivider, SectionHeader, TickerAvatar, useBottomSpace } from "../components/ui";
 import { useCompaniesKeyTrades, useCompanyLines, useInsiderTrades } from "../hooks/useInsider";
+import { useBound } from "../hooks/useBound";
 import { useNow } from "../hooks/useNow";
 import { type CompanySummary, type FeedItem, INSIDER_TRADES_LIMIT } from "../lib/api";
 import { errorMessage, OFFLINE_MESSAGE, waitingForConnection } from "../lib/errors";
@@ -46,6 +47,12 @@ const tally = (rows: { total_value: number }[], days: number) =>
  * buys turned out, the stock's move one, three and six months after each
  * open-market buy, and every filing of theirs the app holds, newest first.
  */
+/** One filing in the insider's list, memoised with its tap bound here. */
+const FilingRow = memo(function FilingRow({ item, now, note, onOpen }: { item: FeedItem; now: number; note: string | null | undefined; onOpen: ((item: FeedItem) => void) | null }) {
+  const press = useBound(item, onOpen);
+  return <TradeCard trade={item} company={item.company} now={now} ownPage note={note} onPress={press} />;
+});
+
 export function InsiderProfileScreen({ route, navigation }: Props) {
   const ref = useMemo(() => ({ cik: route.params.cik ?? null, name: route.params.name ?? "" }), [route.params.cik, route.params.name]);
   const now = useNow();
@@ -70,7 +77,11 @@ export function InsiderProfileScreen({ route, navigation }: Props) {
   const others = useCompaniesKeyTrades(useMemo(() => places.map((p) => p.company.id), [places]));
   const history = useMemo(() => [...new Map([...others, ...rows].map((t) => [t.id, t])).values()], [others, rows]);
 
-  const openCompany = (companyId: string) => navigation.navigate("CompanyDetail", { companyId, ticker: companies[companyId]?.ticker });
+  const openCompany = useCallback(
+    (companyId: string) => navigation.navigate("CompanyDetail", { companyId, ticker: companies[companyId]?.ticker }),
+    [navigation, companies],
+  );
+  const openTrade = useCallback((item: FeedItem) => openCompany(item.company_id), [openCompany]);
 
   if (waitingForConnection(trades)) {
     return (
@@ -196,16 +207,10 @@ export function InsiderProfileScreen({ route, navigation }: Props) {
       keyExtractor={(t) => t.id}
       ListHeaderComponent={header}
       ItemSeparatorComponent={RowDivider}
-      renderItem={({ item }) => (
-        <TradeCard
-          trade={item}
-          company={item.company}
-          now={now}
-          ownPage
-          note={rowNote(item, history)}
-          onPress={item.company ? () => openCompany(item.company_id) : undefined}
-        />
-      )}
+      renderItem={({ item }) => <FilingRow item={item} now={now} note={rowNote(item, history)} onOpen={item.company ? openTrade : null} />}
+      maxToRenderPerBatch={8}
+      windowSize={9}
+      removeClippedSubviews
       ListFooterComponent={
         <View style={styles.foot}>
           <AppText variant="micro">

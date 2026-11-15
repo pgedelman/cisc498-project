@@ -5,7 +5,7 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import { type ComponentProps, type ReactNode, useContext, useEffect, useState } from "react";
+import { type ComponentProps, memo, type ReactNode, useContext, useEffect, useState } from "react";
 import { Image, type StyleProp, StyleSheet, type TextStyle, View, type ViewProps, type ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -122,12 +122,16 @@ export function RowDivider() {
   return <View style={[styles.divider, { marginHorizontal: gutter }]} />;
 }
 
+/** Logo addresses that failed to load in this run of the app: a recycled row goes straight to the letters instead of asking again. */
+const failedLogos = new Set<string>();
+
 /**
  * A company's logo (when the backend has one) on a white disc; otherwise the
  * ticker's first letters on a quiet dark disc. A logo that fails to load falls
- * back to the letters.
+ * back to the letters. Memoised: a row redrawing for a new price or time
+ * does not touch its logo.
  */
-export function TickerAvatar({
+export const TickerAvatar = memo(function TickerAvatar({
   ticker,
   size = avatarSize,
   logoUrl,
@@ -136,7 +140,8 @@ export function TickerAvatar({
   size?: number;
   logoUrl?: string | null;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedNow, setFailed] = useState(false);
+  const failed = failedNow || (!!logoUrl && failedLogos.has(logoUrl));
   // A logo can lift off and travel to the company page when its company is opened (see HeroFlight).
   const hero = useHeroSource(ticker, logoUrl);
   const clean = (ticker ?? "?").replace(/[^A-Za-z0-9]/g, "");
@@ -146,10 +151,15 @@ export function TickerAvatar({
     return (
       <View ref={hero.ref} collapsable={false} style={[styles.avatar, styles.logoBox, shape]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image
-          source={{ uri: logoUrl }}
+          source={{ uri: logoUrl, cache: "force-cache" }}
           style={{ width: size, height: size }}
           resizeMode="cover"
-          onError={() => setFailed(true)}
+          resizeMethod="resize"
+          fadeDuration={0}
+          onError={() => {
+            failedLogos.add(logoUrl);
+            setFailed(true);
+          }}
         />
       </View>
     );
@@ -161,7 +171,7 @@ export function TickerAvatar({
       </AppText>
     </View>
   );
-}
+});
 
 /**
  * The logo at the top of a company page: where a logo that lifted off a row
