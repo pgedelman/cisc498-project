@@ -18,7 +18,7 @@ export const COMPANY_CONGRESS_LIMIT = 300;
 
 const TRADE_COLUMNS =
   "id, filing_id, member_id, company_id, ticker, asset_name, asset_type, asset_class, owner, action, partial, transaction_date, notification_date, filed_date, amount_min, amount_max, is_amendment, description, flags";
-const MEMBER_COLUMNS = "id, chamber, first_name, last_name, full_name, party, state, district, trade_count, last_filed";
+const MEMBER_COLUMNS = "id, chamber, bioguide_id, first_name, last_name, full_name, party, state, district, trade_count, last_filed";
 const COMPANY_COLUMNS = "id, ticker, company_name, cik, logo_url, in_universe";
 
 function one<T>(value: T | T[] | null | undefined): T | null {

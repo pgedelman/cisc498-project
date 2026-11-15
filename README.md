@@ -545,6 +545,7 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * The section finder handles the common 10-K / 10-Q layouts (tested on Apple, Intel, Microsoft,
   NVIDIA, J&J, JPMorgan); an unusual layout ends as "no sections" and is skipped.
 * Earnings data comes from Finnhub's free tier; dates can move and some small companies are missing.
+* Member portraits are the official ones, loaded by Bioguide ID from the public-domain unitedstates/images set (`src/lib/congressPhoto.ts`); a member without one shows initials.
 * Congress trades: House only. Amounts are the legal ranges, never a figure. Reports filed on
   paper (58 of 468 in 2026) are scanned and cannot be read; they are linked, not transcribed.
   An amended row replaces the earlier one only when the account, asset, direction and day are

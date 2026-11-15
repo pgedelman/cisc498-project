@@ -47,7 +47,7 @@ jest.mock("../hooks/useCongress", () => ({
   useOpenMember: () => mockOpenMember,
 }));
 
-const pelosi: CongressMember = { id: "m1", chamber: "house", first_name: "Nancy", last_name: "Pelosi", full_name: "Nancy Pelosi", party: "D", state: "CA", district: "11", trade_count: 3, last_filed: "2026-11-06" };
+const pelosi: CongressMember = { id: "m1", chamber: "house", bioguide_id: null, first_name: "Nancy", last_name: "Pelosi", full_name: "Nancy Pelosi", party: "D", state: "CA", district: "11", trade_count: 3, last_filed: "2026-11-06" };
 const sessions: CongressMember = { ...pelosi, id: "m2", first_name: "Pete", last_name: "Sessions", full_name: "Pete Sessions", party: "R", state: "TX", district: "17" };
 const apple = { id: "c1", ticker: "AAPL", company_name: "Apple Inc.", cik: "0000320193", logo_url: null };
 

@@ -14,7 +14,7 @@ import { countWord, type Phrase, shortCompany } from "./headline";
 
 export type CongressMember = Pick<
   Tables<"congress_members">,
-  "id" | "chamber" | "first_name" | "last_name" | "full_name" | "party" | "state" | "district" | "trade_count" | "last_filed"
+  "id" | "chamber" | "bioguide_id" | "first_name" | "last_name" | "full_name" | "party" | "state" | "district" | "trade_count" | "last_filed"
 >;
 
 export type CongressTransaction = Pick<

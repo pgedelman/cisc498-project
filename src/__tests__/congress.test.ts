@@ -33,7 +33,7 @@ import {
 import { ApiError } from "../lib/errors";
 import { phraseText } from "../lib/headline";
 
-const pelosi = { id: "m1", chamber: "house", first_name: "Nancy", last_name: "Pelosi", full_name: "Nancy Pelosi", party: "D", state: "CA", district: "11", trade_count: 29, last_filed: "2026-11-06" };
+const pelosi = { id: "m1", chamber: "house", bioguide_id: null, first_name: "Nancy", last_name: "Pelosi", full_name: "Nancy Pelosi", party: "D", state: "CA", district: "11", trade_count: 29, last_filed: "2026-11-06" };
 const greene = { ...pelosi, id: "m2", first_name: "Marjorie", last_name: "Greene", full_name: "Marjorie Taylor Greene", party: "R", state: "GA", district: "14" };
 const apple = { id: "c1", ticker: "AAPL", company_name: "Apple Inc.", cik: "0000320193", logo_url: null };
 const nvidia = { id: "c2", ticker: "NVDA", company_name: "NVIDIA CORP", cik: "0001045810", logo_url: null };

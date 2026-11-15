@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MemberPhoto } from "./MemberPhoto";
 import { useCongressSearch } from "../hooks/useCongress";
 import { useRecentSearches } from "../hooks/useDiscover";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
@@ -321,6 +322,7 @@ export function TickerSearchModal({
                         accessibilityLabel={`Open ${m.full_name}, ${memberLine(m)}, ${m.trade_count} reported trades`}
                         testID={`search-member-${m.id}`}
                       >
+                        <MemberPhoto member={m} size={avatarSize} />
                         <View style={styles.rowText}>
                           <AppText variant="bodyStrong" numberOfLines={1}>{m.full_name}</AppText>
                           <AppText variant="caption" numberOfLines={1}>{memberLine(m)}</AppText>

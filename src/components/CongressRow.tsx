@@ -23,6 +23,7 @@ import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { AppText } from "./AppText";
 import { RowChart } from "./RowChart";
 import { RowPressable, Touchable } from "./Touchable";
+import { MemberPhoto } from "./MemberPhoto";
 import { AmountText, TickerAvatar } from "./ui";
 
 export interface CongressRowProps {
@@ -138,6 +139,7 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
             <View style={styles.underText}>
               {member ? (
                 <View style={styles.lineRow}>
+                  <View style={styles.face}><MemberPhoto member={member} size={20} /></View>
                   {onOpenMember ? (
                     <MemberLink name={member.full_name} onPress={onOpenMember} />
                   ) : (
@@ -182,6 +184,7 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
   const line = segments(`${verb} ${traded}`, owner, delay);
   return (
     <RowPressable {...press} style={styles.row} testID={`congress-row-${trade.id}`}>
+      {member ? <MemberPhoto member={member} size={avatarSize} /> : null}
       <View style={styles.body}>
         <View style={styles.lineRow}>
           {member && onOpenMember ? (
@@ -220,6 +223,7 @@ const styles = themed(() => StyleSheet.create({
   lineRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", minWidth: 0 },
   nameLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1, maxWidth: "100%" },
   nameText: { flexShrink: 1 },
+  face: { marginRight: 6 },
   lineDot: { marginHorizontal: 4 },
   lineRest: { flexShrink: 1, minWidth: 0 },
   partyRest: { flexShrink: 0, marginLeft: 7 },

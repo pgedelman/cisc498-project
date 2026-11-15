@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
 import { FlatList, Linking, RefreshControl, StyleSheet, View } from "react-native";
+import { MemberPhoto } from "../components/MemberPhoto";
 import { AppText } from "../components/AppText";
 import { CongressRow } from "../components/CongressRow";
 import { Disclaimer } from "../components/Disclaimer";
@@ -136,6 +137,7 @@ export function CongressMemberScreen({ route, navigation }: Props) {
   const header = (
     <View>
       <Rise enter={enter} index={0} style={styles.hero}>
+        <MemberPhoto member={person} size={84} />
         <AppText variant="headline" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.name} testID="congress-member-name">
           {person.full_name}
         </AppText>
@@ -253,7 +255,7 @@ const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: colors.background },
   stateScreen: { flex: 1, backgroundColor: colors.background },
   hero: { paddingHorizontal: gutter, paddingTop: spacing.sm },
-  name: { marginTop: 2 },
+  name: { marginTop: spacing.lg },
   seat: { marginTop: spacing.sm, fontSize: 15, lineHeight: 21 },
   story: { marginTop: 14 },
   stats: {
