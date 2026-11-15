@@ -7,9 +7,17 @@
 const BIOGUIDE = /^[A-Z]\d{6}$/;
 const BASE = "https://unitedstates.github.io/images/congress/225x275";
 
+/** The House Clerk's own portrait: has newly seated members the first set lacks. */
+const CLERK = "https://clerk.house.gov/images/members";
+
 export function memberPhotoUrl(bioguideId: string | null | undefined): string | null {
+  return memberPhotoUrls(bioguideId)[0] ?? null;
+}
+
+/** Every address worth trying for a portrait, best first. Empty without a valid ID. */
+export function memberPhotoUrls(bioguideId: string | null | undefined): string[] {
   const id = (bioguideId ?? "").trim().toUpperCase();
-  return BIOGUIDE.test(id) ? `${BASE}/${id}.jpg` : null;
+  return BIOGUIDE.test(id) ? [`${BASE}/${id}.jpg`, `${CLERK}/${id}.jpg`] : [];
 }
 
 /** Two letters to stand in for a portrait: first and last initial. */

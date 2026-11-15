@@ -1,4 +1,4 @@
-import { memberInitials, memberPhotoUrl } from "../lib/congressPhoto";
+import { memberInitials, memberPhotoUrl, memberPhotoUrls } from "../lib/congressPhoto";
 
 describe("member portraits", () => {
   it("builds the portrait address from a Bioguide ID", () => {
@@ -11,6 +11,14 @@ describe("member portraits", () => {
     expect(memberPhotoUrl("")).toBeNull();
     expect(memberPhotoUrl("../x")).toBeNull();
     expect(memberPhotoUrl("P00019")).toBeNull();
+  });
+
+  it("offers the House Clerk's portrait second", () => {
+    expect(memberPhotoUrls("V000139")).toEqual([
+      "https://unitedstates.github.io/images/congress/225x275/V000139.jpg",
+      "https://clerk.house.gov/images/members/V000139.jpg",
+    ]);
+    expect(memberPhotoUrls("nope")).toEqual([]);
   });
 
   it("falls back to initials", () => {
