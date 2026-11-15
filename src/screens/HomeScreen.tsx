@@ -11,6 +11,7 @@ import { EarningsRow } from "../components/EarningsRow";
 import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
 import { MarketLine } from "../components/MarketLine";
+import { MoodGlow } from "../components/MoodGlow";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SinceStrip } from "../components/SinceStrip";
 import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
@@ -39,6 +40,7 @@ import type { BigBuy, FeedItem, WatchlistItem } from "../lib/api";
 import { shouldOfferFirstRun } from "../lib/discover";
 import { type EarningsEvent, formatEps, HOUR_LABEL, localDay, pickReported, pickUpcoming, reportDayLabel } from "../lib/earnings";
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
+import { marketMood } from "../lib/mood";
 import { type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
 import { useOwnerId } from "../store/authStore";
@@ -165,6 +167,12 @@ export function HomeScreen() {
   const watchedCompanies = useMemo(() => allWatched.map((w) => w.company!), [allWatched]);
   const tapeActive = useTapeActive();
   const tape = useTape({ watched: watchedCompanies, watchedPending: watchlist.isPending && watchlist.fetchStatus !== "paused", active: tapeActive, now });
+  // The mood behind the top of the page: the day's move of the indexes the tape already carries.
+  // Closes from an older session ("Close of Oct 28") say nothing about today, so they read as neutral.
+  const mood = useMemo(
+    () => marketMood(tape.items.filter((i) => i.kind === "index").map((i) => i.change), { stale: !!tape.tag?.startsWith("Close of") }),
+    [tape.items, tape.tag],
+  );
   const tapeLabel = useMemo(() => tapeSummary(tape.items, watchedCompanies.map((c) => c.id)), [tape.items, watchedCompanies]);
 
   // First run with nothing followed: offer three companies, once. Never shown to someone who already follows any.
@@ -233,6 +241,7 @@ export function HomeScreen() {
   return (
     <BrandRefreshView refresh={pull}>
     <Animated.ScrollView style={styles.screen} contentContainerStyle={styles.content} {...pull.scroll}>
+      <MoodGlow mood={mood} active={tapeActive} />
       <BrandBar right={<HeaderActions />} />
       <View style={styles.header}>
         <View style={styles.dateline}>
