@@ -53,7 +53,7 @@ export function LivePriceCard({ ticker, price }: { ticker: string; price: LivePr
       </View>
       {price.change !== null && copy.note ? <AppText variant="caption">{copy.note}</AppText> : null}
       {price.updatedAt ? (
-        <AppText variant="micro" color={colors.textFaint}>
+        <AppText variant="micro">
           Updated {timeAgo(new Date(price.updatedAt).toISOString())}
         </AppText>
       ) : null}

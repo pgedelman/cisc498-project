@@ -32,13 +32,13 @@ const dark = {
   text: "#F3EFE7",
   /** Second lines that should still read easily. */
   textSecondary: "#B5AFA3",
-  /** Captions, labels, secondary lines in rows. */
-  textMuted: "#8C877D",
+  /** Captions, labels, secondary lines in rows. 4.5:1 or better on every step, a fresh row's tint included. */
+  textMuted: "#928D83",
   /** Under 4.5:1: icons at rest, leaders, disabled states. Never running text. */
   textFaint: "#5A554C",
-  /** Tab labels at rest. */
-  tabInactive: "#77716A",
-  placeholder: "#8C877D",
+  /** Tab labels at rest: 4.6:1 on the bar. */
+  tabInactive: "#858076",
+  placeholder: "#928D83",
   /** Interactive: ink. */
   primary: "#F3EFE7",
   primaryMuted: "rgba(243,239,231,0.10)",
@@ -67,8 +67,8 @@ const dark = {
   riskHighlight: "transparent",
   sellMuted: "rgba(242,120,92,0.15)",
   onSell: "#1F0904",
-  neutral: "#8C877D",
-  neutralMuted: "rgba(140,135,125,0.16)",
+  neutral: "#928D83",
+  neutralMuted: "rgba(146,141,131,0.16)",
   /** The selected thumb of a compact segmented control. */
   neutralFill: "#2E2B27",
   /** Neutral bars in charts (revenue, expected EPS). */
@@ -90,34 +90,34 @@ const light: typeof dark = {
   borderStrong: "#CFC6B6",
   text: "#1B1815",
   textSecondary: "#5E574D",
-  textMuted: "#716A5E",
+  textMuted: "#675F54",
   textFaint: "#B9B0A0",
-  tabInactive: "#8F8779",
-  placeholder: "#716A5E",
+  tabInactive: "#736C60",
+  placeholder: "#675F54",
   primary: "#1B1815",
   primaryMuted: "rgba(27,24,21,0.08)",
   onPrimary: "#F4EFE5",
   brand: "#1B1815",
-  accent: "#8F6A16",
-  buy: "#0E7A4E",
-  buyMuted: "rgba(14,122,78,0.12)",
+  accent: "#7E5C0C",
+  buy: "#0B6F46",
+  buyMuted: "rgba(11,111,70,0.12)",
   buyHighlight: "#CDEBD8",
   buyInk: "#1B1815",
   onBuy: "#FFFFFF",
-  /** A burnt red-orange: 4.7:1 on the page, 5.3:1 on a card. */
-  sell: "#B5481C",
+  /** A burnt red-orange: 5.3:1 on the page, 6.0:1 on a card. */
+  sell: "#A84118",
   sellInk: "#1B1815",
   sellHighlight: "#FAE5DB",
   riskInk: "#1B1815",
   riskHighlight: "#F3DFA6",
-  sellMuted: "rgba(181,72,28,0.10)",
+  sellMuted: "rgba(168,65,24,0.10)",
   onSell: "#FFFFFF",
-  neutral: "#716A5E",
+  neutral: "#675F54",
   neutralMuted: "rgba(122,114,102,0.14)",
   neutralFill: "#FFFDF8",
   barNeutral: "#A89F8F",
-  warning: "#9A6B00",
-  warningMuted: "rgba(154,107,0,0.12)",
+  warning: "#7F5800",
+  warningMuted: "rgba(127,88,0,0.12)",
   overlay: "rgba(27,24,21,0.45)",
 };
 

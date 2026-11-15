@@ -109,3 +109,56 @@ describe("the loss colour", () => {
     }
   });
 });
+
+describe("text contrast (WCAG AA)", () => {
+  /** A translucent tint ("rgba(r,g,b,a)") laid over a solid step, as a solid colour. */
+  const tintOver = (rgba: string, bg: string) => {
+    const m = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/.exec(rgba);
+    if (!m) throw new Error(`not an rgba colour: ${rgba}`);
+    const b = parseInt(bg.slice(1), 16);
+    const a = Number(m[4]);
+    const mix = (c: number, s: number) => Math.round(c * a + ((b >> s) & 255) * (1 - a));
+    return `#${[mix(Number(m[1]), 16), mix(Number(m[2]), 8), mix(Number(m[3]), 0)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  };
+  const AA = 4.5;
+
+  it.each(["dark", "light"] as const)("every colour used for text reads at 4.5:1 on every elevation step (%s)", (scheme) => {
+    inScheme(scheme, () => {
+      const steps = { recessed: elevation.recessed, canvas: elevation.canvas, card: elevation.card, raised: elevation.raised };
+      const inks = { text: colors.text, textSecondary: colors.textSecondary, textMuted: colors.textMuted, placeholder: colors.placeholder, accent: colors.accent, buy: colors.buy, sell: colors.sell, warning: colors.warning, neutral: colors.neutral };
+      for (const [ink, fg] of Object.entries(inks)) {
+        for (const [step, bg] of Object.entries(steps)) {
+          const ratio = contrast(fg, bg);
+          if (ratio < AA) throw new Error(`${scheme}: ${ink} on ${step} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    });
+  });
+
+  it.each(["dark", "light"] as const)("tab labels at rest read on the bar, and ink reads on its own fill (%s)", (scheme) => {
+    inScheme(scheme, () => {
+      expect(contrast(colors.tabInactive, lift("bar").backgroundColor as string)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(7);
+      expect(contrast(colors.onBuy, colors.buy)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(colors.onSell, colors.sell)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(colors.text, colors.neutralFill)).toBeGreaterThanOrEqual(7);
+    });
+  });
+
+  it.each(["dark", "light"] as const)("money colours read on their own tints, and captions on a highlighted row (%s)", (scheme) => {
+    inScheme(scheme, () => {
+      for (const bg of [elevation.canvas, elevation.card]) {
+        expect(contrast(colors.buy, tintOver(colors.buyMuted, bg))).toBeGreaterThanOrEqual(AA);
+        expect(contrast(colors.sell, tintOver(colors.sellMuted, bg))).toBeGreaterThanOrEqual(AA);
+        expect(contrast(colors.warning, tintOver(colors.warningMuted, bg))).toBeGreaterThanOrEqual(AA);
+      }
+      // A row that has just arrived (green tint) or is selected (ink tint) still carries grey captions.
+      expect(contrast(colors.textMuted, tintOver(colors.buyMuted, elevation.canvas))).toBeGreaterThanOrEqual(AA);
+      expect(contrast(colors.textMuted, tintOver(colors.primaryMuted, elevation.canvas))).toBeGreaterThanOrEqual(AA);
+    });
+  });
+
+  it("the faint tone stays under 4.5:1 on purpose: it is for marks, never for text", () => {
+    for (const scheme of ["dark", "light"] as const) inScheme(scheme, () => expect(contrast(colors.textFaint, elevation.canvas)).toBeLessThan(AA));
+  });
+});

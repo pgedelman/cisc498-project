@@ -10,7 +10,7 @@ colors:
     border: "#2A2723"
     text: "#F3EFE7"
     text-secondary: "#B5AFA3"
-    text-muted: "#8C877D"
+    text-muted: "#928D83"
     accent: "#D9B26A"
     buy: "#4FD08A"
     sell: "#F2785C"
@@ -24,13 +24,13 @@ colors:
     border: "#DDD5C6"
     text: "#1B1815"
     text-secondary: "#5E574D"
-    text-muted: "#716A5E"
-    accent: "#8F6A16"
-    buy: "#0E7A4E"
+    text-muted: "#675F54"
+    accent: "#7E5C0C"
+    buy: "#0B6F46"
     buy-highlight: "#CDEBD8"
-    sell: "#B5481C"
+    sell: "#A84118"
     sell-highlight: "#FAE5DB"
-    warning: "#9A6B00"
+    warning: "#7F5800"
 typography:
   hero: "Instrument Serif 96/100, digits in cells 0.43em wide, -2 tracking on the rest (the price on a company page)"
   headline: "Instrument Serif 40/44 (Home's story, screen titles)"
@@ -113,15 +113,23 @@ The app follows the phone by default; Settings › Appearance pins Auto, Dark or
     day in the calendar, under a table's head, between a buy story's facts, above the page's
     closing line and a sheet's actions. Rings that carry meaning stay too (the focus ring of
     an input, the hollow "closed" dot, a Timeline node).
-- Light `text-muted` is `#716A5E` (4.7:1 on the page; it was 4.1:1).
+- **Every colour used for text holds 4.5:1 (WCAG AA) on all four steps, in both modes**, and
+  on the tints text can sit on (a fresh row's green, a money colour on its own tint). The
+  tests compute it from the tokens (`theme.test.ts`). To get there the paper palette was
+  deepened: `text-muted` `#675F54` (5.5:1 on the page; it was 4.7:1 and 4.1:1 on a raised
+  fill), brass `#7E5C0C` (5.4:1; was 4.3:1), green `#0B6F46`, amber `#7F5800` (5.6:1; was
+  4.1:1), and tab labels at rest `#736C60` (5.1:1 on the bar; was 3.5:1). Dark `text-muted`
+  is `#928D83` (4.9:1 on a raised fill; was 4.49:1) and tab labels at rest `#858076` (4.6:1;
+  was 3.75:1). Only `textFaint` is under 4.5:1, on purpose: it is for marks (chevrons,
+  leaders, sparklines), never for text.
 - **Ink** (the text colour) is the interactive colour: buttons, selected chips, the range pill.
 - **Brass** is the one accent and marks things that are not money: small-caps labels, the current
   tab's dot, the tab underline, the watchlist star.
 - Green = buying / up, red = selling / down. They colour amounts, price moves, chart lines and
   trade dots, and nothing else. Direction is always also carried by a sign or a verb.
 - **The red is a soft red-orange**, not an alarm red: `#F2785C` in dark (7.1:1 on the page,
-  6.6:1 on a card, 5.8:1 on a raised fill) and a burnt `#B5481C` on paper (4.7:1 on the page,
-  5.3:1 on a card, 4.6:1 on its own tint). Tests hold both to 4.5:1 for text.
+  6.6:1 on a card, 5.8:1 on a raised fill) and a burnt `#A84118` on paper (5.3:1 on the page,
+  6.0:1 on a card, 4.6:1 on its own tint over the page). Tests hold both to 4.5:1 for text.
 - **Red is for a sale someone chose to make, and for a price that fell.** A routine sale is
   never red: its amount is the secondary grey, its headline is grey, it has no dot on a
   chart, and in Buying vs. selling it is the neutral bar. A sale is routine when the filing
