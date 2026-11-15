@@ -8,6 +8,7 @@ import { AppText, HERO } from "../components/AppText";
 import { BuySellChart, type ChartMetric } from "../components/BuySellChart";
 import { PriceChart } from "../components/Charts";
 import { CompanyCongressSection } from "../components/CompanyCongress";
+import { CompanyFundsSection } from "../components/CompanyFunds";
 import { CompanyEarningsSection, CompanyReportSection } from "../components/CompanySections";
 import { useSettle } from "../components/CountUp";
 import { TickingNumber } from "../components/TickingNumber";
@@ -612,6 +613,8 @@ export function CompanyDetailScreen({ route, navigation }: Props) {
           />
         )}
       </View>
+
+      <CompanyFundsSection companyId={detail.id} now={now} />
 
       <CompanyCongressSection companyId={detail.id} now={now} />
 

@@ -5,6 +5,7 @@ import { usePushTokenRefresh } from "../hooks/useAppLifecycle";
 import { CompanyDetailScreen } from "../screens/CompanyDetailScreen";
 import { CongressMemberScreen } from "../screens/CongressMemberScreen";
 import { FilingReportScreen } from "../screens/FilingReportScreen";
+import { FundScreen } from "../screens/FundScreen";
 import { InsiderProfileScreen } from "../screens/InsiderProfileScreen";
 import { AlertsScreen } from "../screens/AlertsScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
@@ -89,6 +90,20 @@ export function AppStack() {
           headerTitle: () => (
             <AppText accessibilityRole="header" style={{ ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text }}>
               CONGRESS
+            </AppText>
+          ),
+          headerBackButtonDisplayMode: "minimal",
+        }}
+      />
+      <Stack.Screen
+        name="Fund"
+        component={FundScreen}
+        options={{
+          title: "Fund",
+          // Like the insider and member pages: a small-caps mono label in the bar; the name is on the page.
+          headerTitle: () => (
+            <AppText accessibilityRole="header" style={{ ...fonts.monoMedium, fontSize: 14, letterSpacing: 1.1, color: colors.text }}>
+              FUND · 13F
             </AppText>
           ),
           headerBackButtonDisplayMode: "minimal",

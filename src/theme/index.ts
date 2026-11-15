@@ -76,6 +76,26 @@ const dark = {
   warning: "#E9B44C",
   warningMuted: "rgba(233,180,76,0.14)",
   overlay: "rgba(0,0,0,0.72)",
+  /**
+   * Sectors in a fund's portfolio: identity colours for the sector bar, its
+   * legend swatches and the position map, and nothing else. Never text, and
+   * never the only cue: every sector is also named beside its share. Related
+   * sectors share a hue in two depths (consumer, resources). 3:1 or better
+   * on the page and on a card.
+   */
+  sectorTechnology: "#7BB9F9",
+  sectorCommunication: "#BFA4F1",
+  sectorDiscretionary: "#EA96BE",
+  sectorStaples: "#9B5979",
+  sectorHealth: "#4ACBC4",
+  sectorFinancials: "#BFB85F",
+  sectorIndustrials: "#4375A7",
+  sectorEnergy: "#E9A368",
+  sectorMaterials: "#A05E44",
+  sectorRealEstate: "#617C3C",
+  sectorUtilities: "#00837E",
+  /** Funds, trusts and the like: a neutral. "Unclassified" has no colour: it is drawn hollow. */
+  sectorFunds: "#8A857C",
 };
 
 const light: typeof dark = {
@@ -119,6 +139,18 @@ const light: typeof dark = {
   warning: "#7F5800",
   warningMuted: "rgba(127,88,0,0.12)",
   overlay: "rgba(27,24,21,0.45)",
+  sectorTechnology: "#4380BB",
+  sectorCommunication: "#866BB4",
+  sectorDiscretionary: "#AD5E85",
+  sectorStaples: "#672E4C",
+  sectorHealth: "#00908A",
+  sectorFinancials: "#867F20",
+  sectorIndustrials: "#184773",
+  sectorEnergy: "#AC6A2E",
+  sectorMaterials: "#6C321A",
+  sectorRealEstate: "#374E11",
+  sectorUtilities: "#005350",
+  sectorFunds: "#857D6E",
 };
 
 /** The green of the logo's dot. The logo keeps it in both modes. */
@@ -144,6 +176,41 @@ export function getScheme(): Scheme {
 export const colors = {} as Palette;
 for (const key of Object.keys(dark) as (keyof Palette)[]) {
   Object.defineProperty(colors, key, { enumerable: true, get: () => palettes[scheme][key] });
+}
+
+const SECTOR_TOKENS: Record<string, keyof Palette> = {
+  Technology: "sectorTechnology",
+  "Communication Services": "sectorCommunication",
+  "Consumer Discretionary": "sectorDiscretionary",
+  "Consumer Staples": "sectorStaples",
+  "Health Care": "sectorHealth",
+  Financials: "sectorFinancials",
+  Industrials: "sectorIndustrials",
+  Energy: "sectorEnergy",
+  Materials: "sectorMaterials",
+  "Real Estate": "sectorRealEstate",
+  Utilities: "sectorUtilities",
+  "Funds & other": "sectorFunds",
+};
+
+/**
+ * A sector's colour in the palette in use, or null for "Unclassified" (and
+ * anything unknown), which is drawn hollow. Read inside a component, like
+ * every colour.
+ */
+export function sectorColor(sector: string | null | undefined): string | null {
+  const token = SECTOR_TOKENS[sector ?? ""];
+  return token ? colors[token] : null;
+}
+
+/**
+ * How strongly a block of the position map is washed with its sector's
+ * colour (0 to 1, over a card). Lighter on paper, where the deep sector
+ * tones would otherwise darken the block until grey text stopped reading:
+ * the tests hold the page's text to 4.5:1 on every washed block.
+ */
+export function sectorTint(): number {
+  return scheme === "dark" ? 0.26 : 0.15;
 }
 
 /**

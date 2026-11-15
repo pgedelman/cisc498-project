@@ -150,6 +150,16 @@ The app follows the phone by default; Settings › Appearance pins Auto, Dark or
   green highlighter stroke under it (`buy-highlight`), because green text on paper reads weaker.
   A sale is marked the same way in red, and a count of new risks in amber.
 - Amber marks a new risk only.
+- **Sector colours** (`sectorColor` in the theme) are the one categorical palette: eleven
+  identity colours for a fund's sector bar, its legend swatches and the tint of the position
+  map, and nowhere else. Related sectors share a hue in two depths (the two consumer
+  sectors, energy and materials, health care and utilities, technology and industrials,
+  financials and real estate), "Funds & other" is a neutral, and "Unclassified" has no
+  colour: it is drawn hollow. They are never text and never the only cue: each sector is
+  named beside its share. Every one holds 3:1 on the page and on a card in both modes, and
+  the page's text holds 4.5:1 on a map block washed with any of them (`funds.test.ts`).
+  Eleven hues cannot all be told apart by every reader, which is why the name is always
+  there. None of them is the money green, the red or the brass.
 
 ## Typography
 
@@ -256,7 +266,12 @@ The price on a company page is the largest thing in the app: Instrument Serif at
   trades**: one sentence ("14 members of Congress traded it: 7 bought, 11 sold."), then who,
   "R-FL", what they did and when, and the range; five show and the rest open in place; a name
   opens the member. It is absent while loading, when it failed, and while Congress trades are
-  not switched on; nothing above it moved.
+  not switched on; nothing above it moved. Before it sits **Held by funds**: one sentence
+  ("Three of the funds the app follows hold it: one bought more or opened a position, one
+  sold in the latest quarter."), then each fund with its logo, the stock's weight in its
+  portfolio, the value, the change in share count and the two dates; a fund that sold out in
+  its latest quarter comes last; a row opens the fund. It is absent when no followed fund
+  holds or just sold the stock, and under the same conditions as Congress trades.
 - **Welcome (first open).** Before anyone has an account or has said they do not want one, the
   app opens on a cover in the page colour (`WelcomeCover`, `LogoReveal`). The Keyhole P draws
   its own outline and fills with ink; a pulse (a heartbeat on a level line, in the logo's
@@ -310,6 +325,53 @@ The price on a company page is the largest thing in the app: Instrument Serif at
       "NOT SWITCHED ON YET / Congress trades aren't switched on yet." No chips, no sample rows.
     - The live status and the info button now sit at the right end of the title's line (they
       shared the tab row when it held two tabs).
+  - **Funds** is the tab's fourth view: what a short list of large, concentrated investment
+    firms report each quarter on SEC Form 13F (`FundsScreen`). Two chips order it (Largest,
+    Most changed). A small-caps line says where the quarter stands ("FORM 13F · 9 OF 27 HAVE
+    FILED Q3 2026 · THE REST SHOW THE QUARTER BEFORE"), then the lead: the largest single move
+    among the funds that have filed the newest quarter ("Northgate Capital opened a $4.2
+    billion position in Apple."), with the firm's logo, who runs it and the two dates. Rows:
+    the firm's logo, its name in the serif and its reported value; who runs it and how many
+    positions; the quarter in a few words ("Opened 2, sold out of 1 · biggest new Apple") with
+    its three largest positions as overlapping logos; and a mono line of its own, "AS OF SEP
+    30 · FILED NOV 13". A row opens the fund.
+    - **Never live.** A 13F is a quarter-end snapshot filed up to 45 days later. Every funds
+      screen carries the day the holdings are from and the day they were filed, a fund's page
+      also says how old that is ("A SNAPSHOT, 46 DAYS OLD"), and no figure is worded as now.
+      Wording and dates live in `src/lib/funds.ts`, with tests.
+    - **Options are apart.** Puts and calls are listed with the value of the shares under
+      them, so they sit in their own group with a brass PUT or CALL and are in no total, no
+      weight and no chart.
+    - **A change is a share count.** "+12%", "−40%", "New", "Sold all": green for buying, the
+      app's red for selling, always with the sign or the word. A position's value also moves
+      with the price, so value alone is never called buying.
+    - **Not switched on.** While the backend has no funds tables the view is one state:
+      "NOT SWITCHED ON YET / Fund holdings aren't switched on yet."
+- **Fund** (pushed from the Funds view, a company's Held by funds, or search). A mono "FUND ·
+  13F" in the bar with the info button; the firm's logo, its name in the serif, who runs it
+  and one line on what it is; in brass "HOLDINGS AS OF SEP 30, 2026 · FILED NOV 14" and under
+  it how old that is; one sentence in the story size ("Reported $305.7 billion in 17
+  positions. The ten largest are 90% of it."); chips for the quarters on record, newest
+  first. A mono grid of six (reported value, positions, the largest position, how much of
+  last quarter was kept, options listed, filed). Then:
+  - **Portfolio**: the position map (see Charts).
+  - **Sectors**: one bar and a list (see Charts); "96% CLASSIFIED" beside the heading says
+    how much of the value has a sector. Tapping a sector filters the list below.
+  - **Concentration**: three bars, the largest one, five and ten positions.
+  - **Reported value**: the app's line over the quarters on record with the quarter on
+    screen as a dot, and a line saying it is not a return.
+  - **This quarter**: against the quarter before, in four small-caps groups (New positions,
+    Sold out of, Added to, Reduced), three rows each and the rest opening in place. With no
+    earlier quarter on record it says so and claims nothing.
+  - **All holdings**: every long position, with a search field and three chips (Weight,
+    Change, A to Z): the logo, ticker and name, shares and sector on a mono line, the weight
+    over the value, and the change as a small signed tag. A holding whose own insiders bought
+    on the open market in the last 90 days carries a green "2 insiders bought in 90 days"
+    (newest quarter only). A holding with no ticker is shown under its filed name,
+    "Unclassified". **Options** follow under their own heading, then the links to the
+    original filings on EDGAR and what a 13F leaves out.
+  - A fund followed by name (ARK, Bridgewater) carries an inset saying why its list reads
+    differently.
 - **Member of Congress** (pushed from a name in the Congress view, a company's Congress
   trades, or search). A mono "CONGRESS" in the bar; the name in the serif; "Democrat ·
   California's 11th district"; one sentence in the story size with its counts marked
@@ -388,8 +450,9 @@ The price on a company page is the largest thing in the app: Instrument Serif at
   lists Recent (companies opened or added from search on this phone, with Clear) and
   "Insiders are buying" (the four most bought in 90 days, from the leaderboard), under brass
   small-caps labels. Typing replaces both with results, which now carry logos. From the
-  header's search, a name also lists matching **Members of Congress** under the companies
-  (name, party and seat, how many trades they reported); a row opens the member.
+  header's search, a name also lists matching **Funds** (logo, name, who runs it, reported
+  value) and **Members of Congress** under the companies (name, party and seat, how many
+  trades they reported); a row opens the fund or the member.
 - **First run.** The first time Today opens with nothing followed, a sheet offers the eight
   companies insiders bought most and asks for up to three ("Follow 3 companies"), or "Skip
   for now". It is offered once per account per phone and never to someone who already
@@ -557,6 +620,22 @@ four hours past the close.
 - **Trade dots** have a ring of the page colour. The biggest trades in view get a mono caption
   ("CEO bought $1.0M") on a raised pill, joined to the dot by a faint leader. Captions keep the
   gutter, never cover another caption or dot, and hide while scrubbing.
+- **A fund's position map** (`PositionMap`, `mapLayout` in `src/lib/funds.ts`): a treemap,
+  edge to edge and 236pt tall. Each of the fourteen largest positions is a block whose area
+  is its share of reported value, washed with its sector's colour with a 3pt stripe of the
+  full colour down its left edge; everything else is one strip down the right edge. A roomy
+  block carries the logo, the name in the serif and the weight; a smaller one the ticker and
+  the weight; one too small for text carries none. Blocks are 2pt apart. A block at least
+  44pt each way opens its company. It is drawn with views, not on a canvas, so each block is
+  its own touch target and has its own sentence for a screen reader.
+- **The sector bar** (`SectorBreakdown`): one 14pt bar split by share of reported value,
+  segments 2pt apart, largest first and "Unclassified" last and hollow; under it each sector
+  on a 44pt row with its swatch, its name and a percentage in the mono face. The
+  percentages are rounded so they add up to exactly 100.0. Five show; the rest open in
+  place. A tapped sector is marked and dims the others in the bar.
+- **Fund charts move once.** The map's blocks fade in one after another, the sector bar and
+  the concentration bars grow from the left in 700ms, and the value line draws itself in;
+  nothing with Reduce Motion.
 - Sparklines in rows are grey: the number beside them carries the direction.
 - On the web, sparklines draw on 2D canvases (a page allows only a few WebGL canvases).
 
@@ -799,6 +878,13 @@ In the app the mark and the name, InsiderPulse, sit in the top-left corner of ev
 their own bar with the screen's actions on the right (`BrandBar`; `ScreenHeader` puts the large
 title on the line below it, Today puts the dateline there), and in the launch cover, pull to refresh, the sign-in screens and
 share cards.
+
+## Fund logos
+
+A fund's logo is its firm's own site icon on a white disc (`FundLogo`). A firm without one,
+or whose picture does not load, gets its initials in the serif on a raised disc: a monogram,
+so it reads as the firm's mark and not as a missing picture. Company logos use sans letters,
+which tells a firm from a stock at a glance.
 
 ## Do's and Don'ts
 

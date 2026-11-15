@@ -37,6 +37,10 @@ export function HeaderActions() {
           setSearchOpen(false);
           navigation.navigate("CongressMember", { memberId: member.id });
         }}
+        onOpenFund={(fund) => {
+          setSearchOpen(false);
+          navigation.navigate("Fund", { fundId: fund.id });
+        }}
       />
     </View>
   );

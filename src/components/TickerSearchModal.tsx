@@ -10,16 +10,19 @@ import { ActivityIndicator, FlatList, Platform, StyleSheet, TextInput, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MemberPhoto } from "./MemberPhoto";
 import { useCongressSearch } from "../hooks/useCongress";
+import { useFundSearch } from "../hooks/useFunds";
 import { useRecentSearches } from "../hooks/useDiscover";
 import { useAddToWatchlist, useWatchlist } from "../hooks/useWatchlist";
 import { type CompanySummary, fetchLeaderboard, queryKeys, sanitizeSearchTerm, searchCompanies, trackTicker } from "../lib/api";
 import { type CongressMember, memberLine } from "../lib/congress";
+import type { Fund } from "../lib/funds";
 import { pickSuggestions } from "../lib/discover";
 import { formatCompactCurrency } from "../lib/format";
 import { errorMessage } from "../lib/errors";
 import { card, avatarGap, avatarSize, colors, fonts, gutter, radius, spacing, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { FundLogo } from "./FundLogo";
 import { Sheet } from "./Sheet";
 import { EmptyState } from "./StateViews";
 import { RowPressable, RowPressable as Row, Touchable } from "./Touchable";
@@ -45,12 +48,15 @@ export function TickerSearchModal({
   onClose,
   onOpen,
   onOpenMember,
+  onOpenFund,
 }: {
   visible: boolean;
   onClose: () => void;
   onOpen?: (company: CompanySummary) => void;
   /** With this, typing a name also lists matching members of Congress under the companies. */
   onOpenMember?: (member: CongressMember) => void;
+  /** With this, typing a name also lists matching funds the app follows under the companies. */
+  onOpenFund?: (fund: Fund) => void;
 }) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -72,6 +78,9 @@ export function TickerSearchModal({
   // Members of Congress whose name matches (header search only). Empty, not an error, when the backend has none.
   const memberResults = useCongressSearch(term, visible && !!onOpenMember);
   const members = onOpenMember ? memberResults.data ?? [] : [];
+  // Funds whose name or manager matches (header search only). Empty, not an error, when the backend has none.
+  const fundResults = useFundSearch(term, visible && !!onOpenFund);
+  const funds = onOpenFund ? fundResults.data ?? [] : [];
 
   // Before anything is typed: what was looked up lately, and the companies insiders are buying.
   const { recents, remember, clear } = useRecentSearches(visible);
@@ -276,7 +285,7 @@ export function TickerSearchModal({
                 message="Type a ticker or part of a name. Any US ticker that is not tracked yet can be imported from the SEC."
               />
               )
-            ) : !results.isFetching && !canImport && members.length === 0 ? (
+            ) : !results.isFetching && !canImport && members.length === 0 && funds.length === 0 ? (
               <EmptyState
                 compact
                 flush
@@ -288,9 +297,38 @@ export function TickerSearchModal({
           }
           ListFooterComponent={
             <>
+              {funds.length && onOpenFund ? (
+                <View testID="search-funds">
+                  <View style={[styles.sectionHead, results.data?.length ? styles.sectionGap : null]}>
+                    <AppText variant="eyebrow" color={colors.accent} accessibilityRole="header">Funds</AppText>
+                    <AppText variant="eyebrow">Reported value</AppText>
+                  </View>
+                  {funds.map((f, i) => (
+                    <View key={f.id}>
+                      {i > 0 ? <Divider /> : null}
+                      <Row
+                        bleed={gutter}
+                        style={styles.memberRow}
+                        onPress={() => onOpenFund(f)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Open ${f.name}${f.manager ? `, ${f.manager}` : ""}, reported ${formatCompactCurrency(f.total_value)} in ${f.positions ?? 0} positions`}
+                        testID={`search-fund-${f.slug}`}
+                      >
+                        <FundLogo name={f.name} logoUrl={f.logo_url} size={avatarSize} />
+                        <View style={styles.rowText}>
+                          <AppText variant="bodyStrong" numberOfLines={1}>{f.name}</AppText>
+                          <AppText variant="caption" numberOfLines={1}>{[f.manager, f.positions !== null ? `${f.positions} positions` : null].filter(Boolean).join(" · ") || "13F holdings"}</AppText>
+                        </View>
+                        <AppText variant="figure" tabular color={colors.textSecondary}>{formatCompactCurrency(f.total_value)}</AppText>
+                        <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+                      </Row>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {members.length && onOpenMember ? (
                 <View testID="search-members">
-                  <View style={[styles.sectionHead, results.data?.length ? styles.sectionGap : null]}>
+                  <View style={[styles.sectionHead, results.data?.length || funds.length ? styles.sectionGap : null]}>
                     <AppText variant="eyebrow" color={colors.accent} accessibilityRole="header">Members of Congress</AppText>
                     <AppText variant="eyebrow">Reported trades</AppText>
                   </View>

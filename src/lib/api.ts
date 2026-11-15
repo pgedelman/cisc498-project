@@ -109,6 +109,16 @@ export const queryKeys = {
   congressMemberFilings: (memberId: string) => ["congress", "member", memberId, "filings"] as const,
   companyCongress: (companyId: string) => ["company", companyId, "congress"] as const,
   congressSearch: (term: string) => ["congress", "search", term] as const,
+  /** Prefix of every Funds (13F) query (for invalidation). */
+  funds: ["funds"] as const,
+  fundList: ["funds", "list"] as const,
+  fund: (fundId: string) => ["funds", "fund", fundId] as const,
+  fundQuarters: (fundId: string) => ["funds", "fund", fundId, "quarters"] as const,
+  fundHoldings: (fundId: string, period: string) => ["funds", "fund", fundId, "holdings", period] as const,
+  fundFilings: (fundId: string) => ["funds", "fund", fundId, "filings"] as const,
+  fundInsiders: (fundId: string, period: string) => ["funds", "fund", fundId, "insiders", period] as const,
+  companyFunds: (companyId: string) => ["company", companyId, "funds"] as const,
+  fundSearch: (term: string) => ["funds", "search", term] as const,
 };
 
 /** PostgREST returns one-to-one embeds as objects, but tolerate arrays too. */

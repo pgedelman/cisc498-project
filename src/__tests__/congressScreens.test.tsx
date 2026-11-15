@@ -22,6 +22,7 @@ jest.mock("react-native-safe-area-context", () => {
 // The other two views of the tab, the brand bar's actions and pull-to-refresh are not under test here.
 jest.mock("../screens/FeedScreen", () => ({ FeedScreen: ({ segment }: { segment: unknown }) => segment }));
 jest.mock("../screens/SignalsScreen", () => ({ SignalsScreen: ({ segment }: { segment: unknown }) => segment }));
+jest.mock("../screens/FundsScreen", () => ({ FundsScreen: ({ segment }: { segment: unknown }) => segment }));
 jest.mock("../components/HeaderActions", () => ({ HeaderActions: () => null }));
 jest.mock("../components/BrandRefresh", () => ({
   useBrandRefresh: () => ({ scroll: {} }),
@@ -231,9 +232,11 @@ describe("the Insiders tab", () => {
   it("keeps Live trades and Leaderboard and adds Congress beside them", async () => {
     mockFeed.mockReturnValue(feed([]));
     await render(<InsidersScreen />);
-    expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityState.selected)).toEqual([true, false, false]);
+    // Four views now: Funds sits after Congress (see fundsScreens.test.tsx).
+    expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityState.selected)).toEqual([true, false, false, false]);
     expect(screen.getByText("Live trades")).toBeTruthy();
     expect(screen.getByText("Leaderboard")).toBeTruthy();
+    expect(screen.getByText("Funds")).toBeTruthy();
     await fireEvent.press(screen.getByText("Congress"));
     expect(screen.getByText("No trades reported yet.")).toBeTruthy();
   });

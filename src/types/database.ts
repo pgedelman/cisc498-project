@@ -514,6 +514,160 @@ export type Database = {
           },
         ];
       };
+      funds: {
+        Row: {
+          id: string;
+          cik: string;
+          slug: string;
+          name: string;
+          manager: string | null;
+          descriptor: string | null;
+          website: string | null;
+          logo_url: string | null;
+          kind: string;
+          note: string | null;
+          tracked: boolean;
+          selection_rank: number | null;
+          selection_note: string | null;
+          latest_period: string | null;
+          latest_filed: string | null;
+          total_value: number | null;
+          positions: number | null;
+          top10_pct: number | null;
+          headline: Json | null;
+          top_holdings: Json;
+          checked_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      fund_quarters: {
+        Row: {
+          fund_id: string;
+          period: string;
+          filed_date: string;
+          first_filed: string;
+          amended: boolean;
+          total_value: number;
+          positions: number;
+          options_value: number;
+          options_count: number;
+          top1_pct: number;
+          top5_pct: number;
+          top10_pct: number;
+          retained_pct: number | null;
+          headline: Json | null;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "fund_quarters_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fund_filings: {
+        Row: {
+          id: string;
+          fund_id: string;
+          accession: string;
+          form: string;
+          amendment_type: string | null;
+          period: string;
+          filed_date: string;
+          source_url: string;
+          in_effect: boolean;
+          row_count: number;
+          entry_total_filed: number | null;
+          value_total_filed: number | null;
+          totals_match: boolean | null;
+          thousands_assumed: boolean;
+          parser_version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "fund_filings_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      securities: {
+        Row: {
+          cusip: string;
+          ticker: string | null;
+          name: string | null;
+          figi: string | null;
+          security_type: string | null;
+          sector: string | null;
+          sic: string | null;
+          issuer_cik: string | null;
+          company_id: string | null;
+          mapped_by: string | null;
+          checked_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "securities_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fund_holdings: {
+        Row: {
+          id: number;
+          fund_id: string;
+          period: string;
+          cusip: string;
+          kind: string;
+          share_type: string;
+          value: number;
+          shares: number;
+          weight: number | null;
+          issuer_name: string;
+          title_of_class: string | null;
+          source_rows: number;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "fund_holdings_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_holdings_cusip_fkey";
+            columns: ["cusip"];
+            isOneToOne: false;
+            referencedRelation: "securities";
+            referencedColumns: ["cusip"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

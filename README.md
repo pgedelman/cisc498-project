@@ -185,8 +185,8 @@ src/
   lib/                                supabase client, secure storage adapter, API, Finnhub, push, cache
   store/authStore.ts                  Zustand auth state (session restore on boot)
   navigation/                         AuthStack (Login, Register) / AppStack (5 tabs + Company, Insider, Report, Settings)
-  screens/                            Home, Insiders (Feed + Signals + Congress), Filings, Earnings, Watchlist,
-                                      CompanyDetail, InsiderProfile, CongressMember, FilingReport, Settings, auth screens
+  screens/                            Home, Insiders (Feed + Signals + Congress + Funds), Filings, Earnings, Watchlist,
+                                      CompanyDetail, InsiderProfile, CongressMember, Fund, FilingReport, Settings, auth screens
   components/                         TradeCard, SentimentGauge, BuySellChart, TickerSearchModal, …
   __tests__/                          Jest unit + component tests
 supabase/
@@ -195,11 +195,13 @@ supabase/
   functions/fetch-sec-filings/        Form 4 Edge Function entry point + request validation
   functions/analyze-filings/          10-K / 10-Q reports and the earnings job
   functions/sync-congress/            stores Congress trades read by scripts/congress-sync.mjs (not deployed yet)
+  functions/sync-funds/               reads Form 13F holdings of the listed funds from EDGAR, daily (not deployed yet)
   functions/_shared/                  EDGAR client, Form 4 parser, pipelines, push, Finnhub; sectioner,
                                       change detector, XBRL reader, model step, quote checker, earnings
   functions/tests/                    Deno tests with real Form 4, 10-K / 10-Q, XBRL fixtures and recorded model replies
   verification/                       Trigger audit (SQL Editor) + automated SQL checks
-scripts/                              verify-db.sh, check-client-secrets.mjs, congress-sync.mjs (House trade reports)
+scripts/                              verify-db.sh, check-client-secrets.mjs, congress-sync.mjs (House trade reports),
+                                      funds-load.mjs (first load of 13F holdings)
 .github/workflows/                    ci.yml, congress-sync.yml (the scheduled Congress sync)
 docs/                                 screenshots, evaluations of the filing reports
 ```
@@ -394,6 +396,75 @@ can tick that box (it was checked once, politely, and the search page then opene
 accepting those terms for this app is the owner's decision, so nothing was downloaded and no
 Senate code was written. The tables already carry a `chamber` column for it.
 
+### Funds (Form 13F holdings) — written, not deployed yet
+
+The Insiders tab has a fourth view, **Funds**: what a short list of large, concentrated
+investment firms report each quarter on SEC Form 13F, a page per fund (positions, sectors,
+concentration, what changed), a "Held by funds" section on each company page, and funds in
+search. Until the steps below are done the app says "Fund holdings aren't switched on yet" and
+shows nothing else.
+
+**What a 13F is, and what the app does about it.** A manager lists its long US-listed positions
+on a quarter's last day, up to 45 days later. So every screen says "Holdings as of Sep 30, 2026
+· filed Nov 14" and nothing reads as live. Shorts, cash, bonds and most foreign shares are not
+in a 13F. Put and call options are listed with the value of the shares under them: they are
+shown in their own group and are in no total or weight.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Parser and rules | `supabase/functions/_shared/form13f.ts` | Reads a 13F (both XML namespace styles), adds each security's rows together, keeps options apart, handles thousands (before 2023) and dollars, merges amendments (a restatement replaces, "new holdings" adds), compares quarters by share count, maps SIC codes to sectors, and holds the selection rule. Pure TypeScript with no imports: the Edge Function, the loader and the Jest tests all use this one file. |
+| The list of firms | `supabase/functions/_shared/fundSeed.ts` | 55 candidates with their SEC numbers (each checked against EDGAR), display names, who runs them where that is beyond doubt, and their logo. Being listed does not make a fund followed: the rule does. |
+| Fetching | `supabase/functions/_shared/fundSync.ts` | A firm's filings from EDGAR; CUSIP to ticker through OpenFIGI (free, no key needed), then by exact name against the SEC's ticker list; sector from the issuer's SIC code. |
+| Migration | `supabase/migrations/20261115000100_funds_13f.sql` | `funds`, `fund_quarters`, `fund_filings`, `securities`, `fund_holdings`; public read through RLS; `ingest_fund_filings()` (service role only); and the daily pg_cron job. |
+| Edge Function | `supabase/functions/sync-funds/` | `{"mode":"sync"}` reads any 13F not stored yet, maps new CUSIPs and applies the rule; `{"mode":"ingest"}` stores batches from the loader; `{"mode":"status"}`. Same caller check as the other jobs (`x-ingest-secret`). |
+| First load | `scripts/funds-load.mjs` | Reads eight quarters for every listed firm on your computer and writes ingest batches and a report (nothing is sent). |
+| Checks | `supabase/verification/02_automated_checks.sql` (last block), `05_funds_health.sql` | Automated checks (`npm run test:db`); a read-only health script for the SQL Editor. |
+
+**Which funds are followed** is a rule, applied to each firm's newest report every time the sync
+runs (`selectFunds`, with tests): fewer than 150 positions, at least half the reported value in
+the ten largest, and at least 60% of last quarter's positions still held; of those that pass,
+the 25 largest by reported value. Index and passive managers, banks, market makers and
+multi-manager firms are never followed. Two firms are followed by name and say so on their
+page: ARK (several funds, traded daily) and Bridgewater (several hundred positions, high
+turnover). ARK's daily holdings files are not used: its site refuses automated requests
+(HTTP 403), so ARK is shown from its 13F like everyone else.
+
+**Turning it on**
+
+```bash
+# 1. Database: creates the five tables, the ingest function and the daily job (nothing else changes)
+npx supabase db push
+
+# 2. Edge Function (it reuses SEC_USER_AGENT and INGEST_SECRET, which are already set).
+#    Optional: `npx supabase secrets set OPENFIGI_API_KEY=<free key>` maps CUSIPs ten times faster.
+npx supabase functions deploy sync-funds
+
+# 3. First load, from your own computer (about 20 minutes; needs Node 22.18+).
+#    The SEC refuses requests that do not say who is asking: use the same value as the function secret.
+export SEC_USER_AGENT="InsiderPulse Senior Design Project you@example.com"
+node scripts/funds-load.mjs --out ./funds-out
+cat ./funds-out/report.txt        # the followed funds, the checks, and one fund in full to compare with its filing
+
+# 4. Send the batches, in file-name order
+export SUPABASE_URL=https://<project-ref>.supabase.co INGEST_SECRET=<the function secret>
+for f in ./funds-out/batch-*.json; do
+  jq -c '. + {mode:"ingest"}' "$f" | curl -sS -X POST "$SUPABASE_URL/functions/v1/sync-funds" \
+    -H "x-ingest-secret: $INGEST_SECRET" -H "Content-Type: application/json" --data-binary @- | jq -c .
+done
+```
+
+5. Check it: SQL Editor › paste `supabase/verification/05_funds_health.sql`. Query 2 lists the
+   followed funds with their figures; query 4 must return no rows. Then open the app ›
+   Insiders › Funds.
+6. From then on the `insiderpulse-sync-funds` job asks EDGAR once a day for new reports (most
+   arrive around Feb 14, May 15, Aug 14 and Nov 14). To run it by hand:
+   `curl -X POST "$SUPABASE_URL/functions/v1/sync-funds" -H "x-ingest-secret: $INGEST_SECRET" -H "Content-Type: application/json" -d '{"mode":"sync"}'`.
+   Step 3 can be skipped altogether: calling the function a few times with
+   `{"mode":"sync","quarters":9}` loads the same history, about thirty reports a call.
+
+Nothing in these steps touches existing tables or jobs. To undo: `select cron.unschedule('insiderpulse-sync-funds');`
+and `drop table public.fund_holdings, public.fund_filings, public.fund_quarters, public.securities, public.funds cascade;`.
+
 > **Auth tip:** hosted projects require email confirmation by default. For quick testing, turn it off
 > under *Authentication → Sign In / Providers → Email*, or confirm via the emailed link.
 
@@ -457,7 +528,7 @@ Notes:
 ## Testing
 
 ```bash
-npm run verify           # TypeScript + Jest (602 tests) + client secret scan
+npm run verify           # TypeScript + Jest (726 tests) + client secret scan
 npm run test:functions   # Deno tests for the Edge Functions (real SEC fixtures, recorded model replies)
 npm run test:db          # migrations + WISI / Insider Signal / reports / earnings / RLS checks on a local PostgreSQL
 ```
@@ -569,6 +640,13 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
 * The section finder handles the common 10-K / 10-Q layouts (tested on Apple, Intel, Microsoft,
   NVIDIA, J&J, JPMorgan); an unusual layout ends as "no sections" and is skipped.
 * Earnings data comes from Finnhub's free tier; dates can move and some small companies are missing.
+* Funds: a 13F is a quarter-end snapshot filed up to 45 days later, of long US-listed positions
+  only; it is never the whole portfolio and never current. A change is read from share counts,
+  so a stock split between two quarters looks like buying or selling. Sectors come from the
+  SEC's SIC codes (with a short list of corrections for large companies the code misdescribes);
+  a holding with no ticker or no code is shown under its filed name as "Unclassified". The 13F
+  test fixtures are written to the SEC's schema, not copied from filings (see
+  `src/__tests__/fixtures/funds/README.md`). ARK's daily files are not read.
 * Member portraits are the official ones, loaded by Bioguide ID from the public-domain unitedstates/images set (`src/lib/congressPhoto.ts`); a member without one shows initials.
 * Congress trades: House only. Amounts are the legal ranges, never a figure. Reports filed on
   paper (58 of 468 in 2026) are scanned and cannot be read; they are linked, not transcribed.

@@ -18,6 +18,7 @@ const linking = {
       FilingReport: "filing/:reportId",
       InsiderProfile: "insider/:cik?",
       CongressMember: "congress/member/:memberId",
+      Fund: "funds/:fundId",
       Settings: "settings",
       MainTabs: {
         screens: { Home: "home", Insiders: "insiders/:view?", Filings: "filings", Earnings: "earnings", Watchlist: "watchlist" },
