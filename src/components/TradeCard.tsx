@@ -14,11 +14,13 @@ import {
 import { tap } from "../lib/haptics";
 import { shortCompany, shortOwner, stakePhrase, tradeHeadline } from "../lib/headline";
 import type { Sparkline as SparkData } from "../lib/prices";
+import { notableTrade } from "../lib/notable";
 import { describeTrade, shortRole, type TradeStory, tradeTone } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { RowPressable, Touchable } from "./Touchable";
 import { AmountText, TickerAvatar } from "./ui";
 import { AppText } from "./AppText";
+import { NotableSheen, NotableTag } from "./Notable";
 import { RowChart } from "./RowChart";
 
 export interface TradeCardProps {
@@ -136,12 +138,15 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
     ? `${formatShares(trade.shares)} sh${trade.price_per_share > 0 ? ` @ ${formatPrice(trade.price_per_share)}` : ""}`
     : null;
 
+  // A rare, large purchase carries a brass marker and says why.
+  const notable = notableTrade(trade);
   const a11y = [
     company ? `${company.ticker}, ${company.company_name}` : null,
     `${who}: ${story.headline}`,
     story.routine ? `${story.tag}, routine` : story.tag,
     `filed ${when}`,
     note ? note.replace(/\.$/, "") : null,
+    notable ? notable.reason : null,
   ].filter(Boolean).join(". ");
 
   // Market-wide list: a headline ("Caterpillar director buys"), then who and how it changed their stake.
@@ -186,8 +191,10 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
         accessibilityLabel={a11y}
         style={[styles.row, highlighted && styles.highlighted]}
       >
+        {notable ? <NotableSheen id={`trade-${trade.id}`} /> : null}
         <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} />
         <View style={styles.body}>
+          {notable ? <NotableTag notable={notable} /> : null}
           <View style={styles.top}>
             <AppText variant="rowTitle" numberOfLines={1} color={story.routine ? colors.textSecondary : colors.text} style={styles.topTitle}>
               {title}
@@ -215,8 +222,10 @@ function TradeCardComponent({ trade, company, now, highlighted, relatedFilers = 
       accessibilityLabel={a11y}
       style={[styles.row, highlighted && styles.highlighted]}
     >
+      {notable ? <NotableSheen id={`trade-${trade.id}`} /> : null}
       {company ? <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} /> : null}
       <View style={styles.body}>
+        {notable ? <NotableTag notable={notable} /> : null}
         {company ? (
           <AppText variant="rowTitle" numberOfLines={2} color={story.routine ? colors.textSecondary : colors.text}>
             {title}

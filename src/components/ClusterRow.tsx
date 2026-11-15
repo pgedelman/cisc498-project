@@ -8,10 +8,12 @@ import { formatCompactCurrency, formatShortDay, timeAgo } from "../lib/format";
 import { tap, tick } from "../lib/haptics";
 import { shortCompany } from "../lib/headline";
 import type { Sparkline as SparkData } from "../lib/prices";
+import { notableCluster } from "../lib/notable";
 import { shortRole } from "../lib/signal";
 import { avatarGap, avatarSize, colors, fonts, gutter, motion, themed } from "../theme";
 import { AppText } from "./AppText";
 import { Collapsible } from "./Collapsible";
+import { NotableSheen, NotableTag } from "./Notable";
 import { RowChart } from "./RowChart";
 import { RowPressable } from "./Touchable";
 import { TradeCard } from "./TradeCard";
@@ -71,6 +73,8 @@ function ClusterRowComponent({
   const amount = `${cluster.kind === "buy" ? "+" : "−"}${formatCompactCurrency(cluster.total)}`;
   const brief = timeAgo(cluster.filing_date, now).replace(/ ago$/, "");
   const highlighted = cluster.items.some((t) => freshIds.has(t.id));
+  // Three or more insiders buying together (or $10 million between them) is rare: the row says so.
+  const notable = notableCluster(cluster);
 
   return (
     <View>
@@ -90,11 +94,12 @@ function ClusterRowComponent({
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${company.ticker}. ${title}, ${formatCompactCurrency(cluster.total)} ${span}. ${line}.`}
+        accessibilityLabel={`${company.ticker}. ${title}, ${formatCompactCurrency(cluster.total)} ${span}. ${line}.${notable ? ` ${notable.reason}.` : ""}`}
         accessibilityHint={open ? "Hides the individual trades" : "Shows the individual trades"}
         testID={`cluster-${company.ticker}`}
         style={[styles.row, highlighted && styles.highlighted]}
       >
+        {notable ? <NotableSheen id={cluster.id} /> : null}
         <View>
           <TickerAvatar ticker={company.ticker} logoUrl={company.logo_url} size={avatarSize} />
           <View style={styles.count}>
@@ -102,6 +107,7 @@ function ClusterRowComponent({
           </View>
         </View>
         <View style={styles.body}>
+          {notable ? <NotableTag notable={notable} /> : null}
           <View style={styles.top}>
             <AppText variant="rowTitle" numberOfLines={1} style={styles.topTitle}>{title}</AppText>
             <AmountText text={amount} tone={cluster.kind} />

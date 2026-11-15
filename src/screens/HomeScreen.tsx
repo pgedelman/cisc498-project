@@ -12,6 +12,7 @@ import { FirstRunSheet } from "../components/FirstRunSheet";
 import { HeaderActions } from "../components/HeaderActions";
 import { MarketLine } from "../components/MarketLine";
 import { MoodGlow } from "../components/MoodGlow";
+import { NotableDiamond } from "../components/Notable";
 import { ReportFeedCard } from "../components/ReportParts";
 import { SinceStrip } from "../components/SinceStrip";
 import { ReportRowsSkeleton, TileShelfSkeleton } from "../components/Skeletons";
@@ -41,6 +42,7 @@ import { shouldOfferFirstRun } from "../lib/discover";
 import { type EarningsEvent, formatEps, HOUR_LABEL, localDay, pickReported, pickUpcoming, reportDayLabel } from "../lib/earnings";
 import { type SinceItem, sinceLastVisit } from "../lib/lastVisit";
 import { marketMood } from "../lib/mood";
+import { notableTrade } from "../lib/notable";
 import { type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
 import { useOwnerId } from "../store/authStore";
@@ -63,18 +65,20 @@ function TradeTile({ item, onPress }: { item: FeedItem; onPress: () => void }) {
   const story = describeTrade(item);
   const role = shortRole(item.owner_title);
   const tone = story.routine ? colors.text : story.tone === "buy" ? colors.buy : story.tone === "sell" ? colors.sell : colors.text;
+  const notable = notableTrade(item);
   return (
     <Touchable
       onPress={onPress}
       style={styles.tile}
       scale={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${item.company?.ticker}: ${prettifyName(item.reporting_owner_name)}${role ? `, ${role}` : ""}. ${story.headline}`}
+      accessibilityLabel={`${item.company?.ticker}: ${prettifyName(item.reporting_owner_name)}${role ? `, ${role}` : ""}. ${story.headline}${notable ? `. ${notable.reason}` : ""}`}
       testID={`home-trade-${item.company?.ticker}`}
     >
       <View style={styles.tileTop}>
         <TickerAvatar ticker={item.company?.ticker} logoUrl={item.company?.logo_url} size={26} />
         <AppText variant="figure" style={styles.tileTicker} numberOfLines={1}>{item.company?.ticker}</AppText>
+        {notable ? <NotableDiamond /> : null}
       </View>
       <AppText variant="heading" color={tone} numberOfLines={1} adjustsFontSizeToFit style={styles.tileAmount}>
         {amountText(item, story)}

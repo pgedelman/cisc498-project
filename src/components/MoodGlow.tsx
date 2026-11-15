@@ -1,10 +1,10 @@
-import { Canvas, Group, RadialGradient, Rect, vec } from "@shopify/react-native-skia";
 import { useEffect, useState } from "react";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { alphaHex } from "../lib/chartMorph";
 import { glowAlpha, type Mood } from "../lib/mood";
 import { colors, getScheme } from "../theme";
+import { RadialFill } from "./GradientFill";
 
 /** How far the glow reaches down the page, and how far above its top (seen only while the page is pulled down). */
 const REACH = 360;
@@ -80,24 +80,7 @@ export function MoodGlow({ mood, active = true }: { mood: Mood; /** Today is in 
       importantForAccessibility="no-hide-descendants"
       testID="mood-glow"
     >
-      {Platform.OS === "web" ? (
-        // The browser draws it: one more WebGL canvas on a page of charts is one too many.
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundImage: `radial-gradient(ellipse ${reachX}px ${REACH}px at 50% ${ABOVE}px, ${stops.map((c, i) => `${c} ${STOPS[i] * 100}%`).join(", ")})` } as object,
-          ]}
-        />
-      ) : width > 0 ? (
-        <Canvas style={StyleSheet.absoluteFill}>
-          {/* A round light, flattened into an ellipse around the page's top centre. */}
-          <Group transform={[{ translateY: ABOVE }, { scaleY: REACH / reachX }, { translateY: -ABOVE }]}>
-            <Rect x={0} y={ABOVE - reachX} width={width} height={reachX * 2}>
-              <RadialGradient c={vec(width / 2, ABOVE)} r={reachX} colors={stops} positions={STOPS} />
-            </Rect>
-          </Group>
-        </Canvas>
-      ) : null}
+      <RadialFill width={width} centerY={ABOVE} radiusX={reachX} radiusY={REACH} colors={stops} positions={STOPS} />
     </Animated.View>
   );
 }

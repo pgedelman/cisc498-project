@@ -13,3 +13,12 @@ jest.mock("./src/components/Charts", () => {
     PriceChart: () => require("react").createElement(View, { testID: "price-chart" }),
   };
 });
+
+// The same for the two gradient fills (the glow on Today, the pass of light on a notable row).
+jest.mock("./src/components/GradientFill", () => {
+  const { View } = require("react-native");
+  return {
+    RadialFill: () => require("react").createElement(View, { testID: "radial-fill" }),
+    BandFill: () => require("react").createElement(View, { testID: "band-fill" }),
+  };
+});

@@ -17,10 +17,12 @@ import {
   tradeKind,
 } from "../lib/congress";
 import { formatShortDay } from "../lib/format";
+import { notableCongress } from "../lib/notable";
 import type { Sparkline as SparkData } from "../lib/prices";
 import type { Tone } from "../lib/signal";
 import { avatarGap, avatarSize, colors, gutter, themed } from "../theme";
 import { AppText } from "./AppText";
+import { NotableSheen, NotableTag } from "./Notable";
 import { RowChart } from "./RowChart";
 import { RowPressable, Touchable } from "./Touchable";
 import { MemberPhoto } from "./MemberPhoto";
@@ -99,12 +101,18 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
   const tag = assetTag(trade.asset_class);
   const verb = kind === "buy" ? "Bought" : kind === "sell" ? (trade.partial ? "Sold part" : "Sold") : "Exchanged";
 
+  // A stock trade in one of the highest ranges is rare: the row carries a brass marker and says why.
+  const notable = notableCongress(trade);
+  const sheen = notable ? <NotableSheen id={`congress-${trade.id}`} /> : null;
+  const mark = notable ? <NotableTag notable={notable} /> : null;
+
   const a11y = [
     member ? `${member.full_name}${partyWord(member.party) ? `, ${partyWord(member.party)}, ${stateName(member.state)}` : ""}` : null,
     `${verb.toLowerCase()} ${spokenRange(trade.amount_min, trade.amount_max)} of ${trade.company?.company_name ?? trade.asset_name}`,
     owner ? `in the ${owner === "joint account" ? owner : `${owner}'s account`}` : null,
     `on ${traded}`,
     delay,
+    notable ? notable.reason : null,
   ].filter(Boolean).join(", ");
 
   const actions = onOpenMember && member ? [{ name: "member", label: `Open ${member.full_name}'s page` }] : [];
@@ -129,8 +137,10 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
     const charted = chart !== undefined && !!trade.company;
     return (
       <RowPressable {...press} style={styles.row} testID={`congress-row-${trade.id}`}>
+        {sheen}
         <TickerAvatar ticker={ticker} logoUrl={trade.company?.logo_url} size={avatarSize} />
         <View style={styles.body}>
+          {mark}
           <View style={styles.top}>
             <AppText variant="rowTitle" numberOfLines={1} style={styles.topTitle}>{congressHeadline(trade)}</AppText>
             {amount}
@@ -167,8 +177,10 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
     const line = segments(traded, owner, delay);
     return (
       <RowPressable {...press} style={styles.row} testID={`congress-row-${trade.id}`}>
+        {sheen}
         <TickerAvatar ticker={ticker ?? trade.asset_name} logoUrl={trade.company?.logo_url} size={avatarSize} />
         <View style={styles.body}>
+          {mark}
           <AppText variant="rowTitle" numberOfLines={2} color={tag ? colors.textSecondary : colors.text}>{ownPageHeadline(trade)}</AppText>
           <AppText variant="caption">{line}</AppText>
         </View>
@@ -184,8 +196,10 @@ function CongressRowComponent({ trade, now, variant, onPress, onOpenMember, char
   const line = segments(`${verb} ${traded}`, owner, delay);
   return (
     <RowPressable {...press} style={styles.row} testID={`congress-row-${trade.id}`}>
+      {sheen}
       {member ? <MemberPhoto member={member} size={avatarSize} /> : null}
       <View style={styles.body}>
+        {mark}
         <View style={styles.lineRow}>
           {member && onOpenMember ? (
             <MemberLink name={member.full_name} strong onPress={onOpenMember} />
