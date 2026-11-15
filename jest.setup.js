@@ -22,3 +22,15 @@ jest.mock("./src/components/GradientFill", () => {
     BandFill: () => require("react").createElement(View, { testID: "band-fill" }),
   };
 });
+
+// And for the welcome's logo, which Skia draws.
+jest.mock("./src/components/LogoReveal", () => {
+  const { View } = require("react-native");
+  return {
+    LOGO_MARK: 156,
+    LOGO_REVEAL_HEIGHT: 332,
+    LOGO_REVEAL_MS: 2600,
+    LOGO_BEATS: { outline: [0, 0.34], fill: [0.26, 0.42], pulse: [0.4, 0.76], dot: [0.55, 0.68], bloom: [0.56, 0.96], name: [0.68, 0.9], line: [0.76, 0.96], actions: [0.6, 0.86] },
+    LogoReveal: () => require("react").createElement(View, { testID: "logo-reveal" }),
+  };
+});

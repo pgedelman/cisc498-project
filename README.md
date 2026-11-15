@@ -91,7 +91,14 @@ Quality check of the first ten live reports: `docs/eval/2026-10-29-filing-report
 
 ### No account needed
 
-The app opens straight to Today. Trades, prices, earnings and filings are readable with the
+The first time it is opened the app shows a welcome: the logo draws itself in, then **Sign
+up**, **Log in** or **Continue without signing up**. Any answer is remembered on the phone
+(`insiderpulse.welcome-seen` in AsyncStorage; `src/lib/welcome.ts`, `src/store/welcomeStore.ts`,
+`src/screens/auth/WelcomeCover.tsx`), so every later open goes straight to Today; someone
+already signed in never sees it. Settings › "Sign up or log in" opens it again. On the web,
+`?welcome=skip` starts past it and `?welcome=show` forces it (for demos and screenshots).
+
+Trades, prices, earnings and filings are readable with the
 publishable key alone, and a watchlist built without an account is kept on the phone
 (`src/lib/guestWatchlist.ts`). An account is asked for only where one is needed: Alerts, and
 keeping the watchlist on every device. Signing in moves the phone's list into the account
@@ -450,7 +457,7 @@ Notes:
 ## Testing
 
 ```bash
-npm run verify           # TypeScript + Jest (527 tests) + client secret scan
+npm run verify           # TypeScript + Jest (602 tests) + client secret scan
 npm run test:functions   # Deno tests for the Edge Functions (real SEC fixtures, recorded model replies)
 npm run test:db          # migrations + WISI / Insider Signal / reports / earnings / RLS checks on a local PostgreSQL
 ```
@@ -474,6 +481,23 @@ CI (`.github/workflows/ci.yml`) runs all three on every pull request.
    pauses the socket; returning reconnects and re-subscribes.
 4. **Offline mode** — load the feed, enable Airplane Mode and reopen the app: cached trades, scores
    and watchlist still render and an "Offline — showing saved data" banner appears.
+
+### Reading the app's finer points
+
+* **Two fingers on a company's chart** measure the stretch between them: the header shows the
+  dollar and percent change and both dates, and the stretch is shaded. If the earlier finger
+  rests on a green dot, the reading is the gain since that insider bought, from the price in
+  the filing (`src/lib/chartSpan.ts`). In a desktop browser, hold Shift and drag.
+* **The glow behind the top of Today** is the market's day: green when the indexes on the tape
+  rose, red-orange when they fell, brass when flat or when prices are old (`src/lib/mood.ts`).
+* **A brass "LARGE BUY", "CLUSTER BUY" or "LARGE TRADE" marker** is on the few rows that are
+  rare and large: an insider's open-market purchase of $10 million or more; three or more
+  insiders buying $1 million between them within days (or any group reaching $10 million);
+  a Congress stock trade reported above $500,000. About 1 row in 34 of the Key trades feed and
+  1 in 200 Congress stock trades. Insider sales never qualify (`src/lib/notable.ts`).
+* **Accessibility.** Every colour used for text holds 4.5:1 in both modes (computed in
+  `src/__tests__/theme.test.ts`), every control is at least 44pt (by size or `hitSlop`), rows
+  read as one element, and the price chart can be stepped through with a screen reader.
 
 ---
 

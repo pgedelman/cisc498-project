@@ -62,6 +62,9 @@ motion:
   enter: "460ms fade up, 40ms between rows, first nine only"
   chart: "700ms, exponential ease-out"
   morph: "520ms, cubic ease in-out (the company chart bending from one range into the next)"
+  welcome: "2600ms, one clock (the logo drawing itself on the first open)"
+  glow: "900ms in, then a 5.2s breath between 72% and 100% (Today's market glow)"
+  sheen: "900ms, cubic ease in-out, once (a notable row's entrance)"
   tick: "320ms roll, 220ms hold, 520ms fade (a live price changing)"
   spring: "damping 28, stiffness 420, mass 0.6 (press, sliding indicators)"
   dot: "damping 24, stiffness 300, mass 0.7 (tab bar dot)"
@@ -254,6 +257,23 @@ The price on a company page is the largest thing in the app: Instrument Serif at
   "R-FL", what they did and when, and the range; five show and the rest open in place; a name
   opens the member. It is absent while loading, when it failed, and while Congress trades are
   not switched on; nothing above it moved.
+- **Welcome (first open).** Before anyone has an account or has said they do not want one, the
+  app opens on a cover in the page colour (`WelcomeCover`, `LogoReveal`). The Keyhole P draws
+  its own outline and fills with ink; a pulse (a heartbeat on a level line, in the logo's
+  green) crosses the screen behind the P and shows through the keyhole; as it passes, the
+  green dot lights, lets go of one ring, and light blooms out behind the mark and settles to
+  a faint glow; "InsiderPulse" and one serif line rise in under it, then the three ways on:
+  **Sign up** (ink pill), **Log in** (raised pill) and "Continue without signing up" (a text
+  button, 48pt), with one line of small print. 2.6 seconds on one clock, all on the UI
+  thread; a tap on the logo skips to the end; afterwards the dot sends out a quiet ring
+  every few seconds. With Reduce Motion the finished logo and the buttons are simply there.
+  - **Once.** Any answer is remembered on the phone; someone signed in never sees it.
+    Settings › "Sign up or log in" opens it again, with a close button.
+  - **A cover, not a screen.** The app loads underneath (hidden from screen readers and from
+    touch), so a link that opened the app is not lost and Today is ready when the cover
+    clears. Today's first-run sheet waits until the cover is gone and Today is in front.
+  - The launch cover (the mark settling on the page colour) is not played on an open that
+    starts on the welcome: the logo arriving is the hand-off.
 - **Insiders.** Text tabs with a brass underline and the live status beside them, filter chips,
   then the lead: the biggest open-market trade among the latest filings in the current filter,
   sales included ("A 10% owner sold $45.8 million of Talos Energy."), with the stock's three
@@ -500,6 +520,27 @@ four hours past the close.
 - **The chart is the product.** Dragging across the company chart is magnetic to insider trades:
   the crosshair lands on the trade with a firmer tap, the dot grows, and the header shows who
   traded, how much, and what the stock has done since.
+- **Two fingers measure.** A second finger on the company chart turns reading into measuring
+  (`src/lib/chartSpan.ts`, with tests). The stretch between the fingers is shaded: a faint ink
+  band and the fade under the line in green or red for the stretch's direction; each end has
+  its own crosshair and dot; one label over the stretch carries both dates. The header reads
+  the later point's close, the dollar and percent change between the two, and the dates
+  ("+$4.42 +11.85% SEP 14 – OCT 28"), with the number of trading days under it.
+  - **Since an insider bought.** Either finger is drawn to a trade's dot, as one finger is.
+    When the earlier point is a purchase, the reading is the gain since that purchase: "Since
+    Margaret Ellison, Director bought", "Paid $40.98 a share · 4 trading days to Nov 13", and
+    the change measured from the price in the filing (share-weighted across that day's buys)
+    to the later point. A filed price more than 25% from that day's close cannot be compared
+    with the line (a split since, a typing slip), so the day's close is used and the line
+    says so. A sale never anchors. One finger resting on a purchase still reads the gain to
+    the latest close, as before.
+  - Lifting one finger goes back to reading a single day with the other. The page does not
+    scroll while a finger is on the chart.
+  - **Web.** Hold Shift and drag: the stretch runs from where the drag began. Without Shift
+    the mouse reads one day, as before.
+  - **Screen readers.** The chart is an adjustable: swiping up or down moves the cursor a day
+    (or a step of a long range) at a time and the day and its close are read out; "Back to the
+    latest price" is one of its actions.
 - A dotted rule at the period's opening price.
 - **The latest price is a dot** at the end of the company chart's line, in the line's colour
   with a faint halo (trade dots are larger and ringed in the page colour, so the two never
@@ -518,6 +559,51 @@ four hours past the close.
   gutter, never cover another caption or dot, and hide while scrubbing.
 - Sparklines in rows are grey: the number beside them carries the direction.
 - On the web, sparklines draw on 2D canvases (a page allows only a few WebGL canvases).
+
+## The market's mood
+
+Behind the top of Today there is a very quiet light whose tone is the market's day
+(`MoodGlow`, `src/lib/mood.ts`, with tests). It is read from the three indexes already on the
+tape, so it costs no request and never disagrees with the numbers under it.
+
+- **Green** when the indexes' average move is up, the app's **red-orange** when it is down,
+  **brass** when the day is flat (under 0.15% either way), when the closes are from an older
+  session ("CLOSE OF OCT 28"), or when nothing has loaded.
+- **Quiet.** An ellipse of colour centred on the top edge, falling to nothing 360pt down. At
+  its brightest point it is 7% in dark and 4.5% on paper, rising with the size of the move
+  to 14% and 9% on a 1.5% day. The tests blend the strongest glow into the page and check
+  every text colour still reads at 4.5:1 on it, in both modes.
+- **Motion.** It fades in once, breathes between 72% and 100% over 5.2 seconds while Today is
+  in front, and cross-fades when the tone changes. Still with Reduce Motion; still when
+  another tab is in front.
+- Decoration only: screen readers skip it (the tape says the same in words).
+
+## Rare, large events
+
+A few rows deserve a second look, and say so (`src/lib/notable.ts`, with tests). The rule is a
+fact read off the filing, never a score:
+
+- an insider's **open-market purchase of $10 million or more**;
+- **three or more insiders** of one company buying within four days, $1 million or more
+  between them, or any group of buyers reaching $10 million together;
+- a **stock trade a member of Congress reported in a range starting above $500,000**.
+
+It fires seldom: on the app's own records (Oct 2025 to Nov 2026) 155 of the 5,300 rows of
+the Key trades feed, about 1 in 34, and 16 of 3,165 Congress stock trades, about 1 in 200.
+A sale by an insider never qualifies, routine or not; awards, exercises, plan trades and rows
+with an implausible price are not open-market purchases, so they never do either.
+
+- **The marker** (`NotableTag`) is a 6pt brass diamond and two words in the small-caps label
+  face above the row's headline: "LARGE BUY", "CLUSTER BUY", "LARGE TRADE". Brass, because it
+  is a label and not money. On a Notable trades tile there is room for the diamond only.
+- **The entrance** (`NotableSheen`). The first time such a row is shown in a run of the app,
+  one soft band of brass light crosses it, 900ms, after the row has risen into place; then
+  the view is removed. Scrolling back, refreshing or filtering does not replay it. Nothing
+  with Reduce Motion.
+- **Screen readers** hear why as the end of the row's own label ("Notable: an open-market
+  purchase of $10 million or more").
+- This is the one exception to "don't add a marker to make something pop": it is rare by
+  rule, and it states a fact.
 
 ## Numbers and words
 
@@ -678,7 +764,19 @@ and never pretends (`src/lib/freshness.ts`, `UpdatedLine` in `ui.tsx`):
   alerts) add the home indicator to their bottom space with `useBottomSpace`. Sheets and the buy
   story pad their own top and bottom.
 - **Touch targets** are at least 44pt, by size or by `hitSlop` where the drawn control is
-  smaller (chips, the Calendar button, quiet-hours choices, the password eye).
+  smaller (chips, the Calendar button, quiet-hours choices, the password eye, a name inside a
+  row, the settings switches).
+- **Screen readers.** Every pressable has a role and a name; tabs, chips and switches say
+  their state; a row is one element with its facts in one sentence and its secondary taps
+  (share, open the insider or member) as actions; a figure with its label, a status pill
+  and a chart's summary are each read as one thing; decoration (logos, sparklines, the glow,
+  the notable marker) is skipped. A section's action says its section ("See all: Notable
+  trades").
+- **Long lists stay light.** Rows are memoised and handed the same tap functions on every
+  render (`useBound`), so a row redraws only when its own data changes; day labels are built
+  once per list and calendar day; lists render a screen and a half first and the rest in
+  small batches, and drop rows that are far off screen; logos and member portraits are
+  memoised, ask the device's cache first and remember an address that failed.
 - **Text size.** Every `AppText` variant has a cap on how far the phone's text size setting can
   grow it (running text up to 1.4x, the large serif sizes 1.1 to 1.15x, figures and labels 1.25
   to 1.3x), so large text reflows instead of breaking fixed rows. Letters inside logo discs do

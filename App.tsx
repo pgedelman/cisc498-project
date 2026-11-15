@@ -2,7 +2,7 @@ import { useFonts } from "expo-font";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Appearance, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -15,9 +15,11 @@ import { isConfigured } from "./src/config/env";
 import { useFinnhubLifecycle } from "./src/hooks/useAppLifecycle";
 import { persistOptions, queryClient, registerQueryClientListeners } from "./src/lib/queryClient";
 import { forgetNavigationState, RootNavigator } from "./src/navigation/RootNavigator";
+import { WelcomeCover } from "./src/screens/auth/WelcomeCover";
 import { ConfigErrorScreen } from "./src/screens/ConfigErrorScreen";
 import { useAuthStore } from "./src/store/authStore";
 import { useThemeStore } from "./src/store/themeStore";
+import { useWelcomeStore } from "./src/store/welcomeStore";
 import { colors, fontFiles, themed } from "./src/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -28,7 +30,12 @@ export default function App() {
   const authReady = useAuthStore((s) => s.initialized);
   const scheme = useThemeStore((s) => s.scheme);
   const themeReady = useThemeStore((s) => s.initialized);
-  const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured) && themeReady;
+  const signedIn = useAuthStore((s) => !!s.session);
+  const welcomeReady = useWelcomeStore((s) => s.initialized);
+  const welcome = useWelcomeStore((s) => s.visible);
+  const ready = (fontsLoaded || !!fontError) && (authReady || !isConfigured) && themeReady && (welcomeReady || !isConfigured);
+  /** This run opened on the welcome: its logo is the hand-off from the splash, so the launch cover is not played as well. */
+  const [openedOnWelcome, setOpenedOnWelcome] = useState(false);
 
   useEffect(() => {
     useThemeStore.getState().initialize();
@@ -42,6 +49,17 @@ export default function App() {
   useEffect(() => {
     if (isConfigured) initialize();
   }, [initialize]);
+
+  // Once the session has been restored: does this open start on the welcome?
+  useEffect(() => {
+    if (!isConfigured || !authReady) return;
+    if (!welcomeReady) {
+      useWelcomeStore
+        .getState()
+        .initialize(signedIn)
+        .then(() => setOpenedOnWelcome(useWelcomeStore.getState().visible));
+    } else if (signedIn) useWelcomeStore.getState().signedIn();
+  }, [authReady, welcomeReady, signedIn]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -57,12 +75,21 @@ export default function App() {
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           {/* Every touch is noted, so a company's logo can lift off from the row that was tapped. */}
           <View style={styles.root} onTouchStart={(e) => noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
-            <ErrorBoundary onReset={forgetNavigationState}>
-              {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
-            </ErrorBoundary>
+            {/* While the welcome covers the app, the app underneath is not read out or reachable. */}
+            <View
+              style={styles.root}
+              accessibilityElementsHidden={welcome}
+              importantForAccessibility={welcome ? "no-hide-descendants" : "auto"}
+              pointerEvents={welcome ? "none" : "auto"}
+            >
+              <ErrorBoundary onReset={forgetNavigationState}>
+                {isConfigured ? <RootNavigator /> : <ConfigErrorScreen />}
+              </ErrorBoundary>
+            </View>
             <HeroFlightLayer renderLogo={(ticker, logoUrl, size) => <TickerAvatar ticker={ticker} logoUrl={logoUrl} size={size} />} />
             <OfflineBanner />
-            <Launch />
+            {isConfigured ? <WelcomeCover /> : null}
+            {openedOnWelcome ? null : <Launch />}
           </View>
         </PersistQueryClientProvider>
       </SafeAreaProvider>

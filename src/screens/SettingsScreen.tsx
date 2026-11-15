@@ -14,6 +14,7 @@ import { clearQueryCache } from "../lib/queryClient";
 import { Button } from "../components/Button";
 import { useAuthStore } from "../store/authStore";
 import { useThemeStore } from "../store/themeStore";
+import { useWelcomeStore } from "../store/welcomeStore";
 import { colors, gutter, spacing, themed } from "../theme";
 
 const permissionCopy: Record<PushPermission, string> = {
@@ -25,6 +26,7 @@ const permissionCopy: Record<PushPermission, string> = {
 
 export function SettingsScreen() {
   const navigation = useNavigation();
+  const openWelcome = useWelcomeStore((s) => s.open);
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const queryClient = useQueryClient();
@@ -90,6 +92,8 @@ export function SettingsScreen() {
           </AppText>
           <Button title="Create an account" onPress={() => navigation.navigate("Register")} testID="settings-create-account" />
           <Button title="I already have an account" variant="ghost" onPress={() => navigation.navigate("Login")} testID="settings-sign-in" />
+          {/* The welcome the app opened on the first time, with both ways in. */}
+          <Button title="Sign up or log in" variant="ghost" onPress={openWelcome} accessibilityHint="Opens the welcome screen again" testID="settings-welcome" />
         </View>
       )}
 

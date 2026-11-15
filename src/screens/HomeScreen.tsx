@@ -47,6 +47,7 @@ import { type TapeItem, tapeSummary } from "../lib/tape";
 import { applyWatchOrder } from "../lib/watchOrder";
 import { useOwnerId } from "../store/authStore";
 import { useWatchOrderStore } from "../store/watchOrderStore";
+import { useWelcomeStore } from "../store/welcomeStore";
 import { errorMessage } from "../lib/errors";
 import { formatCompactCurrency, formatPrice, prettifyName } from "../lib/format";
 import { shortCompany, shortOwner } from "../lib/headline";
@@ -183,10 +184,14 @@ export function HomeScreen() {
   const { offered, markOffered } = useFirstRunOffered();
   const watchingCount = watchlist.data?.length ?? 0;
   const [firstRunOpen, setFirstRunOpen] = useState(false);
+  // It waits its turn: not while the welcome covers the app, and not while another screen (a sign-up form) is in front.
+  const welcomeOpen = useWelcomeStore((st) => st.visible);
+  const inFront = tapeActive && !welcomeOpen;
   useEffect(() => {
-    if (shouldOfferFirstRun({ watchlistLoaded: watchlist.isSuccess, watching: watchingCount, offered })) setFirstRunOpen(true);
-    else if (watchlist.isSuccess && watchingCount > 0 && offered === false && !firstRunOpen) markOffered();
-  }, [watchlist.isSuccess, watchingCount, offered, markOffered, firstRunOpen]);
+    if (shouldOfferFirstRun({ watchlistLoaded: watchlist.isSuccess, watching: watchingCount, offered })) {
+      if (inFront) setFirstRunOpen(true);
+    } else if (watchlist.isSuccess && watchingCount > 0 && offered === false && !firstRunOpen) markOffered();
+  }, [watchlist.isSuccess, watchingCount, offered, markOffered, firstRunOpen, inFront]);
 
   // What is new at the watched companies since the last visit (the same reads the Watchlist tab makes).
   const since = useLastVisit();
