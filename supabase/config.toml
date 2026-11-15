@@ -430,3 +430,12 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/sync-congress/deno.json"
 entrypoint = "./functions/sync-congress/index.ts"
+
+# Reads Form 13F holdings of the listed investment firms from EDGAR, once a
+# day (pg_cron), and stores batches written by scripts/funds-load.mjs. The
+# caller is checked inside the function (ingest secret or service key only).
+[functions.sync-funds]
+enabled = true
+verify_jwt = false
+import_map = "./functions/sync-funds/deno.json"
+entrypoint = "./functions/sync-funds/index.ts"

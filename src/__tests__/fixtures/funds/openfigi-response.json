@@ -1,0 +1,285 @@
+{
+ "note": "Real answer from POST https://api.openfigi.com/v3/mapping on 2026-11-15; each answer cut to its first three rows.",
+ "request": [
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "037833100"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "084670702"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "78462F103"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "191216100"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "000000000"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "G0176J109"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "01609W102"
+  },
+  {
+   "idType": "ID_CUSIP",
+   "idValue": "02079K305"
+  }
+ ],
+ "response": [
+  {
+   "data": [
+    {
+     "figi": "BBG000B9XRY4",
+     "name": "APPLE INC",
+     "ticker": "AAPL",
+     "exchCode": "US",
+     "compositeFIGI": "BBG000B9XRY4",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5N8V8",
+     "securityType2": "Common Stock",
+     "securityDescription": "AAPL"
+    },
+    {
+     "figi": "BBG000B9XSK7",
+     "name": "APPLE INC",
+     "ticker": "AAPL",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG000B9XRY4",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5N8V8",
+     "securityType2": "Common Stock",
+     "securityDescription": "AAPL"
+    },
+    {
+     "figi": "BBG000B9XT70",
+     "name": "APPLE INC",
+     "ticker": "AAPL",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG000B9XRY4",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5N8V8",
+     "securityType2": "Common Stock",
+     "securityDescription": "AAPL"
+    }
+   ]
+  },
+  {
+   "data": [
+    {
+     "figi": "BBG000DWG505",
+     "name": "BERKSHIRE HATHAWAY INC-CL B",
+     "ticker": "BRK/B",
+     "exchCode": "US",
+     "compositeFIGI": "BBG000DWG505",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S90346",
+     "securityType2": "Common Stock",
+     "securityDescription": "BRK/B"
+    },
+    {
+     "figi": "BBG000DWG587",
+     "name": "BERKSHIRE HATHAWAY INC-CL B",
+     "ticker": "BRK/B",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG000DWG505",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S90346",
+     "securityType2": "Common Stock",
+     "securityDescription": "BRK/B"
+    },
+    {
+     "figi": "BBG000DWG5L2",
+     "name": "BERKSHIRE HATHAWAY INC-CL B",
+     "ticker": "BRK/B",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG000DWG505",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S90346",
+     "securityType2": "Common Stock",
+     "securityDescription": "BRK/B"
+    }
+   ]
+  },
+  {
+   "data": [
+    {
+     "figi": "BBG000BDTBL9",
+     "name": "SS SPDR S&P 500 ETF TRUST-US",
+     "ticker": "SPY",
+     "exchCode": "US",
+     "compositeFIGI": "BBG000BDTBL9",
+     "securityType": "ETP",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S72SM3",
+     "securityType2": "Mutual Fund",
+     "securityDescription": "SPY"
+    },
+    {
+     "figi": "BBG000BDTC00",
+     "name": "SS SPDR S&P 500 ETF TRUST-US",
+     "ticker": "SPY",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG000BDTBL9",
+     "securityType": "ETP",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S72SM3",
+     "securityType2": "Mutual Fund",
+     "securityDescription": "SPY"
+    },
+    {
+     "figi": "BBG000BDTC82",
+     "name": "SS SPDR S&P 500 ETF TRUST-US",
+     "ticker": "SPY",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG000BDTBL9",
+     "securityType": "ETP",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S72SM3",
+     "securityType2": "Mutual Fund",
+     "securityDescription": "SPY"
+    }
+   ]
+  },
+  {
+   "data": [
+    {
+     "figi": "BBG000BMX289",
+     "name": "COCA-COLA CO/THE",
+     "ticker": "KO",
+     "exchCode": "US",
+     "compositeFIGI": "BBG000BMX289",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5SMQ8",
+     "securityType2": "Common Stock",
+     "securityDescription": "KO"
+    },
+    {
+     "figi": "BBG000BMX2J7",
+     "name": "COCA-COLA CO/THE",
+     "ticker": "KO",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG000BMX289",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5SMQ8",
+     "securityType2": "Common Stock",
+     "securityDescription": "KO"
+    },
+    {
+     "figi": "BBG000BMX305",
+     "name": "COCA-COLA CO/THE",
+     "ticker": "KO",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG000BMX289",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG001S5SMQ8",
+     "securityType2": "Common Stock",
+     "securityDescription": "KO"
+    }
+   ]
+  },
+  {
+   "warning": "No identifier found."
+  },
+  {
+   "warning": "No identifier found."
+  },
+  {
+   "data": [
+    {
+     "figi": "BBG006G2JVL2",
+     "name": "ALIBABA GROUP HOLDING-SP ADR",
+     "ticker": "BABA",
+     "exchCode": "US",
+     "compositeFIGI": "BBG006G2JVL2",
+     "securityType": "ADR",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG006G2JWB1",
+     "securityType2": "Depositary Receipt",
+     "securityDescription": "BABA"
+    },
+    {
+     "figi": "BBG006G2JVM1",
+     "name": "ALIBABA GROUP HOLDING-SP ADR",
+     "ticker": "BABA",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG006G2JVL2",
+     "securityType": "ADR",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG006G2JWB1",
+     "securityType2": "Depositary Receipt",
+     "securityDescription": "BABA"
+    },
+    {
+     "figi": "BBG006G2JVN0",
+     "name": "ALIBABA GROUP HOLDING-SP ADR",
+     "ticker": "BABA",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG006G2JVL2",
+     "securityType": "ADR",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG006G2JWB1",
+     "securityType2": "Depositary Receipt",
+     "securityDescription": "BABA"
+    }
+   ]
+  },
+  {
+   "data": [
+    {
+     "figi": "BBG009S39JX6",
+     "name": "ALPHABET INC-CL A",
+     "ticker": "GOOGL",
+     "exchCode": "US",
+     "compositeFIGI": "BBG009S39JX6",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG009S39JY5",
+     "securityType2": "Common Stock",
+     "securityDescription": "GOOGL"
+    },
+    {
+     "figi": "BBG009S4MSH7",
+     "name": "ALPHABET INC-CL A",
+     "ticker": "GOOGL",
+     "exchCode": "UA",
+     "compositeFIGI": "BBG009S39JX6",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG009S39JY5",
+     "securityType2": "Common Stock",
+     "securityDescription": "GOOGL"
+    },
+    {
+     "figi": "BBG009S4MSJ5",
+     "name": "ALPHABET INC-CL A",
+     "ticker": "GOOGL",
+     "exchCode": "UC",
+     "compositeFIGI": "BBG009S39JX6",
+     "securityType": "Common Stock",
+     "marketSector": "Equity",
+     "shareClassFIGI": "BBG009S39JY5",
+     "securityType2": "Common Stock",
+     "securityDescription": "GOOGL"
+    }
+   ]
+  }
+ ]
+}

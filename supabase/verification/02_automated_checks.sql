@@ -1266,3 +1266,149 @@ begin
   raise notice 'OK  congress: ingest, company links, amendments, unparsed filings, RLS';
 end;
 $$;
+
+-- Funds (13F): ingest, weights, company links, re-ingest, selection, RLS ---------
+do $$
+declare
+  co      uuid;
+  fund    uuid;
+  result  jsonb;
+  payload jsonb;
+  n       integer;
+  v       numeric;
+  j       jsonb;
+begin
+  insert into public.companies (ticker, cik, company_name, logo_url) values ('FNDT-B', '0009980001', 'Fund Test Class B Co', 'https://example.com/fndt.png') returning id into co;
+
+  payload := jsonb_build_object(
+    'funds', jsonb_build_array(
+      jsonb_build_object('cik', '0009970001', 'slug', 'example-capital', 'name', 'Example Capital', 'manager', 'Pat Example',
+        'descriptor', 'A test firm.', 'website', null, 'logo_url', 'https://example.com/logo.png', 'kind', 'rule', 'note', null),
+      jsonb_build_object('cik', '0009970002', 'slug', 'broad-associates', 'name', 'Broad Associates', 'manager', '',
+        'descriptor', 'A test exception.', 'kind', 'exception', 'note', 'Followed by name.'),
+      jsonb_build_object('cik', 'not-a-cik', 'slug', 'bad', 'name', 'Ignored')),
+    'securities', jsonb_build_array(
+      jsonb_build_object('cusip', '000000109', 'ticker', 'fndt.b', 'name', 'ALPHA INDS INC', 'figi', 'BBG000000001',
+        'security_type', 'Common Stock', 'sector', 'Technology', 'sic', '3571', 'issuer_cik', '0009980001', 'mapped_by', 'openfigi', 'checked', true),
+      jsonb_build_object('cusip', '000000208', 'ticker', null, 'name', 'BRAVO HLDGS CORP', 'checked', false)),
+    'quarters', jsonb_build_array(
+      jsonb_build_object('cik', '0009970001', 'period', '2026-03-31', 'filed_date', '2026-05-15', 'first_filed', '2026-05-15', 'amended', false,
+        'total_value', 1000, 'positions', 2, 'options_value', 0, 'options_count', 0,
+        'top1_pct', 0.7, 'top5_pct', 1, 'top10_pct', 1, 'retained_pct', null, 'headline', null,
+        'filings', jsonb_build_array(jsonb_build_object('accession', '0009970001-26-000001', 'form', '13F-HR', 'amendment_type', null,
+          'filed_date', '2026-05-15', 'source_url', 'https://www.sec.gov/Archives/edgar/data/9970001/000997000126000001/0009970001-26-000001-index.htm',
+          'in_effect', true, 'row_count', 2, 'entry_total_filed', 2, 'value_total_filed', 1000, 'totals_match', true, 'thousands_assumed', false, 'parser_version', 1)),
+        'holdings', jsonb_build_array(
+          jsonb_build_object('cusip', '000000109', 'kind', 'long', 'share_type', 'SH', 'value', 700, 'shares', 70, 'weight', 0.7, 'issuer_name', 'ALPHA INDS INC', 'title_of_class', 'COM', 'source_rows', 2),
+          jsonb_build_object('cusip', '000000208', 'kind', 'long', 'share_type', 'SH', 'value', 300, 'shares', 30, 'weight', 0.3, 'issuer_name', 'BRAVO HLDGS CORP', 'title_of_class', 'CL A', 'source_rows', 1))),
+      jsonb_build_object('cik', '0009970001', 'period', '2026-06-30', 'filed_date', '2026-08-14', 'first_filed', '2026-08-14', 'amended', false,
+        'total_value', 1500, 'positions', 2, 'options_value', 400, 'options_count', 1,
+        'top1_pct', 0.6, 'top5_pct', 1, 'top10_pct', 1, 'retained_pct', 0.5,
+        'headline', jsonb_build_object('opened', 1, 'exited', 1, 'added', 1, 'trimmed', 0, 'held', 0),
+        'filings', jsonb_build_array(jsonb_build_object('accession', '0009970001-26-000002', 'form', '13F-HR', 'amendment_type', null,
+          'filed_date', '2026-08-14', 'source_url', 'https://www.sec.gov/Archives/edgar/data/9970001/000997000126000002/0009970001-26-000002-index.htm',
+          'in_effect', true, 'row_count', 3, 'totals_match', true)),
+        'holdings', jsonb_build_array(
+          jsonb_build_object('cusip', '000000109', 'kind', 'long', 'share_type', 'SH', 'value', 900, 'shares', 80, 'weight', 0.6, 'issuer_name', 'ALPHA INDS INC', 'title_of_class', 'COM', 'source_rows', 1),
+          -- A CUSIP that was not sent with the securities: it gets a row from its filed name.
+          jsonb_build_object('cusip', '000000307', 'kind', 'long', 'share_type', 'PRN', 'value', 600, 'shares', 550, 'weight', 0.4, 'issuer_name', 'CHARLIE TECHNOLOGIES INC', 'title_of_class', 'NOTE', 'source_rows', 1),
+          jsonb_build_object('cusip', '000000109', 'kind', 'call', 'share_type', 'SH', 'value', 400, 'shares', 35, 'weight', null, 'issuer_name', 'ALPHA INDS INC', 'title_of_class', 'COM', 'source_rows', 1)))),
+    'selection', jsonb_build_array(
+      jsonb_build_object('cik', '0009970001', 'tracked', true, 'rank', 1, 'reason', null),
+      jsonb_build_object('cik', '0009970002', 'tracked', false, 'rank', null, 'reason', 'no holdings report on record')),
+    'checked', jsonb_build_array('0009970001'));
+
+  result := public.ingest_fund_filings(payload);
+  assert (result ->> 'funds')::int = 2, format('funds stored: %s', result);
+  assert (result ->> 'quarters')::int = 2 and (result ->> 'holdings')::int = 5 and (result ->> 'filings')::int = 2, format('quarters stored: %s', result);
+  assert (result ->> 'linked')::int >= 1, 'a security was linked to its company';
+
+  select id into fund from public.funds where cik = '0009970001';
+  -- The fund's row repeats its newest quarter, and names its largest positions with the company's logo.
+  select to_jsonb(f) into j from public.funds f where f.id = fund;
+  assert j ->> 'latest_period' = '2026-06-30' and j ->> 'latest_filed' = '2026-08-14', format('latest quarter: %s', j);
+  assert (j ->> 'total_value')::numeric = 1500 and (j ->> 'positions')::int = 2, 'latest figures';
+  assert (j ->> 'tracked')::boolean and (j ->> 'selection_rank')::int = 1 and j ->> 'checked_at' is not null, 'selection and check time';
+  assert jsonb_array_length(j -> 'top_holdings') = 2, 'top holdings leave options out';
+  assert j -> 'top_holdings' -> 0 ->> 'ticker' = 'FNDT.B' and (j -> 'top_holdings' -> 0 ->> 'company_id')::uuid = co
+     and j -> 'top_holdings' -> 0 ->> 'logo_url' = 'https://example.com/fndt.png', format('top holding: %s', j -> 'top_holdings');
+  assert j -> 'headline' ->> 'opened' = '1', 'headline kept';
+  assert (select kind from public.funds where cik = '0009970002') = 'exception'
+     and (select manager from public.funds where cik = '0009970002') is null, 'exception stored, empty manager is null';
+  assert not exists (select 1 from public.funds where slug = 'bad'), 'a malformed fund is left out';
+
+  -- Share classes link whatever the punctuation; an option has no weight and is in no total.
+  assert (select company_id from public.securities where cusip = '000000109') = co, 'BRK.B-style ticker linked';
+  assert (select name from public.securities where cusip = '000000307') = 'CHARLIE TECHNOLOGIES INC', 'unsent CUSIP got a row';
+  assert (select checked_at from public.securities where cusip = '000000208') is null, 'an unchecked security waits for the next run';
+  select sum(weight) into v from public.fund_holdings where fund_id = fund and period = '2026-06-30';
+  assert v = 1, format('weights sum to %s', v);
+  assert (select weight from public.fund_holdings where fund_id = fund and kind = 'call') is null, 'option has no weight';
+  select sum(value) into v from public.fund_holdings where fund_id = fund and period = '2026-06-30' and kind = 'long';
+  assert v = (select total_value from public.fund_quarters where fund_id = fund and period = '2026-06-30'), 'long values add up to the total';
+
+  -- Sending a quarter again replaces it; a later run never erases a ticker with null.
+  result := public.ingest_fund_filings(jsonb_build_object(
+    'securities', jsonb_build_array(jsonb_build_object('cusip', '000000109', 'ticker', null, 'sector', null)),
+    'quarters', jsonb_build_array(payload -> 'quarters' -> 1)));
+  select count(*) into n from public.fund_holdings where fund_id = fund;
+  assert n = 5, format('re-ingest left %s holdings', n);
+  assert (select ticker from public.securities where cusip = '000000109') = 'FNDT.B'
+     and (select sector from public.securities where cusip = '000000109') = 'Technology', 'known ticker and sector survive a null';
+  select count(*) into n from public.fund_filings where fund_id = fund;
+  assert n = 2, 'filings are not duplicated';
+
+  -- What the sync reads back.
+  select count(*) into n from public.fund_known_filings() where cik = '0009970001';
+  assert n = 2, 'known filings';
+  j := public.fund_sync_state(10);
+  assert exists (select 1 from jsonb_array_elements(j -> 'funds') f where f ->> 'cik' = '0009970001' and (f ->> 'retained_pct')::numeric = 0.5), 'sync state carries the rule''s inputs';
+  assert exists (select 1 from jsonb_array_elements(j -> 'unmapped') u where u ->> 'cusip' = '000000208'), 'unmapped securities are listed';
+  assert not exists (select 1 from jsonb_array_elements(j -> 'unmapped') u where u ->> 'cusip' = '000000109'), 'mapped securities are not';
+
+  -- A payload that breaks a rule is refused whole.
+  begin
+    perform public.ingest_fund_filings(jsonb_build_object('quarters', jsonb_build_array(jsonb_build_object('cik', '0000000000', 'period', '2026-06-30'))));
+    raise exception 'a quarter for an unknown fund was stored';
+  exception when raise_exception then
+    if sqlerrm not like '%unknown fund%' then raise; end if;
+  end;
+
+  -- Anyone may read; nobody but the service role may write or call the ingest.
+  set local role anon;
+  select count(*) into n from public.fund_holdings;
+  assert n >= 5, 'anon reads holdings';
+  select count(*) into n from public.funds where tracked;
+  assert n >= 1, 'anon reads funds';
+  perform 1 from public.fund_quarters;
+  perform 1 from public.fund_filings;
+  perform 1 from public.securities;
+  begin
+    insert into public.funds (cik, slug, name) values ('0009970009', 'nope', 'Nope');
+    raise exception 'anon inserted a fund';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.fund_holdings;
+    raise exception 'anon deleted holdings';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.securities set ticker = 'X';
+    raise exception 'anon changed a security';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ingest_fund_filings('{}'::jsonb);
+    raise exception 'anon called the ingest';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.fund_sync_state(1);
+    raise exception 'anon read the sync state';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  raise notice 'OK  funds: ingest, weights, company links, re-ingest, selection, RLS';
+end;
+$$;
