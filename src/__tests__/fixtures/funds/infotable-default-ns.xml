@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<informationTable xmlns="http://www.sec.gov/edgar/document/thirteenf/informationtable">
+  <infoTable>
+    <nameOfIssuer>DELTA &amp; ECHO CO</nameOfIssuer>
+    <titleOfClass>COM</titleOfClass>
+    <cusip>406</cusip>
+    <figi>BBG000000000</figi>
+    <value>1,250,000</value>
+    <shrsOrPrnAmt><sshPrnamt>25,000</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt>
+    <investmentDiscretion>SOLE</investmentDiscretion>
+    <votingAuthority><Sole>25000</Sole><Shared>0</Shared><None>0</None></votingAuthority>
+  </infoTable>
+  <infoTable>
+    <nameOfIssuer>FOXTROT PLC</nameOfIssuer>
+    <titleOfClass>SPONSORED ADS</titleOfClass>
+    <cusip>00000 050 5</cusip>
+    <value>800000.00</value>
+    <shrsOrPrnAmt><sshPrnamt>10000</sshPrnamt><sshPrnamtType>sh</sshPrnamtType></shrsOrPrnAmt>
+    <investmentDiscretion>sole</investmentDiscretion>
+    <votingAuthority><Sole>10000</Sole><Shared>0</Shared><None>0</None></votingAuthority>
+  </infoTable>
+  <infoTable>
+    <nameOfIssuer>GOLF ENERGY CORP</nameOfIssuer>
+    <titleOfClass>COM</titleOfClass>
+    <cusip>000000600</cusip>
+    <value>400000</value>
+    <shrsOrPrnAmt><sshPrnamt>8000</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt>
+    <investmentDiscretion>SOLE</investmentDiscretion>
+    <votingAuthority><Sole>8000</Sole><Shared>0</Shared><None>0</None></votingAuthority>
+  </infoTable>
+  <infoTable>
+    <nameOfIssuer>NO CUSIP INC</nameOfIssuer>
+    <titleOfClass>COM</titleOfClass>
+    <cusip></cusip>
+    <value>100</value>
+    <shrsOrPrnAmt><sshPrnamt>1</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt>
+  </infoTable>
+  <infoTable>
+    <nameOfIssuer>NO VALUE INC</nameOfIssuer>
+    <titleOfClass>COM</titleOfClass>
+    <cusip>000000703</cusip>
+    <value>n/a</value>
+    <shrsOrPrnAmt><sshPrnamt>1</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt>
+  </infoTable>
+</informationTable>

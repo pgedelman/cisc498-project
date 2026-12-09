@@ -1,0 +1,261 @@
+{
+ "recorded": "2026-10-29",
+ "model": "claude-haiku-5-5",
+ "filing": "Intel 10-K FY2025 vs FY2024",
+ "responses": [
+  {
+   "section": "risk_factors",
+   "retry": false,
+   "output": {
+    "section": "risk_factors",
+    "data": {
+     "items": [
+      {
+       "kind": "risk",
+       "title": "Intel may pause next-gen 14A chip process without an external customer",
+       "why_it_matters": "If Intel cannot land a major outside foundry customer, it may stop developing its next leading-edge manufacturing node, which could trigger large asset write-downs and wind-down costs.",
+       "quote": "If we are unable to secure a significant external customer for our Intel 14A node, we may pause or discontinue development of Intel 14A and subsequent next generation leading-edge nodes. We have been unsuccessful to date in securing any significant external foundry customers for any of our nodes and our prospects for securing a significant external foundry customer for Intel 14A are uncertain.",
+       "severity": "high",
+       "category": "demand"
+      },
+      {
+       "kind": "risk",
+       "title": "Large impairment risk on over $100 billion of factory assets",
+       "why_it_matters": "Intel holds over $100 billion of property, plant and equipment, mostly for its foundry business, and says a pause would likely cause significant impairments that hit results.",
+       "quote": "We had over $100 billion of property, plant and equipment, net on our balance sheet as of December 27, 2025, the substantial majority of which we estimate relate to our foundry business. If we were to pause or discontinue the design, development and manufacturing of Intel 14A and other next generation leading-edge nodes, we would expect to incur significant material impairments with respect to foundry assets that may impact our results of operations.",
+       "severity": "high",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "U.S. government equity stake dilutes existing shareholders",
+       "why_it_matters": "Shares were issued to the U.S. government at a discount to market and a warrant could add more, diluting current holders and reducing their voting influence.",
+       "quote": "The issuance of shares of common stock to the U.S. government at a discount to the current market price is dilutive to existing stockholders, and stockholders may suffer significant additional dilution if the conditions to the warrant are triggered and the warrant is exercised. The U.S. government has agreed to vote its shares of common stock as recommended by our board of directors, subject to applicable law and exceptions to protect the U.S. government\u2019s interests.",
+       "severity": "high",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "Government deal could be challenged and grant funding may be lost",
+       "why_it_matters": "Parts of the government transactions could be voided by courts or other agencies, and converting grants into equity removes future grant funding that lowered Intel's operating costs.",
+       "quote": "The legislative, judicial or executive branches of the U.S. government could determine in the future that all or a portion of the transactions were unauthorized, void or voidable. The transactions eliminate our contractual rights to receive future funds under the commercial CHIPS Act agreement and Secure Enclave agreement in the form of grants and may limit our ability to secure grants from government entities in the future.",
+       "severity": "high",
+       "category": "legal"
+      },
+      {
+       "kind": "risk",
+       "title": "Trade restrictions and China competition are cutting sales",
+       "why_it_matters": "Expanded U.S. export controls and Chinese retaliation have reduced Intel's sales in its largest market, and Chinese chipmakers are investing to compete with it.",
+       "quote": "These restrictions have in some instances reduced our sales and in a number of instances required specific governmental authorizations or exceptions. In addition, a number of semiconductor companies in China, including SMIC, are making significant investments, in many instances with the support of the Chinese government, in advanced semiconductor technologies to enable such companies to develop products and technologies that compete with ours.",
+       "severity": "high",
+       "category": "regulation"
+      },
+      {
+       "kind": "risk",
+       "title": "Israel conflict could halt key chip factory producing most revenue products",
+       "why_it_matters": "A significant portion of revenue comes from products made at the Israel facility, which is not insured for war-related business interruption, so hostilities could seriously hurt sales.",
+       "quote": "As a significant portion of our revenues are generated from products using our Intel 7 node that are manufactured at our fabrication facility in Israel and we are not insured for business interruptions resulting from war or political violence, a disruption of that facility could have a significant adverse impact on our business.",
+       "severity": "high",
+       "category": "operations"
+      },
+      {
+       "kind": "risk",
+       "title": "Disaggregated chip designs depend on TSMC supply and add complexity",
+       "why_it_matters": "Newer products use tiles made by rival TSMC, so any supply interruption could stop Intel from finishing those products for a long time.",
+       "quote": "To the extent there is any interruption in the supply of tiles manufactured by TSMC or any other third-party foundry supplier, whether as a result of a dispute or otherwise, we would be unable to complete assembly of complete products requiring such tiles until such time as we could design and manufacture replacement tiles and source such tiles from an alternative supplier, which would likely involve a substantial delay given the bespoke design of each tile to the particular manufacturing process utilized.",
+       "severity": "medium",
+       "category": "supply_chain"
+      },
+      {
+       "kind": "risk",
+       "title": "Intel is well behind rivals in AI and faces stronger competitors",
+       "why_it_matters": "Demand for AI products is uncertain, and rivals have far greater resources and are further ahead in AI, which could hurt Intel's product sales.",
+       "quote": "The markets and use cases for products with AI capabilities have been rapidly evolving, are difficult to predict, and may impact demand for our products. In addition, many of our competitors have substantially greater financial resources than us, are making substantially greater investments in AI than we are, including through internal development and through acquisitions and hiring and retention of talent, and are further along in their development of AI technologies than we are.",
+       "severity": "medium",
+       "category": "competition"
+      }
+     ]
+    }
+   },
+   "raw": "{\"items\":[{\"kind\":\"risk\",\"title\":\"Intel may pause next-gen 14A chip process without an external customer\",\"why_it_matters\":\"If Intel cannot land a major outside foundry customer, it may stop developing its next leading-edge manufacturing node, which could trigger large asset write-downs and wind-down costs.\",\"quote\":\"If we are unable to secure a significant external customer for our Intel 14A node, we may pause or discontinue development of Intel 14A and subsequent next generation leading-edge nodes. We have been unsuccessful to date in securing any significant external foundry customers for any of our nodes and our prospects for securing a significant external foundry customer for Intel 14A are uncertain.\",\"severity\":\"high\",\"category\":\"demand\"},{\"kind\":\"risk\",\"title\":\"Large impairment risk on over $100 billion of factory assets\",\"why_it_matters\":\"Intel holds over $100 billion of property, plant and equipment, mostly for its foundry business, and says a pause would likely cause significant impairments that hit results.\",\"quote\":\"We had over $100 billion of property, plant and equipment, net on our balance sheet as of December 27, 2025, the substantial majority of which we estimate relate to our foundry business. If we were to pause or discontinue the design, development and manufacturing of Intel 14A and other next generation leading-edge nodes, we would expect to incur significant material impairments with respect to foundry assets that may impact our results of operations.\",\"severity\":\"high\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"U.S. government equity stake dilutes existing shareholders\",\"why_it_matters\":\"Shares were issued to the U.S. government at a discount to market and a warrant could add more, diluting current holders and reducing their voting influence.\",\"quote\":\"The issuance of shares of common stock to the U.S. government at a discount to the current market price is dilutive to existing stockholders, and stockholders may suffer significant additional dilution if the conditions to the warrant are triggered and the warrant is exercised. The U.S. government has agreed to vote its shares of common stock as recommended by our board of directors, subject to applicable law and exceptions to protect the U.S. government\u2019s interests.\",\"severity\":\"high\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"Government deal could be challenged and grant funding may be lost\",\"why_it_matters\":\"Parts of the government transactions could be voided by courts or other agencies, and converting grants into equity removes future grant funding that lowered Intel's operating costs.\",\"quote\":\"The legislative, judicial or executive branches of the U.S. government could determine in the future that all or a portion of the transactions were unauthorized, void or voidable. The transactions eliminate our contractual rights to receive future funds under the commercial CHIPS Act agreement and Secure Enclave agreement in the form of grants and may limit our ability to secure grants from government entities in the future.\",\"severity\":\"high\",\"category\":\"legal\"},{\"kind\":\"risk\",\"title\":\"Trade restrictions and China competition are cutting sales\",\"why_it_matters\":\"Expanded U.S. export controls and Chinese retaliation have reduced Intel's sales in its largest market, and Chinese chipmakers are investing to compete with it.\",\"quote\":\"These restrictions have in some instances reduced our sales and in a number of instances required specific governmental authorizations or exceptions. In addition, a number of semiconductor companies in China, including SMIC, are making significant investments, in many instances with the support of the Chinese government, in advanced semiconductor technologies to enable such companies to develop products and technologies that compete with ours.\",\"severity\":\"high\",\"category\":\"regulation\"},{\"kind\":\"risk\",\"title\":\"Israel conflict could halt key chip factory producing most revenue products\",\"why_it_matters\":\"A significant portion of revenue comes from products made at the Israel facility, which is not insured for war-related business interruption, so hostilities could seriously hurt sales.\",\"quote\":\"As a significant portion of our revenues are generated from products using our Intel 7 node that are manufactured at our fabrication facility in Israel and we are not insured for business interruptions resulting from war or political violence, a disruption of that facility could have a significant adverse impact on our business.\",\"severity\":\"high\",\"category\":\"operations\"},{\"kind\":\"risk\",\"title\":\"Disaggregated chip designs depend on TSMC supply and add complexity\",\"why_it_matters\":\"Newer products use tiles made by rival TSMC, so any supply interruption could stop Intel from finishing those products for a long time.\",\"quote\":\"To the extent there is any interruption in the supply of tiles manufactured by TSMC or any other third-party foundry supplier, whether as a result of a dispute or otherwise, we would be unable to complete assembly of complete products requiring such tiles until such time as we could design and manufacture replacement tiles and source such tiles from an alternative supplier, which would likely involve a substantial delay given the bespoke design of each tile to the particular manufacturing process utilized.\",\"severity\":\"medium\",\"category\":\"supply_chain\"},{\"kind\":\"risk\",\"title\":\"Intel is well behind rivals in AI and faces stronger competitors\",\"why_it_matters\":\"Demand for AI products is uncertain, and rivals have far greater resources and are further ahead in AI, which could hurt Intel's product sales.\",\"quote\":\"The markets and use cases for products with AI capabilities have been rapidly evolving, are difficult to predict, and may impact demand for our products. In addition, many of our competitors have substantially greater financial resources than us, are making substantially greater investments in AI than we are, including through internal development and through acquisitions and hiring and retention of talent, and are further along in their development of AI technologies than we are.\",\"severity\":\"medium\",\"category\":\"competition\"}]}",
+   "call": {
+    "model": "claude-haiku-5-5",
+    "inputTokens": 9534,
+    "outputTokens": 1875,
+    "costUsd": 0.001891,
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "section": "risk_factors",
+   "retry": true,
+   "output": {
+    "section": "risk_factors",
+    "data": {
+     "items": [
+      {
+       "kind": "risk",
+       "title": "Intel may pause next-gen 14A chip process without an external customer",
+       "why_it_matters": "If Intel cannot land a major outside foundry customer, it may stop developing its next leading-edge manufacturing node, which could trigger large asset write-downs and wind-down costs.",
+       "quote": "If we are unable to secure a significant external customer for our Intel 14A node, we may pause or discontinue development of Intel 14A and subsequent next generation leading-edge nodes.",
+       "severity": "high",
+       "category": "demand"
+      },
+      {
+       "kind": "risk",
+       "title": "Large impairment risk on over $100 billion of factory assets",
+       "why_it_matters": "Intel holds over $100 billion of property, plant and equipment, mostly for its foundry business, and says a pause would likely cause significant impairments that hit results.",
+       "quote": "We had over $100 billion of property, plant and equipment, net on our balance sheet as of December 27, 2025, the substantial majority of which we estimate relate to our foundry business.",
+       "severity": "high",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "U.S. government equity stake dilutes existing shareholders",
+       "why_it_matters": "Shares were issued to the U.S. government at a discount to market and a warrant could add more, diluting current holders and reducing their voting influence.",
+       "quote": "The issuance of shares of common stock to the U.S. government at a discount to the current market price is dilutive to existing stockholders, and stockholders may suffer significant additional dilution if the conditions to the warrant are triggered and the warrant is exercised.",
+       "severity": "high",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "Government deal could be challenged and grant funding may be lost",
+       "why_it_matters": "Parts of the government transactions could be voided by courts or other agencies, and converting grants into equity removes future grant funding that lowered Intel's operating costs.",
+       "quote": "The legislative, judicial or executive branches of the U.S. government could determine in the future that all or a portion of the transactions were unauthorized, void or voidable.",
+       "severity": "high",
+       "category": "legal"
+      },
+      {
+       "kind": "risk",
+       "title": "Trade restrictions and China competition are cutting sales",
+       "why_it_matters": "Expanded U.S. export controls and Chinese retaliation have reduced Intel's sales in its largest market, and Chinese chipmakers are investing to compete with it.",
+       "quote": "These restrictions have in some instances reduced our sales and in a number of instances required specific governmental authorizations or exceptions.",
+       "severity": "high",
+       "category": "regulation"
+      },
+      {
+       "kind": "risk",
+       "title": "Israel conflict could halt key chip factory producing most revenue products",
+       "why_it_matters": "A significant portion of revenue comes from products made at the Israel facility, which is not insured for war-related business interruption, so hostilities could seriously hurt sales.",
+       "quote": "As a significant portion of our revenues are generated from products using our Intel 7 node that are manufactured at our fabrication facility in Israel and we are not insured for business interruptions resulting from war or political violence, a disruption of that facility could have a significant adverse impact on our business.",
+       "severity": "high",
+       "category": "operations"
+      },
+      {
+       "kind": "risk",
+       "title": "Disaggregated chip designs depend on TSMC supply and add complexity",
+       "why_it_matters": "Newer products use tiles made by rival TSMC, so any supply interruption could stop Intel from finishing those products for a long time.",
+       "quote": "To the extent there is any interruption in the supply of tiles manufactured by TSMC or any other third-party foundry supplier, whether as a result of a dispute or otherwise, we would be unable to complete assembly of complete products requiring such tiles until such time as we could design and manufacture replacement tiles and source such tiles from an alternative supplier, which would likely involve a substantial delay given the bespoke design of each tile to the particular manufacturing process utilized.",
+       "severity": "medium",
+       "category": "supply_chain"
+      },
+      {
+       "kind": "risk",
+       "title": "Rivals are further ahead in AI with far greater resources",
+       "why_it_matters": "Demand for AI products is uncertain, and rivals have far greater resources and are further ahead in AI, which could hurt Intel's product sales.",
+       "quote": "The markets and use cases for products with AI capabilities have been rapidly evolving, are difficult to predict, and may impact demand for our products.",
+       "severity": "medium",
+       "category": "competition"
+      }
+     ]
+    }
+   },
+   "raw": "{\"items\":[{\"kind\":\"risk\",\"title\":\"Intel may pause next-gen 14A chip process without an external customer\",\"why_it_matters\":\"If Intel cannot land a major outside foundry customer, it may stop developing its next leading-edge manufacturing node, which could trigger large asset write-downs and wind-down costs.\",\"quote\":\"If we are unable to secure a significant external customer for our Intel 14A node, we may pause or discontinue development of Intel 14A and subsequent next generation leading-edge nodes.\",\"severity\":\"high\",\"category\":\"demand\"},{\"kind\":\"risk\",\"title\":\"Large impairment risk on over $100 billion of factory assets\",\"why_it_matters\":\"Intel holds over $100 billion of property, plant and equipment, mostly for its foundry business, and says a pause would likely cause significant impairments that hit results.\",\"quote\":\"We had over $100 billion of property, plant and equipment, net on our balance sheet as of December 27, 2025, the substantial majority of which we estimate relate to our foundry business.\",\"severity\":\"high\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"U.S. government equity stake dilutes existing shareholders\",\"why_it_matters\":\"Shares were issued to the U.S. government at a discount to market and a warrant could add more, diluting current holders and reducing their voting influence.\",\"quote\":\"The issuance of shares of common stock to the U.S. government at a discount to the current market price is dilutive to existing stockholders, and stockholders may suffer significant additional dilution if the conditions to the warrant are triggered and the warrant is exercised.\",\"severity\":\"high\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"Government deal could be challenged and grant funding may be lost\",\"why_it_matters\":\"Parts of the government transactions could be voided by courts or other agencies, and converting grants into equity removes future grant funding that lowered Intel's operating costs.\",\"quote\":\"The legislative, judicial or executive branches of the U.S. government could determine in the future that all or a portion of the transactions were unauthorized, void or voidable.\",\"severity\":\"high\",\"category\":\"legal\"},{\"kind\":\"risk\",\"title\":\"Trade restrictions and China competition are cutting sales\",\"why_it_matters\":\"Expanded U.S. export controls and Chinese retaliation have reduced Intel's sales in its largest market, and Chinese chipmakers are investing to compete with it.\",\"quote\":\"These restrictions have in some instances reduced our sales and in a number of instances required specific governmental authorizations or exceptions.\",\"severity\":\"high\",\"category\":\"regulation\"},{\"kind\":\"risk\",\"title\":\"Israel conflict could halt key chip factory producing most revenue products\",\"why_it_matters\":\"A significant portion of revenue comes from products made at the Israel facility, which is not insured for war-related business interruption, so hostilities could seriously hurt sales.\",\"quote\":\"As a significant portion of our revenues are generated from products using our Intel 7 node that are manufactured at our fabrication facility in Israel and we are not insured for business interruptions resulting from war or political violence, a disruption of that facility could have a significant adverse impact on our business.\",\"severity\":\"high\",\"category\":\"operations\"},{\"kind\":\"risk\",\"title\":\"Disaggregated chip designs depend on TSMC supply and add complexity\",\"why_it_matters\":\"Newer products use tiles made by rival TSMC, so any supply interruption could stop Intel from finishing those products for a long time.\",\"quote\":\"To the extent there is any interruption in the supply of tiles manufactured by TSMC or any other third-party foundry supplier, whether as a result of a dispute or otherwise, we would be unable to complete assembly of complete products requiring such tiles until such time as we could design and manufacture replacement tiles and source such tiles from an alternative supplier, which would likely involve a substantial delay given the bespoke design of each tile to the particular manufacturing process utilized.\",\"severity\":\"medium\",\"category\":\"supply_chain\"},{\"kind\":\"risk\",\"title\":\"Rivals are further ahead in AI with far greater resources\",\"why_it_matters\":\"Demand for AI products is uncertain, and rivals have far greater resources and are further ahead in AI, which could hurt Intel's product sales.\",\"quote\":\"The markets and use cases for products with AI capabilities have been rapidly evolving, are difficult to predict, and may impact demand for our products.\",\"severity\":\"medium\",\"category\":\"competition\"}]}",
+   "call": {
+    "model": "claude-haiku-5-5",
+    "inputTokens": 11992,
+    "outputTokens": 2527,
+    "costUsd": 0.002463,
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "section": "mdna",
+   "retry": false,
+   "output": {
+    "section": "mdna",
+    "data": {
+     "summary": "Intel's 2025 revenue was roughly flat at $52.9B, while operating losses narrowed sharply as restructuring cut costs and 2024 impairments did not repeat. Cash rose to $14.27B, helped by government funding, the Altera sale and share sales to NVIDIA and SoftBank, but supply constraints and a credit downgrade weigh on the outlook.",
+     "outlook": "stable",
+     "items": [
+      {
+       "kind": "risk",
+       "title": "Supply shortages expected to limit sales into 2026",
+       "why_it_matters": "Intel says wafer supply constraints cut client and server sales in Q4 2025 and expects them to persist into 2026, most severely in Q1, limiting its ability to meet demand.",
+       "quote": "We expect these supply constraints to persist into 2026, with the most severe constraints impacting Q1 2026, limiting our ability to fully meet customer demand.",
+       "severity": "high",
+       "category": "operations"
+      },
+      {
+       "kind": "risk",
+       "title": "Credit rating cut to BBB, raising future borrowing costs",
+       "why_it_matters": "A major rating agency downgraded Intel's credit rating in August 2025, which may make borrowing more expensive and harder to access.",
+       "quote": "In August 2025, a major credit rating agency downgraded our corporate credit rating from BBB+ to BBB, citing execution risks tied to our technology roadmap and foundry strategy, delayed deleveraging and weaker than expected demand for our offerings. The downgrade may affect our future borrowing costs and access to capital markets.",
+       "severity": "medium",
+       "category": "financial"
+      },
+      {
+       "kind": "risk",
+       "title": "Future 14A chip node depends on landing a major outside customer",
+       "why_it_matters": "Without a significant external customer for Intel 14A, the company may pause or drop that node and related manufacturing expansion projects.",
+       "quote": "However, if we are unable to secure a significant external customer and meet important customer milestones for Intel 14A, we face the prospect that it will not be economical to develop and manufacture Intel 14A and successor leading-edge nodes on a go-forward basis. In such event, we may pause or discontinue our pursuit of Intel 14A and successor nodes and various of our manufacturing expansion projects.",
+       "severity": "high",
+       "category": "technology"
+      },
+      {
+       "kind": "risk",
+       "title": "Large non-cash charges from unused factory assets and restructuring",
+       "why_it_matters": "Intel took $950 million of impairments on manufacturing assets with no remaining use and $2.2 billion of restructuring charges in 2025, reflecting costs of shrinking the business.",
+       "quote": "These non-cash charges of $950 million, net of certain items, were recorded to cost of sales in 2025, impacting the results for our Intel Foundry segment.",
+       "severity": "medium",
+       "category": "operations"
+      },
+      {
+       "kind": "risk",
+       "title": "Share count jumped 15% after government and private share issuances",
+       "why_it_matters": "Intel issued shares to the U.S. government and to NVIDIA and SoftBank, which dilutes existing shareholders' ownership of the company.",
+       "quote": "we issued to the DOC 275 million shares of our common stock and a warrant to purchase up to 241 million shares of our common stock at $20.00 per share if we were to cease to directly or indirectly own at least 51% of our Intel Foundry business; and",
+       "severity": "medium",
+       "category": "financial"
+      },
+      {
+       "kind": "positive",
+       "title": "Headcount cuts lowered operating expenses and narrowed the loss",
+       "why_it_matters": "Research and development and marketing expenses fell 17% and 16%, largely from lower payroll after restructuring, helping operating results improve.",
+       "quote": "Total R&D and MG&A expenses for 2025 were $18.4 billion, down 17% compared to 2024.",
+       "severity": null,
+       "category": "operations"
+      },
+      {
+       "kind": "positive",
+       "title": "NVIDIA and SoftBank invested $7 billion in share sales",
+       "why_it_matters": "Private sales of common stock to NVIDIA for $5.0 billion and SoftBank for $2.0 billion brought in cash to fund manufacturing and AI investments.",
+       "quote": "on September 15, 2025, we entered into an agreement with NVIDIA to issue and sell to NVIDIA 215 million shares of our common stock at $23.28 per share for an aggregate cash purchase price of $5.0 billion.",
+       "severity": null,
+       "category": "financial"
+      },
+      {
+       "kind": "positive",
+       "title": "Server revenue grew on hyperscale customer demand",
+       "why_it_matters": "DCAI revenue rose 5% as data center customers bought more server chips, and the segment's operating income improved by $2.0 billion.",
+       "quote": "DCAI revenue increased 5% from 2024 driven by higher server revenue due to higher hyperscale customer-related demand and higher product revenue from higher networking customer-related demand.",
+       "severity": null,
+       "category": "demand"
+      }
+     ]
+    }
+   },
+   "raw": "{\"summary\":\"Intel's 2025 revenue was roughly flat at $52.9B, while operating losses narrowed sharply as restructuring cut costs and 2024 impairments did not repeat. Cash rose to $14.27B, helped by government funding, the Altera sale and share sales to NVIDIA and SoftBank, but supply constraints and a credit downgrade weigh on the outlook.\",\"outlook\":\"stable\",\"items\":[{\"kind\":\"risk\",\"title\":\"Supply shortages expected to limit sales into 2026\",\"why_it_matters\":\"Intel says wafer supply constraints cut client and server sales in Q4 2025 and expects them to persist into 2026, most severely in Q1, limiting its ability to meet demand.\",\"quote\":\"We expect these supply constraints to persist into 2026, with the most severe constraints impacting Q1 2026, limiting our ability to fully meet customer demand.\",\"severity\":\"high\",\"category\":\"operations\"},{\"kind\":\"risk\",\"title\":\"Credit rating cut to BBB, raising future borrowing costs\",\"why_it_matters\":\"A major rating agency downgraded Intel's credit rating in August 2025, which may make borrowing more expensive and harder to access.\",\"quote\":\"In August 2025, a major credit rating agency downgraded our corporate credit rating from BBB+ to BBB, citing execution risks tied to our technology roadmap and foundry strategy, delayed deleveraging and weaker than expected demand for our offerings. The downgrade may affect our future borrowing costs and access to capital markets.\",\"severity\":\"medium\",\"category\":\"financial\"},{\"kind\":\"risk\",\"title\":\"Future 14A chip node depends on landing a major outside customer\",\"why_it_matters\":\"Without a significant external customer for Intel 14A, the company may pause or drop that node and related manufacturing expansion projects.\",\"quote\":\"However, if we are unable to secure a significant external customer and meet important customer milestones for Intel 14A, we face the prospect that it will not be economical to develop and manufacture Intel 14A and successor leading-edge nodes on a go-forward basis. In such event, we may pause or discontinue our pursuit of Intel 14A and successor nodes and various of our manufacturing expansion projects.\",\"severity\":\"high\",\"category\":\"technology\"},{\"kind\":\"risk\",\"title\":\"Large non-cash charges from unused factory assets and restructuring\",\"why_it_matters\":\"Intel took $950 million of impairments on manufacturing assets with no remaining use and $2.2 billion of restructuring charges in 2025, reflecting costs of shrinking the business.\",\"quote\":\"These non-cash charges of $950 million, net of certain items, were recorded to cost of sales in 2025, impacting the results for our Intel Foundry segment.\",\"severity\":\"medium\",\"category\":\"operations\"},{\"kind\":\"risk\",\"title\":\"Share count jumped 15% after government and private share issuances\",\"why_it_matters\":\"Intel issued shares to the U.S. government and to NVIDIA and SoftBank, which dilutes existing shareholders' ownership of the company.\",\"quote\":\"we issued to the DOC 275 million shares of our common stock and a warrant to purchase up to 241 million shares of our common stock at $20.00 per share if we were to cease to directly or indirectly own at least 51% of our Intel Foundry business; and\",\"severity\":\"medium\",\"category\":\"financial\"},{\"kind\":\"positive\",\"title\":\"Headcount cuts lowered operating expenses and narrowed the loss\",\"why_it_matters\":\"Research and development and marketing expenses fell 17% and 16%, largely from lower payroll after restructuring, helping operating results improve.\",\"quote\":\"Total R&D and MG&A expenses for 2025 were $18.4 billion, down 17% compared to 2024.\",\"severity\":null,\"category\":\"operations\"},{\"kind\":\"positive\",\"title\":\"NVIDIA and SoftBank invested $7 billion in share sales\",\"why_it_matters\":\"Private sales of common stock to NVIDIA for $5.0 billion and SoftBank for $2.0 billion brought in cash to fund manufacturing and AI investments.\",\"quote\":\"on September 15, 2025, we entered into an agreement with NVIDIA to issue and sell to NVIDIA 215 million shares of our common stock at $23.28 per share for an aggregate cash purchase price of $5.0 billion.\",\"severity\":null,\"category\":\"financial\"},{\"kind\":\"positive\",\"title\":\"Server revenue grew on hyperscale customer demand\",\"why_it_matters\":\"DCAI revenue rose 5% as data center customers bought more server chips, and the segment's operating income improved by $2.0 billion.\",\"quote\":\"DCAI revenue increased 5% from 2024 driven by higher server revenue due to higher hyperscale customer-related demand and higher product revenue from higher networking customer-related demand.\",\"severity\":null,\"category\":\"demand\"}]}",
+   "call": {
+    "model": "claude-haiku-5-5",
+    "inputTokens": 16728,
+    "outputTokens": 1608,
+    "costUsd": 0.002477,
+    "ok": true,
+    "error": null
+   }
+  }
+ ]
+}

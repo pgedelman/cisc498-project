@@ -1,0 +1,130 @@
+<SEC-DOCUMENT>0009999991-22-000031.txt : 20221114
+<SEC-HEADER>0009999991-22-000031.hdr.sgml : 20221114
+<ACCEPTANCE-DATETIME>20221114161502
+ACCESSION NUMBER:		0009999991-22-000031
+CONFORMED SUBMISSION TYPE:	13F-HR
+PUBLIC DOCUMENT COUNT:		2
+CONFORMED PERIOD OF REPORT:	20220930
+FILED AS OF DATE:		20221114
+DATE AS OF CHANGE:		20221114
+EFFECTIVENESS DATE:		20221114
+
+FILER:
+
+	COMPANY DATA:	
+		COMPANY CONFORMED NAME:			EXAMPLE CAPITAL MANAGEMENT LP
+		CENTRAL INDEX KEY:			0009999991
+		ORGANIZATION NAME:           	
+		IRS NUMBER:				000000000
+		STATE OF INCORPORATION:			DE
+		FISCAL YEAR END:			1231
+
+	FILING VALUES:
+		FORM TYPE:		13F-HR
+		SEC ACT:		1934 Act
+		SEC FILE NUMBER:	028-99999
+		FILM NUMBER:		99999999
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>13F-HR
+<SEQUENCE>1
+<FILENAME>primary_doc.xml
+<TEXT>
+<XML>
+<?xml version="1.0" encoding="UTF-8"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/thirteenffiler" xmlns:com="http://www.sec.gov/edgar/common">
+<headerData>
+<submissionType>13F-HR</submissionType>
+<filerInfo>
+<liveTestFlag>LIVE</liveTestFlag>
+<filer>
+<credentials>
+<cik>0009999991</cik>
+<ccc>XXXXXXXX</ccc>
+</credentials>
+</filer>
+<periodOfReport>09-30-2022</periodOfReport>
+</filerInfo>
+</headerData>
+<formData>
+<coverPage>
+<reportCalendarOrQuarter>09-30-2022</reportCalendarOrQuarter>
+<isAmendment>false</isAmendment>
+<filingManager>
+<name>EXAMPLE CAPITAL MANAGEMENT LP</name>
+<address>
+<com:street1>1 EXAMPLE STREET</com:street1>
+<com:city>NEW YORK</com:city>
+<com:stateOrCountry>NY</com:stateOrCountry>
+<com:zipCode>10001</com:zipCode>
+</address>
+</filingManager>
+<reportType>13F HOLDINGS REPORT</reportType>
+<form13FFileNumber>028-99999</form13FFileNumber>
+<provideInfoForInstruction5>N</provideInfoForInstruction5>
+</coverPage>
+<signatureBlock>
+<name>A. Signatory</name>
+<title>Chief Compliance Officer</title>
+<phone>212-555-0100</phone>
+<signature>/s/ A. Signatory</signature>
+<city>New York</city>
+<stateOrCountry>NY</stateOrCountry>
+<signatureDate>11-14-2022</signatureDate>
+</signatureBlock>
+<summaryPage>
+<otherIncludedManagersCount>0</otherIncludedManagersCount>
+<tableEntryTotal>2</tableEntryTotal>
+<tableValueTotal>950000</tableValueTotal>
+<isConfidentialOmitted>false</isConfidentialOmitted>
+</summaryPage>
+</formData>
+</edgarSubmission>
+</XML>
+</TEXT>
+</DOCUMENT>
+<DOCUMENT>
+<TYPE>INFORMATION TABLE
+<SEQUENCE>2
+<FILENAME>infotable.xml
+<TEXT>
+<XML>
+<?xml version="1.0" encoding="UTF-8"?>
+<informationTable xmlns="http://www.sec.gov/edgar/document/thirteenf/informationtable">
+<infoTable>
+<nameOfIssuer>ALPHA INDS INC</nameOfIssuer>
+<titleOfClass>COM</titleOfClass>
+<cusip>000000109</cusip>
+<value>800000</value>
+<shrsOrPrnAmt>
+<sshPrnamt>4000000</sshPrnamt>
+<sshPrnamtType>SH</sshPrnamtType>
+</shrsOrPrnAmt>
+<investmentDiscretion>SOLE</investmentDiscretion>
+<votingAuthority>
+<Sole>4000000</Sole>
+<Shared>0</Shared>
+<None>0</None>
+</votingAuthority>
+</infoTable>
+<infoTable>
+<nameOfIssuer>BRAVO HLDGS CORP</nameOfIssuer>
+<titleOfClass>CL A</titleOfClass>
+<cusip>000000208</cusip>
+<value>150000</value>
+<shrsOrPrnAmt>
+<sshPrnamt>500000</sshPrnamt>
+<sshPrnamtType>SH</sshPrnamtType>
+</shrsOrPrnAmt>
+<investmentDiscretion>SOLE</investmentDiscretion>
+<votingAuthority>
+<Sole>500000</Sole>
+<Shared>0</Shared>
+<None>0</None>
+</votingAuthority>
+</infoTable>
+</informationTable>
+</XML>
+</TEXT>
+</DOCUMENT>
+</SEC-DOCUMENT>

@@ -1,0 +1,19 @@
+Prefix	Last	First	Suffix	FilingType	StateDst	Year	FilingDate	DocID
+Hon.	DelBene	Suzan K.		P	WA01	2026	1/12/2026	20033766
+Hon.	Donalds	Byron		P	FL19	2026	1/9/2026	20033780
+Hon.	Fleischmann	Charles J. "Chuck"		P	TN03	2026	2/9/2026	8221321
+Hon.	Fleischmann	Charles J. "Chuck"		P	TN03	2026	8/12/2026	9116290
+Hon.	Matsui	Doris O.		P	CA07	2026	1/9/2026	20033695
+Hon.	McCormick	Richard Dean Dr		P	GA06	2026	10/14/2026	20035651
+Hon.	Pelosi	Nancy		P	CA11	2026	1/23/2026	20033725
+Hon.	Pelosi	Nancy		P	CA11	2026	6/23/2026	20034836
+Hon.	Sanchez	Linda T.		P	CA38	2026	1/9/2026	20033755
+Hon.	Smucker	Lloyd K.		P	PA11	2026	4/30/2026	20019182
+	Aaron	Richard		W	MI04	2026	4/15/2026	8068
+	Abdulle	Abdisallam		C	MN02	2026	6/11/2026	10078673
+	Abdulle	Abdisallam		X	MN02	2026	5/20/2026	30028196
+	Abel	William P.		C	TX31	2026	5/13/2026	10078016
+	Abu-Ghazalah	Maad		C	NC07	2026	5/13/2026	10077852
+	Acevedo-Arreguin	Luis Antonio		C	CA18	2026	5/2/2026	10076549
+	Adair	Patti		C	OR05	2026	5/5/2026	10076351
+Mr.	Ager	Jamie Peterson		C	NC11	2026	6/15/2026	10079888

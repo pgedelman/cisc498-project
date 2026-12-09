@@ -1,0 +1,1095 @@
+<SEC-DOCUMENT>0000912282-24-000813.txt : 20241115
+<SEC-HEADER>0000912282-24-000813.hdr.sgml : 20241115
+<ACCEPTANCE-DATETIME>20241115165328
+ACCESSION NUMBER:		0000912282-24-000813
+CONFORMED SUBMISSION TYPE:	SC 13D
+PUBLIC DOCUMENT COUNT:		1
+FILED AS OF DATE:		20241115
+DATE AS OF CHANGE:		20241115
+
+SUBJECT COMPANY:	
+
+	COMPANY DATA:	
+		COMPANY CONFORMED NAME:			Alpha Cognition Inc.
+		CENTRAL INDEX KEY:			0001655923
+		STANDARD INDUSTRIAL CLASSIFICATION:	BIOLOGICAL PRODUCTS (NO DIAGNOSTIC SUBSTANCES) [2836]
+		ORGANIZATION NAME:           	03 Life Sciences
+		IRS NUMBER:				000000000
+		STATE OF INCORPORATION:			A1
+		FISCAL YEAR END:			1231
+
+	FILING VALUES:
+		FORM TYPE:		SC 13D
+		SEC ACT:		1934 Act
+		SEC FILE NUMBER:	005-94748
+		FILM NUMBER:		241468650
+
+	BUSINESS ADDRESS:	
+		STREET 1:		1200-750 W PENDER ST
+		CITY:			VANCOUVER
+		STATE:			A1
+		ZIP:			V6C 2T8
+		BUSINESS PHONE:		(858) 344-4375
+
+	MAIL ADDRESS:	
+		STREET 1:		20073 FIDDLERS GREEN
+		CITY:			FRISCO
+		STATE:			TX
+		ZIP:			75036
+
+	FORMER COMPANY:	
+		FORMER CONFORMED NAME:	Neurodyn Cognition Inc.
+		DATE OF NAME CHANGE:	20151016
+
+FILED BY:		
+
+	COMPANY DATA:	
+		COMPANY CONFORMED NAME:			HAVENS JOHN PRENTISS
+		CENTRAL INDEX KEY:			0002028876
+		ORGANIZATION NAME:           	
+
+	FILING VALUES:
+		FORM TYPE:		SC 13D
+
+	MAIL ADDRESS:	
+		STREET 1:		750 WEST PENDER STREET SUITE 1200
+		CITY:			VANCOUVER
+		STATE:			A1
+		ZIP:			V6C 2T8
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>SC 13D
+<SEQUENCE>1
+<FILENAME>havens13d.htm
+<TEXT>
+<html>
+  <head>
+    <title></title>
+    <!-- Licensed to: Dorsey & Whitney LLP
+         Document created using Broadridge PROfile 24.9.1.5252
+         Copyright 1995 - 2024 Broadridge -->
+  </head>
+<body bgcolor="#ffffff" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; text-align: left; color: #000000;">
+  <div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div style="text-align: center; font-size: 14pt; font-weight: bold;">UNITED STATES</div>
+    <div style="text-align: center; font-size: 14pt; font-weight: bold;">SECURITIES AND EXCHANGE COMMISSION</div>
+    <div style="text-align: center; font-size: 12pt; font-weight: bold;">Washington, D.C. 20549</div>
+    <div><br>
+    </div>
+    <div style="text-align: center; font-size: 18pt; font-weight: bold;">SCHEDULE 13D</div>
+    <div style="text-align: center; font-weight: bold;">Under the Securities Exchange Act of 1934</div>
+    <div><br>
+    </div>
+    <div style="text-align: center;"><font style="font-weight: bold;"> </font><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z4d63c921224f422a9d759b96d472fda3" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 100%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="text-align: center; font-size: 24pt;">ALPHA COGNITION INC.</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">
+            <div style="text-align: center;">(Name of Issuer)</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="text-align: center;">Common Shares, no par value</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">
+            <div style="text-align: center;">(Title of Class of Securities)</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="text-align: center;">02074J 50 1</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">
+            <div style="text-align: center;">(CUSIP Number)</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="text-align: center; font-weight: bold;">John Havens</div>
+            <div style="text-align: center; font-weight: bold;">Suite 1200 &#8211; 750 West Pender Street</div>
+            <div style="text-align: center; font-weight: bold;">Vancouver, British Columbia, Canada V6C 2T8</div>
+            <div style="text-align: center; font-weight: bold;">(858) 344-4375</div>
+            <div style="text-align: center;">Copy to:</div>
+            <div style="text-align: center;">Jason K. Brenkert</div>
+            <div style="text-align: center;">Dorsey &amp; Whitney LLP</div>
+            <div style="text-align: center;">1400 Wewatta Street, Suite 400</div>
+            <div style="text-align: center;">Denver, Colorado 80202-5549</div>
+            <div style="text-align: center;">(303) 629-3445</div>
+            <div>&#160;</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">
+            <div style="text-align: center;">(Name, Address and Telephone Number of Person</div>
+            <div style="text-align: center;">Authorized to Receive Notices and Communications)</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="text-align: center;">November 13, 2024</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 100%; vertical-align: top;">
+            <div style="text-align: center;">(Date of Event which Requires Filing of this Statement)</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div>If the filing person has previously filed a statement on Schedule 13G to report the acquisition that is the subject of this Schedule 13D, and is filing this
+      schedule because of &#167;&#167;240.13d-1(e), 240.13d-1(f) or 240.13d-1(g), check the following box <font style="font-family: 'Segoe UI Symbol', sans-serif;">&#9744;</font>.</div>
+    <div><br>
+    </div>
+    <div><font style="font-weight: bold;">Note</font>: Schedules filed in paper format shall include a
+      signed original and five copies of the schedule, including all exhibits. See &#167;240.13d-7 for other parties to whom copies are to be sent.</div>
+    <div><br>
+    </div>
+    <div><sup style="vertical-align: text-top; line-height: 1; font-size: smaller;">*</sup> The remainder of this cover page shall be filled out for a reporting person's initial filing on this form with respect to the subject class of
+      securities, and for any subsequent amendment containing information which would alter disclosures provided in a prior cover page.</div>
+    <div>The information required on the remainder of this cover page shall not be deemed to be "filed" for the purpose of Section 18 of the Securities Exchange Act of
+      1934 ("Act") or otherwise subject to the liabilities of that section of the Act but shall be subject to all other provisions of the Act (however, see the Notes).</div>
+    <div> <br>
+    </div>
+    <div style="clear: both; margin-top: 10pt; margin-bottom: 10pt;" class="BRPFPageBreakArea">
+      <div style="page-break-after: always;" class="BRPFPageBreak">
+        <hr noshade="noshade" style="border-width: 0px; clear: both; margin: 4px 0px; width: 100%; height: 2px; color: #000000; background-color: #000000;"></div>
+      <div style="width: 100%;" class="BRPFPageHeader">
+        <div>CUSIP No. 02074J 50 1</div>
+      </div>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="zb9edfea5efd64eeda3fc9fcccc14eefd" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2">
+            <div style="text-align: center; font-weight: bold;">1</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">NAMES OF REPORTING PERSONS</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" colspan="3">
+            <div>&#160;John Havens</div>
+          </td>
+          <td style="width: 5.65%; vertical-align: middle; border-bottom: #000000 2px solid;" colspan="2">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">2</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">CHECK THE APPROPRIATE BOX IF A MEMBER OF A GROUP</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">
+            <div style="text-align: right;">(a)</div>
+          </td>
+          <td style="width: 2.51%; vertical-align: middle;">
+            <div style="font-family: 'Segoe UI Symbol', sans-serif;">&#9744;</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">&#160;</td>
+          <td style="width: 3.15%; vertical-align: middle;">
+            <div style="text-align: right;">(b)</div>
+          </td>
+          <td style="width: 2.51%; vertical-align: middle;">
+            <div style="font-family: 'Segoe UI Symbol', sans-serif;">&#9744;</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">3</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle; background-color: #BFBFBF;" colspan="3">
+            <div style="font-weight: bold;">SEC USE ONLY</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle; background-color: #BFBFBF;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top; background-color: #BFBFBF;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; background-color: #BFBFBF; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">&#160;</td>
+          <td style="width: 3.15%; vertical-align: middle; background-color: #BFBFBF;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top; background-color: #BFBFBF;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; background-color: #BFBFBF; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; background-color: #BFBFBF; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">4</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">SOURCE OF FUNDS (SEE INSTRUCTIONS)</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;PF, OO</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">5</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">CHECK BOX IF DISCLOSURE OF LEGAL PROCEEDINGS IS REQUIRED PURSUANT TO ITEM 2(D) OR 2(E)</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: middle;">
+            <div style="font-family: 'Segoe UI Symbol', sans-serif;">&#9744;</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;Not Applicable</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">6</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">CITIZENSHIP OR PLACE OF ORGANIZATION</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;United States</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 16.95%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="12" colspan="2">
+            <div style="text-align: center; font-weight: bold;">NUMBER OF SHARES BENEFICIALLY OWNED BY EACH REPORTING PERSON WITH</div>
+          </td>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">7</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">
+            <div style="font-weight: bold;">SOLE VOTING POWER</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2">
+            <div>&#160;319,187 <sup style="vertical-align: text-top; line-height: 1; font-size: smaller;">(1)</sup></div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 72.93%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.42%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">8</div>
+          </td>
+          <td style="width: 4.46%; vertical-align: middle;">
+            <div style="font-weight: bold;">SHARED VOTING POWER</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2">
+            <div>&#160;0</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 72.93%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.42%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">9</div>
+          </td>
+          <td style="width: 4.46%; vertical-align: middle;">
+            <div style="font-weight: bold;">SOLE DISPOSITIVE POWER</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2">
+            <div>&#160;319,187 <sup style="vertical-align: text-top; line-height: 1; font-size: smaller;">(1)</sup></div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 72.93%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.42%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">10</div>
+          </td>
+          <td style="width: 4.46%; vertical-align: middle;">
+            <div style="font-weight: bold;">SHARED DISPOSITIVE POWER</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2">
+            <div>&#160;0</div>
+          </td>
+          <td style="width: 72.93%; vertical-align: middle;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 72.93%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 3.15%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">11</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">AGGREGATE AMOUNT BENEFICIALLY OWNED BY EACH REPORTING PERSON</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;319,187 <sup style="vertical-align: text-top; line-height: 1; font-size: smaller;">(1)</sup></div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">12</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">CHECK BOX IF THE AGGREGATE AMOUNT IN ROW (11) EXCLUDES CERTAIN SHARES (SEE INSTRUCTIONS)</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: middle;">
+            <div style="font-family: 'Segoe UI Symbol', sans-serif;">&#9744;</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;Not Applicable</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">13</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">PERCENT OF CLASS REPRESENTED BY AMOUNT IN ROW (11)</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;5.3% <sup style="vertical-align: text-top; line-height: 1; font-size: smaller;">(2)</sup></div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 8.53%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="3">
+            <div style="text-align: center; font-weight: bold;">14</div>
+          </td>
+          <td style="width: 85.81%; vertical-align: middle;" colspan="3">
+            <div style="font-weight: bold;">TYPE OF REPORTING PERSON (SEE INSTRUCTIONS)</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 85.81%; vertical-align: middle; border-bottom: #000000 2px solid;" rowspan="2" colspan="3">
+            <div>&#160;IN</div>
+          </td>
+          <td style="width: 3.15%; vertical-align: middle;">&#160;</td>
+          <td style="width: 2.51%; vertical-align: top;">&#160;</td>
+        </tr>
+        <tr>
+          <td style="width: 4.46%; vertical-align: middle; border-bottom: #000000 2px solid;">&#160;</td>
+          <td style="width: 72.93%; vertical-align: top; border-bottom: #000000 2px solid;">&#160;</td>
+        </tr>
+
+    </table>
+    <div> <br>
+    </div>
+    <div style="text-align: justify; margin-top: 12pt; margin-bottom: 12pt;">(1)&#160;Includes (i) 273,272 common shares held directly; 10,000 common shares held indirectly through John P Havens
+      Trust No 2 UA/2/1/2002, of which the Reporting Person is a trustee, 2,315 common shares held by the Reporting Person&#8217;s family members who reside with him; and 33,600 options.</div>
+    <div style="text-align: justify; margin-top: 12pt; margin-bottom: 12pt;">(2)&#160;The percentages used herein are
+        calculated on a partially diluted basis based upon 6,034,220 outstanding shares of Alpha Cognition Inc., as of November 12, 2024, plus 33,600 options to purchase
+        common shares held by the Reporting Person, and included pursuant to Rule 13d-3(d)(1)(i) of the Act.</div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div style="clear: both; margin-top: 10pt; margin-bottom: 10pt;" class="BRPFPageBreakArea">
+      <div style="width: 100%;" class="BRPFPageFooter"></div>
+      <div style="page-break-after: always;" class="BRPFPageBreak">
+        <hr noshade="noshade" style="border-width: 0px; clear: both; margin: 4px 0px; width: 100%; height: 2px; color: #000000; background-color: #000000;"></div>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div>Item 1.&#160;&#160;Security and Issuer.</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="zc7b9bbb1ed184ba6851dd78ad4c1c18c" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">a.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Title and Class of Securities:</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-align: justify; text-indent: 0pt; margin-left: 27pt; font-weight: bold;">Common Shares, no par value (the &#8220;Common Shares&#8221;)</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z90f16d2608b14317ab5a1c9e42abea88" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">b.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Name of Issuer:</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-align: justify; text-indent: 0pt; margin-left: 27pt;">Alpha Cognition Inc. (the &#8220;Issuer&#8221;)</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z6f50e1fcc7ff49d69208062f68cb24d5" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">c.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Address of Issuer&#8217;s Principal Executive Offices:</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-indent: 27pt;">Suite 1200 &#8211; 750 West Pender Street</div>
+    <div style="text-indent: 27pt;">Vancouver, British Columbia, Canada V6C 2T8</div>
+    <div><br>
+    </div>
+    <div style="font-weight: bold;">Item 2.&#160;&#160;Identity and Background.</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z8ff9378c1b0444eda3356cd6ffdd6c8b" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">a.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Name of Reporting Persons:</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-indent: 27pt;">John Havens (the &#8220;Reporting Person&#8221;)</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="zc3487e8af1544a4f904ec7c3d4debaf2" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">b.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Residence or Business Address</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-indent: 27pt;">Suite 1200 &#8211; 750 West Pender Street</div>
+    <div style="text-indent: 27pt;">Vancouver, British Columbia, Canada V6C 2T8</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z9f4cd753cdde495f8ca1dc690ce064b0" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">c.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Occupation</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-indent: 27pt;">The Reporting Person is President of Seismic Exchange, Inc. and is a director of Issuer.</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="zb5170cf6132a4657ac0b72ea1e9c93ee" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">d.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Convictions</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="text-align: justify; text-indent: 0pt; margin-left: 27pt;">During the last five years, the Reporting Person has not been convicted in a criminal proceeding (excluding traffic
+      violations or similar misdemeanors).</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z6e56a15575384076aae4fa3f092a67a2" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">e.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Civil Judgments</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div style="margin-left: 27pt;">During the last five years, the Reporting Person has not been a party to a civil proceeding of a judicial or administrative body of
+      competent jurisdiction as a result of which either was or is subject to a judgment, decree or final order enjoining future violations of, or prohibiting or mandating activities subject to, federal or state securities laws or finding any violation
+      with respect to such laws.</div>
+    <div><br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z856dbf750a4b40109c7225396c1267a1" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 27pt; vertical-align: top;">f.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Citizenship</div>
+          </td>
+        </tr>
+
+    </table>
+    <div style="text-align: justify; text-indent: 27pt; margin-top: 12pt; margin-bottom: 12pt;">The Reporting Person is a citizen of the United States</div>
+    <div style="font-weight: bold;">Item 3.&#160;&#160;Source or Amount of Funds or Other Consideration.</div>
+    <div><br>
+    </div>
+    <div style="margin-left: 27pt;">The Reporting Person acquired the Common Shares using personal funds.&#160; He acquired the Options (defined below) in consideration of his
+      services as a director of Issuer.</div>
+    <div><br>
+    </div>
+    <div style="font-weight: bold;">Item 4.&#160;&#160;Purpose of Transaction.</div>
+    <div><br>
+    </div>
+    <div style="margin-left: 36pt;">As of the date hereof, the Reporting Person beneficially owns 319,187 Common Shares, including 273,272 Common Shares held directly; 10,000 Common Shares held indirectly through John P Havens Trust No 2 UA/2/1/2002, of which the Reporting Person is trustee, 2,315 Common Shares by the Reporting Person&#8217;s family
+        members who reside with him; and 33,600 options to purchase Common Shares of the Issuer (the "Options").&#160;The Options were granted to the Reporting Person pursuant to the Issuer's Stock Option Plan in consideration of his services as a director of
+        the Issuer.</div>
+    <div><br>
+    </div>
+    <div style="margin-left: 36pt;">The outstanding Options were granted as follows:</div>
+    <div><br>
+    </div>
+    <div style="text-indent: 36pt;">January 18, 2023 - Option Grant</div>
+    <div><br>
+    </div>
+    <div style="margin-left: 54.35pt;">On January 18, 2023, the Issuer granted the Reporting Person 9,600 Options.&#160; The Options are exercisable at a price of C$7.00 per share,
+      expire on December 30, 2031, and are fully vested and exercisable.</div>
+    <div><br>
+    </div>
+    <div style="text-indent: 36pt;">January 18, 2023 - Option Grant</div>
+    <div><br>
+    </div>
+    <div style="margin-left: 54.35pt;">On January 18, 2023, the Issuer granted the Reporting Person 4,000 Options.&#160; The Options are exercisable at a price of C$7.00 per share,
+      expire on May 31, 2032, and are fully vested and exercisable.</div>
+    <div style="text-align: justify; text-indent: 36pt; margin-top: 12pt; margin-bottom: 12pt;">June 8, 2023 - Option Grant</div>
+    <div style="margin-left: 54.35pt;">On June 8, 2023, the Issuer granted the Reporting Person 20,000 Options.&#160; The Options are exercisable at a price of C$5.50 per share,
+      expire on June 8, 2033, and vest as follows: 12.5% vested on June 8, 2023, and the remaining 87.5% vests n equal monthly installments until January 30, 2026.</div>
+    <div style="margin-top: 12pt; margin-bottom: 12pt;">Except as reported herein, the Reporting Person does not have any plans which related to or would result in:</div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z25848f27dfb8419f98689545762c3849" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">a.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">The acquisition of additional securities of the Issuer, or the disposition of securities of the Issuer;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z07a8735be6454a1a8b78ed89cd503b8d" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">b.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">An extraordinary corporate transaction, such as a merger, reorganization or liquidation, involving the Issuer or any of its
+                subsidiaries;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z55253b227a08477db6d41a9c9627b1d3" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">c.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">A sale or transfer of a material amount of assets of the Issuer or of any of its subsidiaries;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="zaaa39f78c23c4f1eaaed16921cc90502" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">d.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Any change in the present board of directors or management of the Issuer, including any plans or proposals to change the number
+                or term of directors or to fill any existing vacancies on the board;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z5ba541206ca540229053bbea13a5ac86" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">e.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Any material change in the present capitalization or dividend policy of the Issuer;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="zf7b1474896c541cfbd59af6527335d9b" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">f.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Any other material change in the Issuer's business or corporate structure;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z79bacc04417c485790f2aa2d81e8fb90" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">g.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Changes in the Issuer's charter, bylaws or instruments corresponding thereto or other actions which may impede the acquisition
+                of control of the Issuer by any person;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z413c5f32590f43bba87f83fee0c85434" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">h.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Causing a class of securities of the Issuer to be delisted from a national securities exchange or to cease to be authorized to
+                be quoted in an inter-dealer quotation system of a registered national securities association;</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z0146a467f2b948fd945aee1cb4b902ca" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">i.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">A class of equity securities of the Issuer
+                  becoming eligible for termination of registration pursuant to&#160;Section 12(g)(4) of the Act; or</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z514c1e2b1a1d468fae75e2acccccd4e7" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-bottom: 12pt;">j.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 12pt;">Any action similar to any of those enumerated above.</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div style="font-weight: bold;">Item 5.&#160;&#160;Interest in Securities of the Issuer.</div>
+    <table cellspacing="0" cellpadding="0" id="zb6e02384bc18470390bf7b22ac999bce" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000; margin-bottom: 12pt; margin-top: 12pt;">
+
+        <tr>
+          <td style="width: 36pt; vertical-align: top;">a., b.</td>
+          <td style="width: auto; vertical-align: top; text-align: justify;">
+            <div>Number of shares as to which Reporting Person has:</div>
+          </td>
+        </tr>
+
+    </table>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="zb8eeb15dfed74885a2feaf28fd253eb5" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(i)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Sole power to vote or to direct the vote: 319,187</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z3cd3310fa90a4ad7b46c750c5c8d0e22" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(ii)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Shared power to vote or to direct the vote: 0</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z4a0d91206e8e439f9baa7813110d6b49" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(iii)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Sole power to dispose or direct the disposition: 319,187</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z89421550d6784f76b5f309384fc92bc8" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(iv)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Shared power to dispose or direct the disposition: 0</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z613410f416ee443ca2553cd2bffa8720" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(v)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Aggregate amount of shares beneficially owned:&#160; 319,187</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="zae3627c379674cea95c4ec0db2f10ab5" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-bottom: 10pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 108pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-left: 72pt; margin-bottom: 10pt;">(vi)</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="margin-bottom: 10pt;">Percent of class represented in Item (v) above:&#160; 5.3%</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="z0edc38e0ad594671a231fa0dc51f45f8" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-top: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-top: 12pt;">c.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="text-align: justify; margin-top: 12pt;">The Reporting acquired the following common shares of the Issuer within the past 60 days:</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div>
+      <div><br>
+      </div>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z0bba8d138bcc41e9a15bf92fa1f03989" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 13.87%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div>Date</div>
+          </td>
+          <td style="width: 0.76%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div>&#160;</div>
+          </td>
+          <td style="width: 26.22%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div>Number of Shares</div>
+          </td>
+          <td style="width: 59.16%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div>Purchase Price</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 13.87%; vertical-align: top;">
+            <div>11/13/2024</div>
+          </td>
+          <td style="width: 0.76%; vertical-align: top;">
+            <div>&#160;</div>
+          </td>
+          <td style="width: 26.22%; vertical-align: top;">
+            <div>4,347</div>
+          </td>
+          <td style="width: 59.16%; vertical-align: top;">
+            <div>$5.75 per share</div>
+          </td>
+        </tr>
+
+    </table>
+    <div>
+      <table cellspacing="0" cellpadding="0" id="zeb6fab705514441dba01816a682487cb" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; margin-top: 12pt; width: 100%; text-align: left; color: #000000;">
+
+          <tr>
+            <td style="width: 36pt; vertical-align: top; text-align: right;">
+              <div style="text-align: left; margin-top: 12pt;">d.</div>
+            </td>
+            <td style="width: auto; vertical-align: top;">
+              <div style="text-align: justify; margin-top: 12pt;">No other person has the right to receive or the power to direct the receipt of dividends from, or the proceeds from the sale
+                of, the Common Shares.</div>
+            </td>
+          </tr>
+
+      </table>
+    </div>
+    <div><br>
+    </div>
+    <div style="font-weight: bold;">Item 6.&#160;&#160;Contracts, Arrangements, Understandings or Relationships with Respect to Securities of the Issuer.</div>
+    <div><br>
+    </div>
+    <div style="text-indent: 36pt;">Other than as described herein, there are no contracts, arrangements, understandings or relationships (legal or otherwise) between the Reporting Person and any person with respect to any securities of the Issuer, including
+        but not limited to transfer or voting of any of the securities, finder's fees, joint ventures, loan or option arrangements, puts or calls, guarantees of profits, division of profits or loss, or the giving or withholding of proxies, naming the
+        persons with whom such contracts, arrangements, understandings or relationships have been entered into. Include such information for any of the securities that are pledged or otherwise subject to a contingency, the occurrence of which would give
+        another person voting power or investment power over such securities, except that disclosure of standard default and similar provisions contained in loan agreements need not be included.</div>
+    <div><br>
+    </div>
+    <div style="font-weight: bold;">Item 7.&#160;&#160;Material to Be Filed as Exhibits.</div>
+    <div> <br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z8cbd163904934a3a814f3c9b68bd8bfb" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 36pt;"><br>
+          </td>
+          <td style="width: 67.5pt; vertical-align: top;">Exhibit 99.1</td>
+          <td style="width: auto; vertical-align: top;">
+            <div><a href="https://www.sec.gov/Archives/edgar/data/1655923/000121390024037413/ea020125504ex10-2_alphacog.htm">Alpha Cognition&#160; Inc. 2022 Stock Option Plan (incorporated
+                by reference from Exhibit 10.2 to Issuer&#8217;s Form S-1 filed with the SEC on April 30, 2024</a></div>
+            <div><a href="https://www.sec.gov/Archives/edgar/data/1655923/000121390024037413/ea020125504ex10-2_alphacog.htm"> </a><br>
+            </div>
+          </td>
+        </tr>
+
+    </table>
+    <table cellspacing="0" cellpadding="0" id="z480741bf12204314b82ae08a76b73109" class="DSPFListTable" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 36pt;"><br>
+          </td>
+          <td style="width: 67.5pt; vertical-align: top;">Exhibit 99.2</td>
+          <td style="width: auto; vertical-align: top;">
+            <div>
+              <div><a href="https://www.sec.gov/Archives/edgar/data/1655923/000121390024037413/ea020125504ex10-3_alphacog.htm">Alpha Cognition Inc. 2023 Stock Option
+                  Plan (incorporated by reference from Exhibit 10.3 to Issuer&#8217;s Form S-1 filed with the SEC on April 30, 2024</a></div>
+            </div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div style="text-align: center; font-weight: bold;">SIGNATURE</div>
+    <div><br>
+    </div>
+    <div style="text-indent: 36pt;">After reasonable inquiry and to the best of my knowledge and belief, I certify that the information set forth in this statement is true,
+      complete and correct.</div>
+    <div><br>
+    </div>
+    <div>Dated: November 15, 2024</div>
+    <div> <br>
+    </div>
+    <div> <br>
+    </div>
+    <div> <br>
+    </div>
+    <table cellspacing="0" cellpadding="0" id="z89cb662392aa4e8fa67d4888d61dd567" style="font-family: 'Times New Roman', Times, serif; font-size: 10pt; width: 100%; text-align: left; color: #000000;">
+
+        <tr>
+          <td style="width: 51.08%; vertical-align: top;">&#160;</td>
+          <td style="width: 48.92%; vertical-align: top; border-bottom: #000000 2px solid;">
+            <div style="font-style: italic;">&#160;/s/&#160; John Havens</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 51.08%; vertical-align: top;">&#160;</td>
+          <td style="width: 48.92%; vertical-align: top;">
+            <div>Name:&#160;John Havens&#160;</div>
+          </td>
+        </tr>
+
+    </table>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+    <div><br>
+    </div>
+  </div>
+</body>
+</html>
+</TEXT>
+</DOCUMENT>
+</SEC-DOCUMENT>

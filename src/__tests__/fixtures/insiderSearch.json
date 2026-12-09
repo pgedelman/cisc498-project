@@ -1,0 +1,764 @@
+{
+"ryan cohen": [
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-10-13T20:06:36+00:00",
+"transaction_date": "2026-10-13",
+"signal_direction": 1,
+"total_value": 22774727.85147,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-10-02T20:57:33+00:00",
+"transaction_date": "2026-10-02",
+"signal_direction": 1,
+"total_value": 17084270.0,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-29T20:59:13+00:00",
+"transaction_date": "2026-09-29",
+"signal_direction": 1,
+"total_value": 10563795.9,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-21T21:04:15+00:00",
+"transaction_date": "2026-09-21",
+"signal_direction": 1,
+"total_value": 26393722.5,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-10T21:55:14+00:00",
+"transaction_date": "2026-09-10",
+"signal_direction": 1,
+"total_value": 20375900.0,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+}
+],
+"buffett": [
+{
+"insider_cik": "0000315090",
+"reporting_owner_name": "BUFFETT WARREN E",
+"owner_title": "Director, 10% Owner",
+"filing_date": "2026-11-18T00:18:44+00:00",
+"transaction_date": "2026-11-16",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "a9e42c7a-4d4c-4f01-8f65-9a43b17b6fb7",
+"ticker": "BRK-B",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Berkshire Hathaway Inc"
+}
+},
+{
+"insider_cik": "0000315090",
+"reporting_owner_name": "BUFFETT WARREN E",
+"owner_title": "Director, 10% Owner",
+"filing_date": "2026-07-15T20:32:25+00:00",
+"transaction_date": "2026-07-14",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "a9e42c7a-4d4c-4f01-8f65-9a43b17b6fb7",
+"ticker": "BRK-B",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Berkshire Hathaway Inc"
+}
+}
+],
+"sternlicht": [
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "Director",
+"filing_date": "2026-11-18T22:18:26+00:00",
+"transaction_date": "2026-11-17",
+"signal_direction": 0,
+"total_value": 0.0,
+"company": {
+"id": "bac0ce55-ce76-48c8-9040-fbf53d4250cc",
+"ticker": "EL",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Estee Lauder Companies Inc"
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "CEO, Chairman of the Board, Director",
+"filing_date": "2026-11-14T02:19:42+00:00",
+"transaction_date": "2026-11-12",
+"signal_direction": 1,
+"total_value": 14697681.915,
+"company": {
+"id": "363628fe-ca5c-4a60-8c89-fa7ca193f488",
+"ticker": "STWD",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Starwood Property Trust, Inc."
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "Director",
+"filing_date": "2026-11-06T21:14:10+00:00",
+"transaction_date": "2026-11-06",
+"signal_direction": 0,
+"total_value": 510235.11,
+"company": {
+"id": "bac0ce55-ce76-48c8-9040-fbf53d4250cc",
+"ticker": "EL",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Estee Lauder Companies Inc"
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "CEO, Chairman of the Board, Director",
+"filing_date": "2026-11-04T21:23:44+00:00",
+"transaction_date": "2026-11-02",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "363628fe-ca5c-4a60-8c89-fa7ca193f488",
+"ticker": "STWD",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Starwood Property Trust, Inc."
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "CEO, Chairman of the Board, Director",
+"filing_date": "2026-10-02T20:19:45+00:00",
+"transaction_date": "2026-09-30",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "363628fe-ca5c-4a60-8c89-fa7ca193f488",
+"ticker": "STWD",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Starwood Property Trust, Inc."
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "Director",
+"filing_date": "2026-09-16T20:46:56+00:00",
+"transaction_date": "2026-09-15",
+"signal_direction": 0,
+"total_value": 23323.3,
+"company": {
+"id": "bac0ce55-ce76-48c8-9040-fbf53d4250cc",
+"ticker": "EL",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Estee Lauder Companies Inc"
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "Director",
+"filing_date": "2026-07-22T20:22:55+00:00",
+"transaction_date": "2026-07-21",
+"signal_direction": 0,
+"total_value": 26999.2386,
+"company": {
+"id": "bac0ce55-ce76-48c8-9040-fbf53d4250cc",
+"ticker": "EL",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Estee Lauder Companies Inc"
+}
+},
+{
+"insider_cik": "0001034657",
+"reporting_owner_name": "STERNLICHT BARRY S",
+"owner_title": "CEO, Chairman of the Board, Director",
+"filing_date": "2026-07-03T01:16:35+00:00",
+"transaction_date": "2026-06-30",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "363628fe-ca5c-4a60-8c89-fa7ca193f488",
+"ticker": "STWD",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Starwood Property Trust, Inc."
+}
+}
+],
+"cohen": [
+{
+"insider_cik": "0001781714",
+"reporting_owner_name": "Tal Cohen",
+"owner_title": "Pres. Market Platforms (Officer)",
+"filing_date": "2026-11-06T21:05:06+00:00",
+"transaction_date": "2026-11-04",
+"signal_direction": -1,
+"total_value": 250088.4,
+"company": {
+"id": "20f86b05-8cb9-4885-ba08-552bbe87c56a",
+"ticker": "NDAQ",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Nasdaq, Inc."
+}
+},
+{
+"insider_cik": "0001607570",
+"reporting_owner_name": "Levy Susan Cohen",
+"owner_title": "EVP and General Counsel",
+"filing_date": "2026-11-05T21:08:25+00:00",
+"transaction_date": "2026-11-03",
+"signal_direction": 0,
+"total_value": 32809.98,
+"company": {
+"id": "88080109-e125-431a-aa9c-95873597a07e",
+"ticker": "NTRS",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Northern Trust Corp"
+}
+},
+{
+"insider_cik": "0001781714",
+"reporting_owner_name": "Tal Cohen",
+"owner_title": "Pres. Market Platforms (Officer)",
+"filing_date": "2026-11-05T21:05:06+00:00",
+"transaction_date": "2026-11-03",
+"signal_direction": -1,
+"total_value": 247326.45,
+"company": {
+"id": "20f86b05-8cb9-4885-ba08-552bbe87c56a",
+"ticker": "NDAQ",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Nasdaq, Inc."
+}
+},
+{
+"insider_cik": "0001607570",
+"reporting_owner_name": "Levy Susan Cohen",
+"owner_title": "EVP and General Counsel",
+"filing_date": "2026-10-27T21:03:35+00:00",
+"transaction_date": "2026-10-26",
+"signal_direction": 0,
+"total_value": 3517461.78233,
+"company": {
+"id": "88080109-e125-431a-aa9c-95873597a07e",
+"ticker": "NTRS",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Northern Trust Corp"
+}
+},
+{
+"insider_cik": "0001781714",
+"reporting_owner_name": "Tal Cohen",
+"owner_title": "Pres. Market Platforms (Officer)",
+"filing_date": "2026-10-27T20:05:07+00:00",
+"transaction_date": "2026-10-23",
+"signal_direction": -1,
+"total_value": 1073702.6,
+"company": {
+"id": "20f86b05-8cb9-4885-ba08-552bbe87c56a",
+"ticker": "NDAQ",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Nasdaq, Inc."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-10-13T20:06:36+00:00",
+"transaction_date": "2026-10-13",
+"signal_direction": 1,
+"total_value": 22774727.85147,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-10-02T20:57:33+00:00",
+"transaction_date": "2026-10-02",
+"signal_direction": 1,
+"total_value": 17084270.0,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001181496",
+"reporting_owner_name": "COHEN MARTIN",
+"owner_title": "Director, 10% Owner",
+"filing_date": "2026-10-02T20:11:38+00:00",
+"transaction_date": "2026-10-01",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "1fca1e27-0ae1-4523-806b-8d1a53ca0b10",
+"ticker": "CNS",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Cohen & Steers, Inc."
+}
+},
+{
+"insider_cik": "0002061446",
+"reporting_owner_name": "COHEN STEPHANIE",
+"owner_title": "Director",
+"filing_date": "2026-10-01T22:39:20+00:00",
+"transaction_date": "2026-09-30",
+"signal_direction": 0,
+"total_value": 35014.5,
+"company": {
+"id": "c740acf1-ecc8-43ae-9877-14d8918d0884",
+"ticker": "FISV",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Fiserv Inc"
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-29T20:59:13+00:00",
+"transaction_date": "2026-09-29",
+"signal_direction": 1,
+"total_value": 10563795.9,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-21T21:04:15+00:00",
+"transaction_date": "2026-09-21",
+"signal_direction": 1,
+"total_value": 26393722.5,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001767470",
+"reporting_owner_name": "Cohen Ryan",
+"owner_title": "President, CEO and Chairman, Director",
+"filing_date": "2026-09-10T21:55:14+00:00",
+"transaction_date": "2026-09-10",
+"signal_direction": 1,
+"total_value": 20375900.0,
+"company": {
+"id": "a044e3e7-0556-45dc-8ff1-7a516e7ba84e",
+"ticker": "GME",
+"logo_url": null,
+"in_universe": true,
+"company_name": "GameStop Corp."
+}
+},
+{
+"insider_cik": "0001917047",
+"reporting_owner_name": "Cohen Adam M",
+"owner_title": "Interim CFO & CAO",
+"filing_date": "2026-08-26T20:21:10+00:00",
+"transaction_date": "2026-08-24",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "42ec6c97-6fb3-4092-a702-432b24a8b070",
+"ticker": "LNC",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Lincoln National Corp"
+}
+},
+{
+"insider_cik": "0001181496",
+"reporting_owner_name": "COHEN MARTIN",
+"owner_title": "Director, 10% Owner",
+"filing_date": "2026-07-06T20:02:29+00:00",
+"transaction_date": "2026-07-01",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "1fca1e27-0ae1-4523-806b-8d1a53ca0b10",
+"ticker": "CNS",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Cohen & Steers, Inc."
+}
+},
+{
+"insider_cik": "0001823920",
+"reporting_owner_name": "Cohen Stephen Andrew",
+"owner_title": "See Remarks (Officer), Director",
+"filing_date": "2026-05-23T00:00:54+00:00",
+"transaction_date": "2026-05-20",
+"signal_direction": 0,
+"total_value": 43524501.21975,
+"company": {
+"id": "41338629-50f2-44b1-976a-9eaaccc9101d",
+"ticker": "PLTR",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Palantir Technologies Inc."
+}
+},
+{
+"insider_cik": "0001823920",
+"reporting_owner_name": "Cohen Stephen Andrew",
+"owner_title": "See Remarks (Officer), Director",
+"filing_date": "2026-02-25T01:09:27+00:00",
+"transaction_date": "2026-02-20",
+"signal_direction": 0,
+"total_value": 43737696.121456,
+"company": {
+"id": "41338629-50f2-44b1-976a-9eaaccc9101d",
+"ticker": "PLTR",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Palantir Technologies Inc."
+}
+},
+{
+"insider_cik": "0001823920",
+"reporting_owner_name": "Cohen Stephen Andrew",
+"owner_title": "See Remarks (Officer), Director",
+"filing_date": "2025-11-25T01:12:10+00:00",
+"transaction_date": "2025-11-21",
+"signal_direction": 0,
+"total_value": 56726863.851157,
+"company": {
+"id": "41338629-50f2-44b1-976a-9eaaccc9101d",
+"ticker": "PLTR",
+"logo_url": null,
+"in_universe": true,
+"company_name": "Palantir Technologies Inc."
+}
+}
+],
+"huang jen": [
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2026-09-18T21:10:59+00:00",
+"transaction_date": "2026-09-16",
+"signal_direction": 0,
+"total_value": 9702109.76,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2026-06-23T10:00:38+00:00",
+"transaction_date": "2026-06-17",
+"signal_direction": 0,
+"total_value": 9483407.43,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2026-06-18T21:04:59+00:00",
+"transaction_date": "2026-06-16",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2026-03-21T00:06:01+00:00",
+"transaction_date": "2026-03-18",
+"signal_direction": 0,
+"total_value": 79668602.44,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2026-03-04T22:30:08+00:00",
+"transaction_date": "2026-03-02",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-12-19T22:03:55+00:00",
+"transaction_date": "2025-12-18",
+"signal_direction": 0,
+"total_value": 0,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-12-13T02:01:58+00:00",
+"transaction_date": "2025-12-10",
+"signal_direction": 0,
+"total_value": 7429874.96,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-31T21:06:46+00:00",
+"transaction_date": "2025-10-29",
+"signal_direction": 0,
+"total_value": 5197790.225,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-29T00:04:39+00:00",
+"transaction_date": "2025-10-28",
+"signal_direction": 0,
+"total_value": 23558262.125,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-23T23:32:33+00:00",
+"transaction_date": "2025-10-23",
+"signal_direction": 0,
+"total_value": 40734400.05,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-21T01:36:13+00:00",
+"transaction_date": "2025-10-20",
+"signal_direction": 0,
+"total_value": 41058402.3,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-15T21:47:55+00:00",
+"transaction_date": "2025-10-15",
+"signal_direction": 0,
+"total_value": 41338563.075,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-10T22:21:17+00:00",
+"transaction_date": "2025-10-10",
+"signal_direction": 0,
+"total_value": 42885101.25,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-07T22:28:40+00:00",
+"transaction_date": "2025-10-07",
+"signal_direction": 0,
+"total_value": 42050638.575,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+},
+{
+"insider_cik": "0001197649",
+"reporting_owner_name": "HUANG JEN HSUN",
+"owner_title": "President and CEO, Director",
+"filing_date": "2025-10-02T21:43:27+00:00",
+"transaction_date": "2025-10-02",
+"signal_direction": 0,
+"total_value": 42093300.825,
+"company": {
+"id": "41af18c3-8c18-459f-9e53-f25eae973c36",
+"ticker": "NVDA",
+"logo_url": null,
+"in_universe": true,
+"company_name": "NVIDIA Corporation"
+}
+}
+]
+}

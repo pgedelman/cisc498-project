@@ -1,0 +1,226 @@
+<SEC-DOCUMENT>0002161822-26-000004.txt : 20261117
+<SEC-HEADER>0002161822-26-000004.hdr.sgml : 20261117
+<ACCEPTANCE-DATETIME>20261117210653
+ACCESSION NUMBER:		0002161822-26-000004
+CONFORMED SUBMISSION TYPE:	SCHEDULE 13D/A
+PUBLIC DOCUMENT COUNT:		1
+FILED AS OF DATE:		20261117
+DATE AS OF CHANGE:		20261117
+
+SUBJECT COMPANY:	
+
+	COMPANY DATA:	
+		COMPANY CONFORMED NAME:			SenesTech, Inc.
+		CENTRAL INDEX KEY:			0001680378
+		STANDARD INDUSTRIAL CLASSIFICATION:	AGRICULTURE CHEMICALS [2870]
+		ORGANIZATION NAME:           	08 Industrial Applications and Services
+		EIN:				202079805
+		STATE OF INCORPORATION:			DE
+		FISCAL YEAR END:			1231
+
+	FILING VALUES:
+		FORM TYPE:		SCHEDULE 13D/A
+		SEC ACT:		1934 Act
+		SEC FILE NUMBER:	005-89860
+		FILM NUMBER:		261567858
+
+	BUSINESS ADDRESS:	
+		STREET 1:		777 W. PINNACLE PEAK ROAD
+		STREET 2:		SUITE B104
+		CITY:			PHOENIX
+		STATE:			AZ
+		ZIP:			85027
+		BUSINESS PHONE:		(928) 779 - 4143
+
+	MAIL ADDRESS:	
+		STREET 1:		PO BOX 3627
+		CITY:			FLAGSTAFF
+		STATE:			AZ
+		ZIP:			86003
+
+FILED BY:		
+
+	COMPANY DATA:	
+		COMPANY CONFORMED NAME:			LeBeau Justin Michael
+		CENTRAL INDEX KEY:			0002161822
+		ORGANIZATION NAME:           	
+
+	FILING VALUES:
+		FORM TYPE:		SCHEDULE 13D/A
+
+	MAIL ADDRESS:	
+		STREET 1:		5233 E KINGS AVE
+		CITY:			SCOTTSDALE
+		STATE:			AZ
+		ZIP:			85254
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>SCHEDULE 13D/A
+<SEQUENCE>1
+<FILENAME>primary_doc.xml
+<TEXT>
+<XML>
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/schedule13D" xmlns:com="http://www.sec.gov/edgar/common">
+  <schemaVersion>X0202</schemaVersion>
+<headerData>
+    <submissionType>SCHEDULE 13D/A</submissionType>
+    <filerInfo>
+      <filer>
+        <filerCredentials>
+          <cik>0002161822</cik>
+          <ccc>XXXXXXXX</ccc>
+        </filerCredentials>
+      </filer>
+      <liveTestFlag>LIVE</liveTestFlag>
+
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <coverPageHeader>
+      <amendmentNo>1</amendmentNo>
+      <securitiesClassTitle>Common Stock, par value $0.001 per share</securitiesClassTitle>
+      <dateOfEvent>11/13/2026</dateOfEvent>
+      <previouslyFiledFlag>false</previouslyFiledFlag>
+      <issuerInfo>
+        <issuerCIK>0001680378</issuerCIK>
+        <issuerCusips>
+          <issuerCusipNumber>81720R604</issuerCusipNumber>
+        </issuerCusips>
+        <issuerName>SenesTech, Inc.</issuerName>
+        <address>
+          <com:street1>13430 NORTH DYSART ROAD</com:street1>
+          <com:street2>SUITE 105</com:street2>
+          <com:city>SURPRISE</com:city>
+          <com:stateOrCountry>AZ</com:stateOrCountry>
+          <com:zipCode>85379</com:zipCode>
+        </address>
+      </issuerInfo>
+      <authorizedPersons>
+        <notificationInfo>
+          <personName>Justin LeBeau</personName>
+          <personPhoneNum>708-369-9494</personPhoneNum>
+          <personAddress>
+            <com:street1>5233 E Kings Ave</com:street1>
+            <com:city>Scottsdale</com:city>
+            <com:stateOrCountry>AZ</com:stateOrCountry>
+            <com:zipCode>85254-1135</com:zipCode>
+          </personAddress>
+        </notificationInfo>
+      </authorizedPersons>
+    </coverPageHeader>
+    <reportingPersons>
+      <reportingPersonInfo>
+        <reportingPersonCIK>0002161822</reportingPersonCIK>
+        <reportingPersonNoCIK>N</reportingPersonNoCIK>
+        <reportingPersonName>LeBeau Justin Michael</reportingPersonName>
+        <fundType>PF</fundType>
+        <legalProceedings>N</legalProceedings>
+        <citizenshipOrOrganization>AZ</citizenshipOrOrganization>
+        <soleVotingPower>64862.00</soleVotingPower>
+        <sharedVotingPower>259754.00</sharedVotingPower>
+        <soleDispositivePower>64862.00</soleDispositivePower>
+        <sharedDispositivePower>259754.00</sharedDispositivePower>
+        <aggregateAmountOwned>324616.00</aggregateAmountOwned>
+        <isAggregateExcludeShares>N</isAggregateExcludeShares>
+        <percentOfClass>4.8</percentOfClass>
+        <typeOfReportingPerson>IN</typeOfReportingPerson>
+      </reportingPersonInfo>
+    </reportingPersons>
+    <items1To7>
+      <item1>
+        <securityTitle>Common Stock, par value $0.001 per share</securityTitle>
+        <issuerName>SenesTech, Inc.</issuerName>
+        <issuerPrincipalAddress>
+          <com:street1>13430 NORTH DYSART ROAD</com:street1>
+          <com:street2>SUITE 105</com:street2>
+          <com:city>SURPRISE</com:city>
+          <com:stateOrCountry>AZ</com:stateOrCountry>
+          <com:zipCode>85379</com:zipCode>
+        </issuerPrincipalAddress>
+        <commentText>This Amendment No. 1 ("Amendment No. 1") amends and supplements the statement on Schedule 13D filed with the Securities and Exchange Commission (the "SEC") on October 26, 2026 (the "Original Schedule 13D") by Justin LeBeau (the "Reporting Person") relating to the shares of common stock, par value $0.001 per share ("Common Stock"), of SenesTech, Inc., a Delaware corporation (the "Issuer"). Capitalized terms used herein and not otherwise defined have the meanings assigned to them in the Original Schedule 13D. Except as specifically provided herein, this Amendment No. 1 does not modify any of the information previously reported in the Original Schedule 13D. This Amendment No. 1 is being filed to report open-market purchases of additional shares of Common Stock by the Reporting Person and the resulting decrease in the Reporting Person's percentage beneficial ownership below 5.0% solely as a result of the Issuer's issuance of 1,348,457 additional shares of Common Stock subsequent to September 30, 2026 under its at-the-market ("ATM") facility, as first previewed in the Issuer's earnings release on November 10, 2026 and formally disclosed in the Issuer's Quarterly Report on Form 10-Q for the period ended September 30, 2026, filed with the SEC on November 13, 2026 (the "Q3 2026 Form 10-Q").</commentText>
+      </item1>
+      <item2>
+        <filingPersonName>This statement is filed by Justin LeBeau (the "Reporting Person").</filingPersonName>
+        <principalBusinessAddress>The residence address of the Reporting Person is 5233 E Kings Ave, Scottsdale, AZ 85254</principalBusinessAddress>
+        <principalJob>The Reporting Person's present principal occupation is serving as a private investor managing his personal investments.</principalJob>
+        <hasBeenConvicted>During the last five years, the Reporting Person has not been convicted in a criminal proceeding (excluding traffic violations or similar misdemeanors).</hasBeenConvicted>
+        <convictionDescription>During the last five years, the Reporting Person has not been a party to a civil proceeding of a judicial or administrative body of competent jurisdiction and as a result of such proceeding was or is subject to a judgment, decree or final order enjoining future violations of, or prohibiting or mandating activities subject to, federal or state securities laws or finding any violation with respect to such laws.</convictionDescription>
+        <citizenship>The Reporting Person is a citizen of the United States of America.</citizenship>
+      </item2>
+      <item3>
+        <fundsSource>Item 3 of the Original Schedule 13D is hereby amended and supplemented as follows:
+
+Between October 29, 2026 and November 16, 2026, the Reporting Person purchased an aggregate of 29,843 additional shares of Common Stock in the open market through the joint tenancy brokerage account held with his spouse, Laurel Michelle LeBeau, for an aggregate purchase price of $31,674.94, funded entirely with personal funds. No transactions were effected in the Reporting Person's individual brokerage accounts during this period. In total, the 324,616 shares of Common Stock beneficially owned by the Reporting Person were acquired with personal funds for an aggregate purchase price of $260,936.51 (comprising $60,805.04 for the 64,862 shares held in individual accounts and $200,131.47 for the 259,754 shares held in the joint tenancy account).
+
+The shares of Common Stock are held in standard brokerage accounts, which may at any given time have margin integration and/or subject the securities held therein to customary margin terms and conditions.</fundsSource>
+      </item3>
+      <item4>
+        <transactionPurpose>Item 4 of the Original Schedule 13D is hereby amended and supplemented as follows:
+
+The Reporting Person is a long-term stockholder who believes the Issuer can become a wonderful business and is encouraged by the commercial progress under President and Chief Executive Officer Michael Edell, Executive Vice President and Chief Financial Officer Thomas C. Chesterman, and the commercial team, as evidenced by third-quarter revenue of $1.097 million (up 59% year-over-year and 42% sequentially) and a 72.6% gross margin. However, following the Q3 2026 Form 10-Q, the Reporting Person believes strong gross margins only benefit stockholders if they reach the bottom line and without ongoing dilution. The Reporting Person urges the Board to focus on three priorities:
+
+Ending Sub-$1.00 ATM Dilution: After quarter-end, the Issuer sold 1,348,457 ATM shares at an average price below $1.00, increasing the share count by approximately 24.6%. The Reporting Person believes the Board should suspend sub-$1.00 ATM sales, set a price floor well above $1.00 and an annual dilution cap, and extend cash runway through expense reductions rather than depressed equity issuances.
+
+Disciplined Operating Expense Management: While third-quarter gross profit rose $363,000 year-over-year to $796,000, operating expenses rose approximately $1.0 million (+57% year-over-year) to $2.8 million ($1.29 million in G&amp;A and $1.08 million in sales and marketing). The Reporting Person believes the Board should rigorously review operating expenses and enforce strict return thresholds so 70%+ gross margins drive narrowing net losses and cash flow breakeven.
+
+Aligning Compensation with Stockholders: Third-quarter disclosures and earnings commentary noted approximately $524,000 in combined stock-based compensation and bonus accruals alongside a potential shift from cash to equity pay. While supporting moving to equity, given widening net losses, Nasdaq's $1.00 bid-price requirement, and heavy post-quarter dilution, the Reporting Person believes bonus eligibility and any equity shift should require narrowing losses and performance-vested awards with price hurdles well above $1.00.
+
+Except as set forth herein, the Reporting Person has no present plan or proposal that would relate to or result in any of the matters set forth in subparagraphs (a) through (j) of Item 4 of Schedule 13D. The Reporting Person acts independently of any other stockholder and intends to continue engaging constructively with the Board and management, including through potential future correspondence and discussions, while reserving the right to change his intentions and to take any action permitted by law. </transactionPurpose>
+      </item4>
+      <item5>
+        <percentageOfClassSecurities>Item 5 of the Original Schedule 13D is hereby amended and restated as follows:
+
+As of the date hereof, the Reporting Person beneficially owns an aggregate of 324,616 shares of Common Stock, representing approximately 4.8% (4.76%) of the outstanding shares of Common Stock. This percentage calculation is based on 6,823,881 shares of Common Stock outstanding as of November 12, 2026, as reported on the cover page of the Issuer's Quarterly Report on Form 10-Q for the quarterly period ended September 30, 2026, filed with the SEC on November 13, 2026.</percentageOfClassSecurities>
+        <numberOfShares>The Reporting Person has sole voting and dispositive power over 64,862 shares of Common Stock held in his individual brokerage accounts, and shared voting and dispositive power with his spouse, Laurel Michelle LeBeau, over 259,754 shares of Common Stock held in their joint tenancy brokerage account.
+
+With respect to the shares held in the joint tenancy account, Laurel Michelle LeBeau is a citizen of the United States whose residence address is the same as the Reporting Person's address set forth in Item 2(b) above, and whose present principal occupation is Mom at her residence address. During the last five years, Laurel Michelle LeBeau has not been convicted in a criminal proceeding (excluding traffic violations or similar misdemeanors) and has not been a party to any civil proceeding of a judicial or administrative body of competent jurisdiction resulting in any judgment, decree, or final order of the type described in Item 2(e) of Schedule 13D.</numberOfShares>
+        <transactionDesc>Since the filing of the Schedule 13D on October 26, 2026 (or during the past 60 days), the Reporting Person effected the following additional open-market purchases of Common Stock. Where multiple purchases were effected on the same trading day, the price per share reported below reflects the weighted average purchase price for that day (with the price range shown in parentheses):
+
+Open-Market Purchases in the Joint Tenancy Account with Laurel Michelle LeBeau (29,843 shares purchased for an aggregate cost of $31,674.94):
+
+10/29/2026: 1,000 shares at $1.00 per share (Total Cost: $995.10)
+
+10/30/2026: 2,000 shares at $1.00 per share (Total Cost: $2,000.00)
+
+11/02/2026: 5,350 shares at a weighted average price of $1.0577 per share (range: $1.04 to $1.06) (Total Cost: $5,658.83)
+
+11/03/2026: 6,577 shares at a weighted average price of $1.0268 per share (range: $1.02 to $1.035) (Total Cost: $6,753.54)
+
+11/04/2026: 750 shares at $1.22 per share (Total Cost: $915.00)
+
+11/05/2026: 6,250 shares at a weighted average price of $1.1780 per share (range: $1.1698 to $1.22) (Total Cost: $7,362.35)
+
+11/06/2026: 4,500 shares at a weighted average price of $1.1144 per share (range: $1.10 to $1.14) (Total Cost: $5,014.75)
+
+11/11/2026: 1,000 shares at $0.94 per share (Total Cost: $940.00)
+
+11/12/2026: 1,000 shares at $0.95 per share (Total Cost: $945.05)
+
+11/16/2026: 1,416 shares at $0.77 per share (Total Cost: $1,090.32)
+
+The Reporting Person undertakes to provide upon request by the staff of the Securities and Exchange Commission, the Issuer, or a security holder of the Issuer, full information regarding the number of shares purchased at each separate price within the ranges set forth above.</transactionDesc>
+        <listOfShareholders>Except for the Reporting Person's spouse with respect to the shares held in their joint tenancy account, no person other than the Reporting Person is known to have the right to receive, or the power to direct the receipt of, dividends from, or proceeds from the sale of, the shares of Common Stock reported herein.</listOfShareholders>
+        <date5PercentOwnership>As of November 13, 2026, solely as a result of the increase in the Issuer's total shares of Common Stock outstanding reported in the Issuer's Q3 2026 Form 10-Q, the Reporting Person ceased to be the beneficial owner of more than five percent of the Common Stock.</date5PercentOwnership>
+      </item5>
+      <item6>
+        <contractDescription>Other than the standard brokerage account agreements governing the Reporting Person's individual and joint tenancy brokerage accounts described in Items 3 and 5 above, there are no contracts, arrangements, understandings, or relationships (legal or otherwise) between the Reporting Person and any other person (including, for the avoidance of doubt, Glenbrook Capital Management) with respect to any securities of the Issuer, including but not limited to transfer or voting of any of the securities, finder's fees, joint ventures, loan or option arrangements, puts or calls, guarantees of profits, division of profits or loss, or the giving or withholding of proxies.</contractDescription>
+      </item6>
+    </items1To7>
+    <signatureInfo>
+      <signaturePerson>
+        <signatureReportingPerson>LeBeau Justin Michael</signatureReportingPerson>
+        <signatureDetails>
+          <signature>Justin LeBeau</signature>
+          <title>Individual</title>
+          <date>11/17/2026</date>
+        </signatureDetails>
+      </signaturePerson>
+    </signatureInfo>
+  </formData>
+</edgarSubmission>
+</XML>
+</TEXT>
+</DOCUMENT>
+</SEC-DOCUMENT>
